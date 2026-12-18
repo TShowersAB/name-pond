@@ -51,6 +51,8 @@ h1{font-family:var(--display);font-weight:400;font-size:calc(42px*var(--tx,1));l
 .bub.c-f{background:var(--f)}.bub.c-m{background:var(--m)}.bub.c-x{background:var(--x)}
 .bub .nm{pointer-events:none;line-height:1;white-space:nowrap}
 .bub .bd{position:absolute;pointer-events:none;line-height:1}
+.whyq{padding:8px 0 4px}.whyq p{margin:0 0 8px;font-size:calc(14px*var(--tx,1))}.whyq .chip{min-height:38px;padding:0 12px;font-size:calc(14px*var(--tx,1));background:#fff}.whyq .chip[aria-pressed="true"]{background:var(--ink);color:#fff}
+.bub .heart.liked{font-size:1em;-webkit-text-stroke:0;color:var(--heart);text-shadow:0 0 3px #fff,0 0 3px #fff}
 .bub .heart{position:absolute;top:-7%;left:50%;transform:translateX(-50%);color:var(--heart);font-size:1.05em;line-height:1;pointer-events:none;font-family:var(--body);-webkit-text-stroke:2px #fff;paint-order:stroke fill}
 #pond.focus .bub:not(.sel){opacity:0;pointer-events:none}
 #hint{position:absolute;left:20px;bottom:calc(32px + env(safe-area-inset-bottom));margin:0;font-family:var(--mono);font-size:calc(11px*var(--tx,1));text-transform:uppercase;letter-spacing:.08em;color:#fff;max-width:44%;pointer-events:none;transition:opacity .4s}
@@ -496,7 +498,7 @@ h1,.sub,.lg{color:#eef0ea}
   <span class="lg c-f"><i></i>Feminine <b id="cf">0</b></span><span class="lg c-m"><i></i>Masculine <b id="cm">0</b></span><span class="lg c-x"><i></i>Either <b id="cx">0</b></span>
 </div>
 <div class="view" role="group" aria-label="Show in the pond">
-  <button type="button" data-view="all" aria-pressed="true">All</button><button type="button" data-view="kept" aria-pressed="false">Kept<b id="vk">0</b></button><button type="button" data-view="match" aria-pressed="false">Matches<b id="vm">0</b></button>
+  <button type="button" data-view="all" aria-pressed="true">All</button><button type="button" data-view="liked" aria-pressed="false">Liked<b id="vl">0</b></button><button type="button" data-view="kept" aria-pressed="false">Kept<b id="vk">0</b></button><button type="button" data-view="match" aria-pressed="false">Matches<b id="vm">0</b></button>
 </div>
 </div>
 <main id="stage">
@@ -593,7 +595,7 @@ function isRemoved(nm){return S.removed.indexOf(lc(nm))>-1;}
 function vote(n,w){return (n.votes&&n.votes[w])||"";}
 function isMatch(n){return vote(n,"a")==="love"&&vote(n,"b")==="love";}
 function VW(){S.ui.view=S.ui.view||"all";return S.ui.view;}
-function visible(n){var v=VW();return v==="all"||(v==="kept"&&n.kept)||(v==="match"&&isMatch(n));}
+function visible(n){var v=VW();return v==="all"||(v==="liked"&&n.liked)||(v==="kept"&&n.kept)||(v==="match"&&isMatch(n));}
 function keptList(){
   var kept=S.names.filter(function(n){return n.kept;}),out=[];
   S.order.forEach(function(id){for(var i=0;i<kept.length;i++)if(kept[i].id===id&&out.indexOf(kept[i])<0)out.push(kept[i]);});
@@ -641,7 +643,7 @@ var THEMES={
  joy:/\b(joy\w*|happy|happiness|lucky|laugh\w*|fortune|fortunate|prosper\w*|cheer\w*)\b/i
 };
 var THEME_LBL={nature:"a nature-inspired meaning",strength:"a brave, strong meaning",light:"a bright, shining meaning",peace:"a gentle, peaceful meaning",noble:"a noble meaning",divine:"a meaning about gifts or faith",wisdom:"a wise meaning",love:"a loving meaning",joy:"a joyful, lucky meaning"};
-var WT={i1:.5,e1:.6,e2:1,e3:.7,s2:.5,L:.3,y:.6,o:1,th:1,t:.4,g:.22};
+var WT={nk:1.2,ns:.7,i1:.5,e1:.6,e2:1,e3:.7,s2:.5,L:.3,y:.6,o:1,th:1,t:.4,g:.22};
 var GENERIC={"united states":1,"canada":1,"united kingdom":1,"australia":1,"america":1,"england":0};
 function syl(s){var m=s.replace(/e$/,"").match(/[aeiouy]+/g);var n=m?m.length:1;return Math.max(1,Math.min(4,n));}
 function triOf(key){var t="^"+key+"$",a=[];for(var i=0;i<t.length-2;i++)a.push(t.substr(i,3));return a;}
@@ -650,8 +652,12 @@ function grpOK(p,g){
   if(g==="mine"){var pg=S.prof&&S.prof.gender;if(pg==="girl")return p.cat==="f"||(p.cat==="x"&&S.prof.neutral!==0);if(pg==="boy")return p.cat==="m"||(p.cat==="x"&&S.prof.neutral!==0);return true;}
   return p.cat===g;
 }
+function nickCute(k){k=lc(k);return /(ie|ee|ey)$/.test(k)||(k.length>=4&&/[^aeiou]y$/.test(k))||(k.length>=4&&/[^aeiou]i$/.test(k));}
+function nickSplit(list){var kid=[],adult=[];(list||[]).forEach(function(k){if(!k||k.length<2)return;(nickCute(k)?kid:adult).push(k);});return {kid:kid,adult:adult,differ:kid.length>0&&adult.length>0};}
 function featsOf(p){
   var s=p.key,f=[];
+  var ns=nickSplit(p.nick);(p.nick||[]).forEach(function(k){f.push("nk:"+lc(k));});
+  if(ns.kid.length)f.push("ns:kid");if(ns.adult.length)f.push("ns:adult");if(ns.differ)f.push("ns:both");
   f.push("i1:"+s[0],"e1:"+s.slice(-1),"e2:"+s.slice(-2),"s2:"+s.slice(0,2));
   if(s.length>3)f.push("e3:"+s.slice(-3));
   f.push("L:"+(s.length<=4?4:s.length>=8?8:s.length));
@@ -727,8 +733,8 @@ function sync(){
   Object.keys(B).forEach(function(id){if(!ids[id]){if(B[id].el)B[id].el.remove();delete B[id];}});
   var vw=VW();
   $("empty").style.display=c?"none":"block";
-  $("emptyMsg").textContent=S.names.length?(vw==="kept"?"Nothing kept yet. Open a name and tap Keep.":"No matches yet. A match is a name you both marked Love."):"Tap Add names to bring some in.";
-  if(S.names.length)$("empty").firstChild.textContent=vw==="all"?"The pond is empty":(vw==="kept"?"No kept names":"No matches yet");
+  $("emptyMsg").textContent=S.names.length?(vw==="kept"?"Nothing kept yet. Open a name and tap Keep.":(vw==="liked"?"Nothing liked yet. Open a name and tap Like.":"No matches yet. A match is a name you both marked Love.")):"Tap Add names to bring some in.";
+  if(S.names.length)$("empty").firstChild.textContent=vw==="all"?"The pond is empty":(vw==="kept"?"No kept names":(vw==="liked"?"No liked names":"No matches yet"));
   counts();
 }
 function paint(b,n){
@@ -741,7 +747,7 @@ function paint(b,n){
   if(p){el.style.background=p.bg;el.style.color=p.ink;el.style.boxShadow="inset 0 0 0 8px "+p.a;}
   else{el.style.background="";el.style.color="";el.style.boxShadow="";}
   var h='<span class="nm">'+esc(n.name)+'</span>';
-  if(n.kept)h+='<span class="heart">&#9829;</span>';
+  if(n.kept)h+='<span class="heart">&#9829;</span>';else if(n.liked)h+='<span class="heart liked">&#9825;</span>';
   if(isMatch(n))h+='<span class="matchb">&#9733;</span>';
   n.stickers.forEach(function(s,i){
     var q=POS[i];var st="font-size:"+Math.round(r*.5)+"px;";
@@ -749,14 +755,14 @@ function paint(b,n){
     h+='<span class="bd" style="'+st+'">'+s+'</span>';
   });
   el.innerHTML=h;
-  el.setAttribute("aria-label",n.name+(n.kept?", kept":"")+". Open details");
+  el.setAttribute("aria-label",n.name+(n.kept?", kept":(n.liked?", liked":""))+". Open details");
 }
 function counts(){
-  var c={f:0,m:0,x:0},k=0;
+  var c={f:0,m:0,x:0},k=0,lk=0;
   var mt=0;
-  S.names.forEach(function(n){c[n.cat]++;if(n.kept)k++;if(isMatch(n))mt++;});
+  S.names.forEach(function(n){c[n.cat]++;if(n.kept)k++;if(n.liked)lk++;if(isMatch(n))mt++;});
   $("cf").textContent=c.f;$("cm").textContent=c.m;$("cx").textContent=c.x;$("keptN").textContent=k;
-  $("vk").textContent=k;$("vm").textContent=mt;
+  $("vk").textContent=k;$("vl").textContent=lk;$("vm").textContent=mt;
   Array.prototype.forEach.call(document.querySelectorAll("[data-view]"),function(b){b.setAttribute("aria-pressed",String(b.dataset.view===VW()));});
 }
 var last=0;
@@ -819,6 +825,11 @@ function closeDetail(){
   detail.classList.remove("open");detail.setAttribute("aria-hidden","true");
   sync();
 }
+function whyHtml(n){
+  if(!n.liked)return '';
+  var w=n.why||[];
+  return '<div class="whyq"><p>What do you like about <b>'+esc(n.name)+'</b>? Pick any. It helps us find better matches.</p><div class="chips">'+WHY.map(function(o){return '<button type="button" class="chip" data-act="why" data-v="'+o[0]+'" aria-pressed="'+(w.indexOf(o[0])>-1)+'">'+o[1]+'</button>';}).join("")+'</div></div>';
+}
 function renderDetail(keepScroll){
   var n=byId(sel);if(!n)return;
   var d=info(n.name);
@@ -829,9 +840,9 @@ function renderDetail(keepScroll){
   h+='<div class="row"><div class="grow pron">'+esc(big)+'<small>'+esc(small||" ")+'</small></div>';
   h+='<button class="pill" type="button" data-act="hear">&#128266; Hear it</button>';
   h+='<button class="icon" type="button" data-act="close" aria-label="Close details">&#10005;</button></div>';
-  h+='<div class="row"><button class="pill'+(n.kept?" on":"")+'" type="button" data-act="keep" aria-pressed="'+n.kept+'">'+(n.kept?"&#9829; Kept":"&#9825; Keep")+'</button>';
+  h+='<div class="row"><button class="pill'+(n.liked?" on":"")+'" type="button" data-act="like" aria-pressed="'+!!n.liked+'">'+(n.liked?"&#128077; Liked":"&#128077; Like")+'</button><button class="pill'+(n.kept?" on":"")+'" type="button" data-act="keep" aria-pressed="'+n.kept+'">'+(n.kept?"&#9829; Kept":"&#9825; Keep")+'</button>';
   h+='<button class="pill danger" type="button" data-act="remove">Remove</button>';
-  h+='<div class="seg" role="tablist"><button type="button" role="tab" data-act="dtab" data-v="about" aria-selected="'+(dtab==="about")+'">About</button><button type="button" role="tab" data-act="dtab" data-v="style" aria-selected="'+(dtab==="style")+'">Style</button></div></div></div>';
+  h+='<div class="seg" role="tablist"><button type="button" role="tab" data-act="dtab" data-v="about" aria-selected="'+(dtab==="about")+'">About</button><button type="button" role="tab" data-act="dtab" data-v="style" aria-selected="'+(dtab==="style")+'">Style</button></div></div>'+whyHtml(n)+'</div>';
   h+='<div class="sbody">';
   if(dtab==="about"){
     h+='<h3>Votes</h3>'+votesHtml(n);
@@ -900,6 +911,8 @@ detail.addEventListener("click",function(e){
     if(isMatch(n)&&v==="love")toast("It’s a match! You both love "+n.name+".");return;
   }
   if(act==="keep"){n.kept=!n.kept;save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
+  if(act==="like"){n.liked=!n.liked;save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
+  if(act==="why"){n.why=n.why||[];var wi=n.why.indexOf(v);if(wi>-1)n.why.splice(wi,1);else n.why.push(v);save();renderDetail(1);refreshSug();return;}
   if(act==="remove"){removeName(n);return;}
   if(act==="dtab"){dtab=v;renderDetail(0);return;}
   if(act==="cat"){n.cat=v;save();sync();renderDetail(1);toast(n.name+" is now in "+CATS[v]);return;}
@@ -955,11 +968,20 @@ function removeName(n){
 
 /* ---------- suggestion engine ---------- */
 function featsForName(name){var k=lc(name),p=POOLMAP[k];if(p)return p.f;var c=CURATED[k];return featsOf({key:k,orgs:c?[c.origin]:[],meaning:c?c.meaning:"",notes:"",rank:5000});}
+var WHY=[["nick","Nickname"],["sound","Sound"],["letters","Letters"],["meaning","Meaning"],["origin","Origin"],["pop","How common it is"],["personal","Family or personal tie"]];
+var WHYF={nick:["nk","ns"],sound:["e1","e2","e3","y","s2"],letters:["i1","g","L"],meaning:["th"],origin:["o"],pop:["t"]};
+function whyMult(n,k){
+  if(!n.liked||!n.why||!n.why.length)return 1;
+  var pre=k.split(":")[0],strong=false;
+  n.why.forEach(function(w){if(WHYF[w]&&WHYF[w].indexOf(pre)>-1)strong=true;});
+  if(strong)return 2.2;
+  return n.why.length===1&&n.why[0]==="personal"?.35:.55;
+}
 function profile(){
   var P={},N={},pos=0,i;
   S.names.forEach(function(n){
-    var w=1+(n.kept?2:0)+((n.stickers.length||n.pal!=null)?.5:0)+(vote(n,"a")==="love"?1:0)+(vote(n,"b")==="love"?1:0);pos+=w;
-    featsForName(n.name).forEach(function(k){P[k]=(P[k]||0)+w;});
+    var w=1+(n.kept?2:0)+(n.liked?1.5:0)+((n.stickers.length||n.pal!=null)?.5:0)+(vote(n,"a")==="love"?1:0)+(vote(n,"b")==="love"?1:0);pos+=w;
+    featsForName(n.name).forEach(function(k){P[k]=(P[k]||0)+w*whyMult(n,k);});
   });
   S.removed.forEach(function(k){featsForName(k).forEach(function(f){N[f]=(N[f]||0)+2;});});
   return {P:P,N:N,pos:pos,neg:S.removed.length*2};
@@ -977,6 +999,8 @@ function label(k){
     case "o":return cap(v)+" roots";
     case "th":return THEME_LBL[v];
     case "y":return v+(v==="1"?" syllable":" syllables");
+    case "nk":return "the nickname “"+cap(v)+"”";
+    case "ns":return v==="both"?"a kid nickname and a grown-up one":v==="kid"?"cute kid nicknames":"a clean grown-up nickname";
     default:return "";
   }
 }
@@ -1067,9 +1091,11 @@ function addNames(list){
 }
 var POPS=[["any","Any"],["t100","Top 100"],["t500","Top 500"],["t1000","Top 1,000"],["unc","Uncommon"],["rare","Rare"]];
 var ERAS=[["any","Any"],["pre","Before 1950"],["mid","1950 to 1979"],["late","1980 to 1999"],["y2000","2000s"],["y2010","2010s and later"]];
-function FL(){S.ui.flt=S.ui.flt||{pop:"any",era:"any"};return S.ui.flt;}
+var NICKS=[["any","Any"],["differ","Kid and grown-up nicknames differ"]];
+function FL(){S.ui.flt=S.ui.flt||{pop:"any",era:"any"};S.ui.flt.nick=S.ui.flt.nick||"any";return S.ui.flt;}
 function passFlt(p){
   var f=FL();
+  if(f.nick==='differ'&&!nickSplit(p.nick).differ)return false;
   if(f.pop==="t100"&&p.rank>100)return false;
   if(f.pop==="t500"&&p.rank>500)return false;
   if(f.pop==="t1000"&&p.rank>1000)return false;
@@ -1086,14 +1112,15 @@ function passFlt(p){
   return true;
 }
 function lbl(list,v){for(var i=0;i<list.length;i++)if(list[i][0]===v)return list[i][1];return "";}
-function fltActive(){var f=FL();return (f.pop!=="any"?1:0)+(f.era!=="any"?1:0);}
+function fltActive(){var f=FL();return (f.pop!=="any"?1:0)+(f.era!=="any"?1:0)+(f.nick!=="any"?1:0);}
 function fltHtml(){
   var f=FL(),n=fltActive();
   function row(k,list){return '<div class="chips">'+list.map(function(o){return '<button type="button" class="chip" data-m="fset" data-k="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(f[k]===o[0])+'">'+o[1]+'</button>';}).join("")+'</div>';}
-  var sum=n?'<em>'+(f.pop!=="any"?esc(lbl(POPS,f.pop)):"")+(f.pop!=="any"&&f.era!=="any"?" · ":"")+(f.era!=="any"?esc(lbl(ERAS,f.era)):"")+'</em>':'<em>none</em>';
+  var sum=n?'<em>'+[f.pop!=="any"?esc(lbl(POPS,f.pop)):"",f.era!=="any"?esc(lbl(ERAS,f.era)):"",f.nick!=="any"?"Nicknames":""].filter(Boolean).join(" · ")+'</em>':'<em>none</em>';
   return '<details class="flt" id="flt"'+(S.ui.fopen?" open":"")+'><summary>Filters '+sum+'</summary>'+
     '<div class="fld"><span class="l2">Popularity</span>'+row("pop",POPS)+'</div>'+
     '<div class="fld"><span class="l2">Peak era</span>'+row("era",ERAS)+'</div>'+
+    '<div class="fld"><span class="l2">Nicknames</span>'+row("nick",NICKS)+'</div>'+
     '<p class="note" style="margin:0 0 12px">Popularity is rank among US births from 1995 to 2024. Peak era is the decade a name was given most since 1880.</p></details>';
 }
 function results(q,grp,flt){
@@ -1276,6 +1303,7 @@ function importRaw(raw){
   toast("Imported "+cnt+(cnt===1?" vote":" votes")+(added?" and added "+added+" names":"")+".");
 }
 window.__importRaw=importRaw;
+window.__np={nickSplit:nickSplit,get POOL(){return POOL;},passFlt:passFlt,S:S};
 menu.addEventListener("click",function(e){
   var t=e.target.closest("[data-m]");if(!t)return;
   var a=t.dataset.m,v=t.dataset.v;
