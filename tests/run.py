@@ -123,8 +123,8 @@ async def main():
         # intro title writes itself in
         ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page()
         await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_selector('#intro.go',timeout=8000)
-        an=await pg.evaluate("(()=>{var i=document.querySelector('#introTitle .ink');return i?getComputedStyle(i).animationName:''})()")
-        check('intro: Name Pond title has the writing animation',an=='inkwrite',an)
+        an=await pg.evaluate("(()=>{var i=document.querySelectorAll('#introTitle .hw path');return i.length>5?getComputedStyle(i[0]).animationName:''})()")
+        check('intro: Name Pond title is hand-written stroke by stroke',an=='hwdraw',an)
         await ctx.close()
         # 5 layout across sizes
         for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
