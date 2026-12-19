@@ -633,6 +633,11 @@ h1,.sub,.lg{color:#eef0ea}
 #hint{color:#eef0ea}
 }
 
+/* linked partner's opinion on a bubble */
+.bub .pbadge{position:absolute;left:4%;top:4%;min-width:1.9em;height:1.9em;padding:0 .35em;border-radius:999px;font:800 calc(11px*var(--tx,1))/1.9em var(--body);letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:1px;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.bub .pbadge.yes{background:#2f6b4f;color:#fff}
+.bub .pbadge.no{background:#8a948f;color:#fff}
+.pstat{margin:0;font-weight:600}.pstat.yes{color:#2f6b4f}.pstat.no{color:var(--muted)}
 /* night sky: keep header text readable whatever the OS theme */
 html.nt header h1,html.nt .sub,html.nt .lg{color:#eef0ea}
 html.nt .view button{background:rgba(255,255,255,.14);color:#eef0ea}
@@ -879,7 +884,7 @@ function byId(id){for(var i=0;i<S.names.length;i++)if(S.names[i].id===id)return 
 function hasName(nm){return S.names.some(function(n){return lc(n.name)===lc(nm);});}
 function isRemoved(nm){return S.removed.indexOf(lc(nm))>-1;}
 function vote(n,w){return (n.votes&&n.votes[w])||"";}
-function isMatch(n){return vote(n,"a")==="love"&&vote(n,"b")==="love";}
+function isMatch(n){if(vote(n,"a")==="love"&&vote(n,"b")==="love")return true;try{return PT.linked()&&(n.liked||n.kept||vote(n,"a")==="love")&&PT.likes(n);}catch(e){return false;}}
 function VW(){S.ui.view=S.ui.view||"all";return S.ui.view;}
 function visible(n){var v=VW();return v==="all"||(v==="liked"&&n.liked)||(v==="kept"&&n.kept)||(v==="match"&&isMatch(n));}
 function keptList(){
@@ -909,6 +914,9 @@ function checkHtml(first){
 }
 function votesHtml(n){
   function row(w){var v=vote(n,w);return '<div class="vrow"><span class="vwho">'+esc(S.fam[w]||(w==="a"?"Me":"Partner"))+'</span><div class="vbtns">'+[["love","&#9829; Love"],["maybe","Maybe"],["no","&#10005; No"]].map(function(o){return '<button type="button" class="vb v-'+o[0]+'" data-act="vote" data-w="'+w+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+'</button>';}).join("")+'</div></div>';}
+  var linkedP=false;try{linkedP=PT.linked();}catch(e){}
+  if(linkedP){var sy=PT.says(n),cls=PT.likes(n)?"yes":(PT.passed(n)?"no":"");
+    return row("a")+'<div class="vrow"><span class="vwho">'+esc(PT.name())+'</span><p class="pstat '+cls+'">'+(sy?esc(PT.name())+" "+sy+".":"Hasn’t marked this name yet.")+'</p></div>'+(isMatch(n)?'<span class="vmatch">&#9829; You both like it!</span>':(vote(n,"a")==="no"&&PT.passed(n)?'<p class="note">You both passed on this one.</p>':""));}
   return row("a")+row("b")+(isMatch(n)?'<span class="vmatch">&#9829; It’s a match!</span>':(vote(n,"a")==="no"&&vote(n,"b")==="no"?'<p class="note">You both passed on this one.</p>':""));
 }
 
@@ -1079,7 +1087,7 @@ function sync(){
   Object.keys(B).forEach(function(id){if(!ids[id]){if(B[id].el)B[id].el.remove();delete B[id];}});
   var vw=VW();
   $("empty").style.display=c?"none":"block";
-  $("emptyMsg").textContent=S.names.length?(vw==="kept"?"Nothing kept yet. Open a name and choose Keep.":(vw==="liked"?"Nothing liked yet. Open a name and choose Like.":"No matches yet. A match is a name you both marked Love.")):"Use Add names to fill your pond.";
+  $("emptyMsg").textContent=S.names.length?(vw==="kept"?"Nothing kept yet. Open a name and choose Keep.":(vw==="liked"?"Nothing liked yet. Open a name and choose Like.":"No matches yet. A match is a name you and your partner both like or love.")):"Use Add names to fill your pond.";
   if(S.names.length)$("empty").firstChild.textContent=vw==="all"?"The pond is empty":(vw==="kept"?"No kept names":(vw==="liked"?"No liked names":"No matches yet"));
   counts();
 }
@@ -1095,13 +1103,15 @@ function paint(b,n){
   var h='<span class="nm">'+esc(n.name)+'</span>';
   if(n.kept)h+='<span class="heart">&#9829;</span>';else if(n.liked)h+='<span class="heart liked">&#9825;</span>';
   if(isMatch(n))h+='<span class="matchb">&#9733;</span>';
+  try{if(PT.linked()){var pi=esc((PT.name()||"P").charAt(0).toUpperCase());if(PT.likes(n))h+='<span class="pbadge yes" title="'+esc(PT.name())+' '+PT.says(n)+'">'+pi+'&#9829;</span>';else if(PT.passed(n))h+='<span class="pbadge no" title="'+esc(PT.name())+' '+PT.says(n)+'">'+pi+'&#10005;</span>';}}catch(e){}
   n.stickers.forEach(function(s,i){
     var q=POS[i];var st="font-size:"+Math.round(r*.5)+"px;";
     if(q.l)st+="left:"+q.l+";";if(q.r)st+="right:"+q.r+";";if(q.b)st+="bottom:"+q.b+";";if(q.t)st+="top:"+q.t+";";
     h+='<span class="bd" style="'+st+'">'+s+'</span>';
   });
   el.innerHTML=h;
-  el.setAttribute("aria-label",n.name+(n.kept?", kept":(n.liked?", liked":""))+". Open details");
+  var ps="";try{ps=PT.linked()&&PT.says(n)?", "+PT.name()+" "+PT.says(n):"";}catch(e){}
+  el.setAttribute("aria-label",n.name+(n.kept?", kept":(n.liked?", liked":""))+ps+". Open details");
 }
 function counts(){
   var c={f:0,m:0,x:0},k=0,lk=0;
@@ -2505,7 +2515,73 @@ var ACCT=(function(){
     setTimeout(function(){pull(false).catch(function(){});},800);
     document.addEventListener("visibilitychange",function(){if(!ses)return;if(document.hidden){if(dirty)push(true).catch(function(){});}else pull(false).catch(function(){});});
   }
-  return {on:function(){return on;},user:function(){return ses&&ses.user;},sendCode:sendCode,verify:verify,push:push,pull:pull,signOut:signOut,deleteAccount:deleteAccount,dirty:function(){return dirty;}};
+  function rpc(fn,body){return fresh().then(function(){return req("/rest/v1/rpc/"+fn,{method:"POST",headers:hdr(true),body:JSON.stringify(body||{})});});}
+  return {rpc:rpc,on:function(){return on;},user:function(){return ses&&ses.user;},sendCode:sendCode,verify:verify,push:push,pull:pull,signOut:signOut,deleteAccount:deleteAccount,dirty:function(){return dirty;}};
+})();
+
+/* ---------- linked partner: separate ponds, each sees the other's likes and passes ---------- */
+var PT=(function(){
+  var KP="np.partner",KI="np.pinvite",st=null,busy=false,lastLink="";
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
+  try{st=JSON.parse(ls(KP)||"null");}catch(e){st=null;}
+  function idx(o){
+    if(!o)return null;var m={};
+    (o.ops||[]).forEach(function(x){if(x&&x.n)m[lc(x.n)]={n:x.n,l:!!x.l,k:!!x.k,v:x.v||""};});
+    (o.removed||[]).forEach(function(k){if(typeof k==="string"&&!m[k])m[k]={n:k,r:true};});
+    return {name:o.name||"Partner",email:o.email||"",m:m};
+  }
+  function set(o){st=o?idx(o):null;ls(KP,st?JSON.stringify(st):null);redraw();}
+  function redraw(){try{sync();}catch(e){}try{if(sel)renderDetail(1);}catch(e){}try{renderSettings();}catch(e){}try{if(menu.classList.contains("open"))renderMenu();}catch(e){}}
+  function linked(){return !!(st&&ACCT.user());}
+  function name(){return st?st.name:"Partner";}
+  function of(n){if(!linked())return null;var o=st.m[lc(typeof n==="string"?n:n.name)];return o||null;}
+  function likes(n){var o=of(n);return !!(o&&!o.r&&(o.l||o.k||o.v==="love"));}
+  function passed(n){var o=of(n);return !!(o&&(o.r||o.v==="no"));}
+  function says(n){var o=of(n);if(!o)return "";if(o.r)return "removed it";if(o.v==="no")return "voted no";if(o.v==="love")return "loves it";if(o.k)return "kept it";if(o.l)return "likes it";if(o.v==="maybe")return "said maybe";return "";}
+  function picks(){if(!linked())return [];return Object.keys(st.m).map(function(k){return st.m[k];}).filter(function(o){return !o.r&&(o.l||o.k||o.v==="love")&&!hasName(o.n)&&!isRemoved(o.n);});}
+  function refresh(){
+    if(!ACCT.on()||!ACCT.user()||busy)return Promise.resolve();busy=true;
+    return ACCT.rpc("np_partner_status").then(function(o){busy=false;set(o||null);},function(e){busy=false;});
+  }
+  function shareLink(url,who){
+    var text="Let's pick a baby name together on Name Pond. Open this to link our ponds:";
+    try{var SH=plug("Share");if(SH){SH.share({title:"Name Pond",text:text,url:url});return;}}catch(e){}
+    if(navigator.share){navigator.share({title:"Name Pond",text:text,url:url}).catch(function(){});return;}
+    try{navigator.clipboard.writeText(url);toast("Partner link copied. Send it to your partner.");}catch(e){}
+  }
+  function invite(){
+    if(!ACCT.user()){ls(KI,"__invite");toast("Sign in first, so your partner can link to your account.");openAcct();return Promise.resolve();}
+    return ACCT.rpc("np_partner_invite").then(function(code){
+      lastLink=location.origin+location.pathname+"?partner="+encodeURIComponent(code);
+      try{renderSettings();}catch(e){}
+      shareLink(lastLink);
+    }).catch(function(e){toast("Couldn’t make a partner link: "+e.message);});
+  }
+  function accept(code){
+    return ACCT.rpc("np_partner_accept",{code:code}).then(function(o){ls(KI,null);set(o);haptic("success");toast("Linked with "+name()+". You’ll see their likes and passes on your pond.");},
+      function(e){ls(KI,null);toast(e.message||"That partner link didn’t work.");});
+  }
+  function unlink(){return ACCT.rpc("np_partner_unlink").then(function(){set(null);lastLink="";toast("Unlinked. Your ponds are separate again.");});}
+  /* a partner link opened: remember it, then link once signed in */
+  (function(){
+    var q=location.search.match(/[?&]partner=([^&#]+)/);if(!q)return;
+    ls(KI,decodeURIComponent(q[1]));
+    try{history.replaceState(null,"",location.pathname+location.hash);}catch(e){}
+  })();
+  var asked=false;
+  function tick(){
+    var pend=ls(KI);
+    if(ACCT.on()&&pend){
+      if(ACCT.user()){if(pend==="__invite"){ls(KI,null);invite();}else accept(pend);}
+      else if(!asked&&pend!=="__invite"&&!document.getElementById("onb").classList.contains("open")&&!document.getElementById("intro")){asked=true;toast("Your partner invited you to link ponds. Sign in with your email to connect.");setTimeout(function(){try{openAcct();}catch(e){}},900);}
+    }
+  }
+  setInterval(function(){if(!document.hidden)tick();},1500);
+  setInterval(function(){if(!document.hidden&&linked())refresh();},60000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)refresh();});
+  setTimeout(refresh,1200);
+  try{window.__np=window.__np||{};window.__np.PT=function(){return PT;};window.__np.addNames=function(l){return addNames(l);};}catch(e){}
+  return {linked:linked,name:name,of:of,likes:likes,passed:passed,says:says,picks:picks,refresh:refresh,invite:invite,unlink:unlink,link:function(){return lastLink;},pending:function(){var p=ls(KI);return p&&p!=="__invite";},clear:function(){set(null);}};
 })();
 
 /* account sheet */
@@ -2570,7 +2646,7 @@ var ACCT=(function(){
 /* ---------- settings sheet ---------- */
 (function(){
   var sh=document.getElementById("settings");if(!sh)return;
-  var opener=null,armReset=false,armT;
+  var opener=null,armReset=false,armT,armUnlink=false;
   function row(label,sub,ctl){return '<div class="srow"><div class="sl"><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+ctl+'</div>';}
   function seg(name,val,opts){return '<div class="seg sseg" role="radiogroup" aria-label="'+esc(name)+'">'+opts.map(function(o){return '<button type="button" role="radio" data-s="'+name+'" data-v="'+o[0]+'" aria-checked="'+(val===o[0])+'" aria-selected="'+(val===o[0])+'">'+o[1]+'</button>';}).join("")+'</div>';}
   function tog(name,on,label){return '<button type="button" class="stog" role="switch" data-s="'+name+'" aria-checked="'+(on?"true":"false")+'" aria-label="'+esc(label)+'"><i></i></button>';}
@@ -2580,6 +2656,18 @@ var ACCT=(function(){
       var u=ACCT.user();
       h+='<h3 aria-level="2">Account</h3>';
       h+=u?row("Saved to your account",esc(u.email||""),'<button type="button" class="chip" data-s="acct">Manage</button>'):row("Save your pond","Sign in to keep it safe and use it on any device",'<button type="button" class="chip schip" data-s="acct">Sign in</button>');
+    }
+    if(ACCT.on()){
+      h+='<h3 aria-level="2">Partner</h3>';
+      if(PT.linked()){
+        var pk=PT.picks();
+        h+=row("Linked with "+esc(PT.name()),"You each keep your own pond. Their likes and passes show on yours, and yours on theirs.",'<button type="button" class="chip" data-s="pRefresh">Refresh</button>');
+        if(pk.length){h+='<div class="sblock"><b>'+esc(PT.name())+' likes these, and they aren’t in your pond yet</b><div class="chips" style="margin-top:8px">'+pk.slice(0,24).map(function(o){return '<button type="button" class="chip" data-s="pAdd" data-v="'+esc(o.n)+'">+ '+esc(o.n)+'</button>';}).join("")+'</div></div>';}
+        h+='<p class="sline"><button type="button" class="link warn" data-s="pUnlink">'+(armUnlink?"Select again to unlink":"Unlink partner")+'</button></p>';
+      }else{
+        h+=row("Share with your partner","Send a link. Once you’re both signed in, you each keep your own pond and see which names the other likes or passes on.",'<button type="button" class="chip schip" data-s="pInvite">'+(ACCT.user()?"Share link":"Sign in")+'</button>');
+        if(PT.link())h+='<p class="note" style="margin:6px 0 0;word-break:break-all">Your link: '+esc(PT.link())+'<br>It works once and lasts 14 days.</p>';
+      }
     }
     h+='<h3 aria-level="2">Look and feel</h3>';
     h+='<div class="sblock"><b>Time of day</b>'+seg("tod",TOD.mode(),[["auto","Day and night"],["day","Always day"],["night","Always night"]])+'</div>';
@@ -2615,6 +2703,10 @@ var ACCT=(function(){
     var b=e.target.closest("[data-s]");if(!b)return;var a=b.getAttribute("data-s"),v=b.getAttribute("data-v");
     if(a==="close"){close();return;}
     if(a==="acct"){close();openAcct();return;}
+    if(a==="pInvite"){if(!ACCT.user())close();PT.invite();return;}
+    if(a==="pRefresh"){PT.refresh().then(function(){toast("Up to date with "+PT.name()+".");});return;}
+    if(a==="pAdd"){addNames([v]);render();return;}
+    if(a==="pUnlink"){if(!armUnlink){armUnlink=true;render();setTimeout(function(){armUnlink=false;render();},4000);return;}armUnlink=false;PT.unlink().then(render);return;}
     if(a==="tod"){TOD.setMode(v);render();return;}
     if(a==="calm"){S.ui.calm=!S.ui.calm;save();applyCalm();if(S.ui.calm)try{window.__np.evOff();}catch(x){}else try{startEvents();}catch(x){}render();return;}
     if(a==="ana"){var was=AN.consent();AN.setConsent(was?"no":"yes");render();toast(was?"Sharing is off. Your shared data was deleted.":"Thanks. Sharing is on.");return;}
@@ -2634,7 +2726,7 @@ var ACCT=(function(){
   document.getElementById("setBtn").addEventListener("click",open);
 })();
 /* main-screen "Save your pond" button, shown while signed out */
-function updSave(){var b=document.getElementById("savePill");if(!b)return;var show=ACCT.on()&&!ACCT.user();b.hidden=!show;document.getElementById("stage").classList.toggle("hassave",show);try{renderSettings();}catch(e){}}
+function updSave(){try{if(typeof PT!=="undefined"){if(ACCT.user())PT.refresh();else PT.clear();}}catch(e){}var b=document.getElementById("savePill");if(!b)return;var show=ACCT.on()&&!ACCT.user();b.hidden=!show;document.getElementById("stage").classList.toggle("hassave",show);try{renderSettings();}catch(e){}}
 document.getElementById("savePill").addEventListener("click",function(){openAcct();});
 updSave();
 /* ---------- keep the app exactly as tall as the visible screen (iOS toolbars, rotation, keyboard close) ---------- */

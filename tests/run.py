@@ -126,6 +126,28 @@ async def main():
         an=await pg.evaluate("(()=>{var i=document.querySelectorAll('#introTitle .hw path');return i.length>5?getComputedStyle(i[0]).animationName:''})()")
         check('intro: Name Pond title is hand-written stroke by stroke',an=='hwdraw',an)
         await ctx.close()
+        # linked partner: their likes and passes show on my pond (server mocked)
+        ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); perr=[]
+        pg.on('pageerror',lambda e:perr.append(str(e)))
+        await pg.add_init_script("""
+          localStorage.setItem('np.session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()+3600e3,user:{id:'u1',email:'me@example.com'}}));
+          localStorage.setItem('np.synced',String(Date.now()+1e9));
+          window.__rpc=[];const of=window.fetch;
+          window.fetch=function(u,o){u=String(u);
+            if(u.indexOf('/rpc/np_partner_status')>-1){__rpc.push('status');return Promise.resolve(new Response(JSON.stringify({name:'Sam',email:'sam@example.com',ops:[{n:'Olivia',l:true,k:false,v:''},{n:'Zelda',l:false,k:true,v:'love'}],removed:['emma']}),{status:200}));}
+            if(u.indexOf('/rpc/np_partner_invite')>-1){__rpc.push('invite');return Promise.resolve(new Response(JSON.stringify('abc123'),{status:200}));}
+            if(u.indexOf('supabase.co')>-1){return Promise.resolve(new Response('[]',{status:200}));}
+            return of.apply(this,arguments);};
+        """)
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+        await pg.evaluate("__np.addNames(['Olivia','Emma']);__np.PT().refresh()"); await pg.wait_for_timeout(800)
+        bad=await pg.evaluate("(()=>{var o=[...document.querySelectorAll('.bub')].find(b=>b.textContent.indexOf('Olivia')==0),e=[...document.querySelectorAll('.bub')].find(b=>b.textContent.indexOf('Emma')==0);return [o&&o.querySelector('.pbadge.yes')?1:0,e&&e.querySelector('.pbadge.no')?1:0]})()")
+        check('partner: likes and passes show on my bubbles',bad==[1,1],bad)
+        await pg.evaluate("document.getElementById('setBtn').click()"); await pg.wait_for_timeout(500)
+        txt=await pg.evaluate("document.getElementById('settings').innerText")
+        check('partner: settings shows link and their picks',('Linked with Sam' in txt) and ('Zelda' in txt),txt[:200])
+        check('no script errors (partner)',not perr,perr)
+        await ctx.close()
         # 5 layout across sizes
         for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
             ctx=await b.new_context(viewport={'width':w,'height':h}); pg=await ctx.new_page(); errs=[]

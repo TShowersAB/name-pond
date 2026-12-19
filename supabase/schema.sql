@@ -205,3 +205,91 @@ $$;
 revoke all on function public.np_delete_account() from public, anon;
 grant execute on function public.np_delete_account() to authenticated;
 
+-- ---------- partner linking: two accounts, two ponds, each sees the other's likes and passes ----------
+create table if not exists public.np_partners (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  partner_id uuid not null references auth.users(id) on delete cascade,
+  linked_at  timestamptz not null default now()
+);
+create index if not exists np_partners_partner on public.np_partners (partner_id);
+alter table public.np_partners enable row level security;
+drop policy if exists np_partners_select on public.np_partners;
+create policy np_partners_select on public.np_partners for select to authenticated using (user_id = (select auth.uid()));
+
+create table if not exists public.np_invites (
+  code       text primary key,
+  inviter    uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists np_invites_inviter on public.np_invites (inviter);
+alter table public.np_invites enable row level security;  -- no policies: only the functions below touch it
+
+-- make an invite code (one live code per person, valid 14 days)
+create or replace function public.np_partner_invite()
+returns text language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); c text;
+begin
+  if me is null then raise exception 'sign in first'; end if;
+  delete from public.np_invites where inviter = me or created_at < now() - interval '14 days';
+  c := translate(encode(extensions.gen_random_bytes(9), 'base64'), '+/=', 'xyz');
+  insert into public.np_invites(code, inviter) values (c, me);
+  return c;
+end $$;
+
+-- accept a code: links the two accounts (replacing any earlier link of either person)
+create or replace function public.np_partner_accept(code text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); inv uuid;
+begin
+  if me is null then raise exception 'sign in first'; end if;
+  select i.inviter into inv from public.np_invites i
+   where i.code = np_partner_accept.code and i.created_at > now() - interval '14 days';
+  if inv is null then raise exception 'This partner link has expired or was already used. Ask for a new one.'; end if;
+  if inv = me then raise exception 'That is your own partner link. Send it to your partner to open.'; end if;
+  delete from public.np_partners where user_id in (me, inv) or partner_id in (me, inv);
+  insert into public.np_partners(user_id, partner_id) values (me, inv), (inv, me);
+  delete from public.np_invites where inviter = inv;
+  return public.np_partner_status();
+end $$;
+
+-- the partner's display name and their opinion of each name (nothing else from their pond)
+create or replace function public.np_partner_status()
+returns jsonb language plpgsql security definer stable set search_path = '' as $$
+declare me uuid := auth.uid(); pid uuid; em text; d jsonb; nm text;
+begin
+  if me is null then return null; end if;
+  select p.partner_id into pid from public.np_partners p where p.user_id = me;
+  if pid is null then return null; end if;
+  select u.email into em from auth.users u where u.id = pid;
+  select pd.data into d from public.np_ponds pd where pd.user_id = pid;
+  nm := nullif(trim(coalesce(d->'fam'->>'a', '')), '');
+  if nm is null or nm = 'Me' then nm := split_part(coalesce(em, 'Partner'), '@', 1); end if;
+  return jsonb_build_object(
+    'name', nm,
+    'email', em,
+    'ops', coalesce((
+      select jsonb_agg(jsonb_build_object('n', x->>'name', 'l', coalesce((x->>'liked')::boolean, false),
+                                          'k', coalesce((x->>'kept')::boolean, false), 'v', x->'votes'->>'a'))
+        from jsonb_array_elements(coalesce(d->'names', '[]'::jsonb)) x
+       where coalesce((x->>'liked')::boolean, false) or coalesce((x->>'kept')::boolean, false)
+          or coalesce(x->'votes'->>'a', '') <> ''), '[]'::jsonb),
+    'removed', coalesce(d->'removed', '[]'::jsonb));
+end $$;
+
+create or replace function public.np_partner_unlink()
+returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then return; end if;
+  delete from public.np_partners where user_id = me or partner_id = me;
+  delete from public.np_invites where inviter = me;
+end $$;
+
+revoke all on function public.np_partner_invite()       from public, anon;
+revoke all on function public.np_partner_accept(text)   from public, anon;
+revoke all on function public.np_partner_status()       from public, anon;
+revoke all on function public.np_partner_unlink()       from public, anon;
+grant execute on function public.np_partner_invite()     to authenticated;
+grant execute on function public.np_partner_accept(text) to authenticated;
+grant execute on function public.np_partner_status()     to authenticated;
+grant execute on function public.np_partner_unlink()     to authenticated;
