@@ -659,6 +659,18 @@ h1,.sub,.lg{color:#eef0ea}
 .obody>*{flex:none}
 .obody::before,.obody::after{content:"";flex:1 0 0}
 .obody::after{flex-grow:1.35}
+
+/* ---- consent card ---- */
+#consent{position:fixed;z-index:350;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
+#consent.in{opacity:1;transform:none}
+#consent[hidden]{display:none}
+#consent h2{margin:0 0 6px;font-family:var(--display);font-size:calc(20px*var(--tx,1));font-weight:400}
+#consent p{margin:0 0 12px;font-size:calc(13.5px*var(--tx,1));line-height:1.45;color:var(--muted)}
+#consent .cbtn{display:flex;gap:8px}
+#consent button{flex:1;min-height:46px;border-radius:23px;border:0;font:700 calc(15px*var(--tx,1))/1 var(--body);cursor:pointer}
+#consent .primary{background:var(--pine);color:#fff}
+#consent .ghostb{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(37,48,44,.3)}
+@media (min-width:700px){#consent{right:auto;left:18px;bottom:18px}}
 /* ---- small screens: give the pond room ---- */
 @media (max-width:340px){#hint{display:none}h1{font-size:calc(26px*var(--tx,1));white-space:nowrap}.legend{gap:10px;padding:8px 16px 4px}.view{padding:0 16px 6px}header{padding-left:16px;padding-right:16px}}
 @media (max-height:640px){.sub{display:none}.legend{padding-top:6px;padding-bottom:4px}}
@@ -711,6 +723,7 @@ button:not(.bub):not(.orb):active{transform:scale(.97)}
   <div class="bugrow"><button type="button" id="bugCopy" class="bugsec">Copy report</button><button type="button" id="bugShare" class="bugsec" hidden>Share&hellip;</button></div>
   <p class="bugnote">Sends your description, the spot you marked and your screen size. Nothing else leaves your device.</p>
 </div></section>
+<div id="consent" role="dialog" aria-labelledby="cTitle" aria-describedby="cBody" hidden><h2 id="cTitle">Help improve Name Pond?</h2><p id="cBody">Share anonymous usage: which names people like, keep or remove, which features get used, how long, your device type and your country. It is tied to a random ID, never to your name, last name, notes or anything you type. Change it any time.</p><div class="cbtn"><button type="button" id="cYes" class="primary">Share anonymously</button><button type="button" id="cNo" class="ghostb">No thanks</button></div></div>
 <section id="detail" class="sheet" role="dialog" aria-label="Name details" aria-hidden="true"></section>
 <div id="scrim"></div>
 <section id="menu" class="sheet" role="dialog" aria-modal="true" aria-label="Names menu" aria-hidden="true"></section>
@@ -791,7 +804,7 @@ var COARSE=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches),TAPW=CO
 var S=load();
 S.names=S.names.filter(function(n){return !/^(unknown|unnamed)$/i.test(n.name);});
 var saveT;
-function save(){clearTimeout(saveT);saveT=setTimeout(function(){try{var js=JSON.stringify(S);localStorage.setItem(KEY,js);if(NATIVE){var PR2=plug("Preferences");if(PR2)PR2.set({key:KEY,value:js});}}catch(e){}},120);}
+function save(){clearTimeout(saveT);try{if(typeof AN!=="undefined")AN.sync();}catch(e){}saveT=setTimeout(function(){try{var js=JSON.stringify(S);localStorage.setItem(KEY,js);if(NATIVE){var PR2=plug("Preferences");if(PR2)PR2.set({key:KEY,value:js});}}catch(e){}},120);}
 function $(id){return document.getElementById(id);}
 function byId(id){for(var i=0;i<S.names.length;i++)if(S.names[i].id===id)return S.names[i];return null;}
 function hasName(nm){return S.names.some(function(n){return lc(n.name)===lc(nm);});}
@@ -1079,7 +1092,7 @@ function select(id){haptic("light");
   var n=byId(id);if(!n)return;
   if(!visible(n))S.ui.view="all";
   var wasOpen=sel!=null;if(!wasOpen)opener.detail=document.activeElement;
-  n.seen=true;sel=id;dtab="about";hearT=0;
+  n.seen=true;sel=id;dtab="about";hearT=0;try{AN.track("name_view",n.name,n.cat);}catch(e){}
   pond.classList.add("focus");fab.classList.add("hide");
   S.hintSeen=true;$("hint").style.opacity=0;save();
   sync();renderDetail(0);
@@ -1554,7 +1567,9 @@ function renderMenu(){
   if(rem.length)h+=rem.map(function(k){var p=POOLMAP[k];return '<div class="rr"><span>'+esc(p?p.name:cap(k))+'</span><button type="button" class="link" data-m="restore" data-v="'+esc(k)+'">Restore</button></div>';}).join("");
   else h+='<p class="note">No removed names.</p>';
   if(!COARSE)h+='<details class="keys"><summary>Keyboard shortcuts</summary><p class="note">Left and right arrows: previous and next name. L: like. K: keep. H: hear it. /: add names. Esc: close. ?: show this list.</p></details>';
-  h+='<p class="src" style="margin-top:12px"><b>Privacy:</b> Your names, votes and notes stay on this device. Name Pond has no account, no ads, no analytics and makes no network requests except when you choose to send a bug report.</p><p class="src" style="margin-top:8px">Meanings, pronunciations and nicknames are informational and may contain mistakes. Double-check anything that matters to you.</p><p class="src" style="margin-top:8px">Names, rankings and meanings come from the open-source usBabyNames.js project (MIT license): US Social Security Administration birth records (1880 to 2024; ranks use 1995 to 2024), plus a public-domain table of meanings and pronunciations generated by an AI model. Nicknames come from a short hand-written list of common short forms. Treat meanings as starting points, not facts.</p>';
+  if(AN.enabled()){var shared=AN.consent();h+='<div class="rr" style="margin-top:12px"><span>Share anonymous usage</span><button type="button" class="link" data-m="anaToggle">'+(shared?"On. Turn off":"Off. Turn on")+'</button></div>';if(shared)h+='<p style="margin:2px 0 0"><button type="button" class="link" data-m="anaDelete">Delete my shared data</button></p>';}
+  h+=AN.enabled()?'<p class="src" style="margin-top:12px"><b>Privacy:</b> Your names, votes and notes stay on this device. If you choose to share anonymous usage, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. It never sends your name, last name, notes, due date or anything you type. Turn it off to stop sharing and delete what was shared. No account, no ads. Bug reports are sent only when you send one.</p>':'<p class="src" style="margin-top:12px"><b>Privacy:</b> Your names, votes and notes stay on this device. Name Pond has no account, no ads, no analytics and makes no network requests except when you choose to send a bug report.</p>';
+  h+='<p class="src" style="margin-top:8px">Meanings, pronunciations and nicknames are informational and may contain mistakes. Double-check anything that matters to you.</p><p class="src" style="margin-top:8px">Names, rankings and meanings come from the open-source usBabyNames.js project (MIT license): US Social Security Administration birth records (1880 to 2024; ranks use 1995 to 2024), plus a public-domain table of meanings and pronunciations generated by an AI model. Nicknames come from a short hand-written list of common short forms. Treat meanings as starting points, not facts.</p>';
   h+='<p style="margin-top:12px"><button type="button" class="link" data-m="replay">Replay the cabin intro</button></p>';
   if(!NATIVE&&!(window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)))h+='<p class="src" style="margin-top:12px"><b>Tip:</b> on iPhone, tap the Share button in Safari, then <i>Add to Home Screen</i> to use Name Pond like an app. On Android, use the browser menu and choose <i>Install app</i>.</p>';
   if(NATIVE)h+='<p style="margin-top:12px"><button type="button" class="link" data-m="notif">'+(S.ui.notif?"Turn off the daily name idea":"Send me a daily name idea (9 am)")+'</button></p>';
@@ -1647,6 +1662,8 @@ menu.addEventListener("click",function(e){
   }
   if(a==="doimport"){importRaw(($("codeIn").value||"").trim());return;}
   if(a==="redoonb"){closeMenu();openOnb();return;}
+  if(a==="anaToggle"){var was=AN.consent();AN.setConsent(was?"no":"yes");renderMenu();var d3=menu.querySelector("details");if(d3)d3.open=true;toast(was?"Sharing is off. Your shared data was deleted.":"Thanks. Sharing is on.");return;}
+  if(a==="anaDelete"){AN.forget();toast("Your shared data was deleted. It will start again only if you keep sharing on.");return;}
   if(a==="replay"){closeMenu();playIntro();return;}
   if(a==="notif"){toggleNotif();return;}
   if(a==="rate"){try{window.open("https://apps.apple.com/app/id"+APPSTORE_ID+"?action=write-review","_system");}catch(er){}return;}
@@ -2191,6 +2208,112 @@ function famSvg(kind){
   return {html:'<svg class="critter" viewBox="0 0 '+Math.ceil(W)+' '+(FB+2)+'" width="'+Math.ceil(W*1.2)+'" height="'+Math.round((FB+2)*1.2)+'">'+s+'</svg>',stay:anim,say:say};
 }
 
+/* ---------- optional usage analytics (off until the person says yes; see supabase/schema.sql) ---------- */
+var NP_CFG0={url:"",key:""};
+var AN=(function(){
+  var cfg=window.NP_CFG||NP_CFG0,KC="np.consent",KA="np.aid";
+  function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+  function dnt(){return navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.globalPrivacyControl===true;}
+  function uuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();var b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;var h=[].map.call(b,function(x){return("0"+x.toString(16)).slice(-2);}).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);}
+  var configured=!!(cfg.url&&cfg.key),q=[],sid=uuid(),active=0,sentActive=0,lastInput=Date.now(),lastTick=Date.now(),timer=null,running=false,snap=null,remLen=null;
+  function enabled(){return configured&&!dnt();}
+  function consent(){return enabled()&&lsGet(KC)==="yes";}
+  function aid(){var a=lsGet(KA);if(!a){a=uuid();lsSet(KA,a);}return a;}
+  function device(){
+    var ua=navigator.userAgent||"",coarse=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches),mn=Math.min(screen.width,screen.height);
+    var os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?"iOS":/Android/.test(ua)?"Android":/CrOS/.test(ua)?"ChromeOS":/Mac OS X/.test(ua)?"macOS":/Windows/.test(ua)?"Windows":/Linux/.test(ua)?"Linux":"other";
+    var br=/Capacitor/.test(ua)?"app":/Edg\//.test(ua)?"Edge":/OPR\//.test(ua)?"Opera":/FxiOS|Firefox/.test(ua)?"Firefox":/CriOS|Chrome/.test(ua)?"Chrome":/Safari/.test(ua)?"Safari":"other";
+    var sa=window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+    var tz="";try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"";}catch(e){}
+    return {type:coarse?(mn<600?"phone":"tablet"):"desktop",os:os,browser:br,platform:(typeof NATIVE!=="undefined"&&NATIVE)?"ios-app":sa?"pwa":"web",screen:(Math.round(innerWidth/10)*10)+"x"+(Math.round(innerHeight/10)*10),lang:(navigator.language||"").slice(0,16),tz:tz,v:"1"};
+  }
+  function post(fn,body,keep){
+    var h={"Content-Type":"application/json",apikey:cfg.key};if(/^eyJ/.test(cfg.key))h.Authorization="Bearer "+cfg.key;
+    return fetch(cfg.url.replace(/\/$/,"")+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body),keepalive:!!keep,credentials:"omit"});
+  }
+  function flush(final){
+    if(!consent())return;
+    if(!q.length&&active-sentActive<20&&!final)return;
+    var evs=q.splice(0,60),act=active;
+    var body={aid:aid(),sid:sid,device:device(),session:{active:act},events:evs};
+    post("np_track",body,final).then(function(r){if(!r.ok)throw 0;sentActive=act;}).catch(function(){q=evs.concat(q).slice(-200);});
+  }
+  function track(type,name,cat,props){
+    if(!consent())return;
+    var e={t:type,ts:Date.now()};if(name)e.n=String(name).slice(0,40);if(cat)e.c=cat;if(props)e.p=props;
+    q.push(e);if(q.length>=40)flush();
+  }
+  function takeSnap(){
+    var m={};S.names.forEach(function(n){m[n.id]=[!!n.liked,!!n.kept,(n.votes&&n.votes.a)||"",(n.votes&&n.votes.b)||""];});
+    return m;
+  }
+  function sync(){
+    if(!consent())return;
+    try{
+      var cur=takeSnap(),rl=S.removed.length;
+      if(snap){
+        S.names.forEach(function(n){
+          var a=snap[n.id],b=cur[n.id];if(!a)return;
+          if(a[0]!==b[0])track(b[0]?"name_like":"name_unlike",n.name,n.cat);
+          if(a[1]!==b[1])track(b[1]?"name_keep":"name_unkeep",n.name,n.cat);
+          if(a[2]!==b[2]&&b[2])track("name_vote",n.name,n.cat,{who:"me",v:b[2]});
+          if(a[3]!==b[3]&&b[3])track("name_vote",n.name,n.cat,{who:"partner",v:b[3]});
+        });
+        if(remLen!==null&&rl>remLen)S.removed.slice(remLen).forEach(function(k){var pp=(typeof POOLMAP!=="undefined"&&POOLMAP[k])||null;track("name_remove",pp?pp.name:k,pp?pp.cat:"");});
+      }
+      snap=cur;remLen=rl;
+    }catch(e){}
+  }
+  function start(){
+    if(running||!consent())return;running=true;
+    snap=takeSnap();remLen=S.removed.length;
+    track("session_start");
+    ["pointerdown","keydown","wheel","touchstart"].forEach(function(ev){window.addEventListener(ev,function(){lastInput=Date.now();},{passive:true,capture:true});});
+    timer=setInterval(function(){
+      var now=Date.now(),dt=Math.min(5,(now-lastTick)/1000);lastTick=now;
+      if(!document.hidden&&now-lastInput<45000)active+=dt;
+      if(Math.round(now/1000)%20<2)flush();
+    },2000);
+    document.addEventListener("visibilitychange",function(){if(document.hidden)flush(true);else lastTick=Date.now();});
+    window.addEventListener("pagehide",function(){flush(true);});
+    document.addEventListener("click",function(ev){
+      var el=ev.target.closest&&ev.target.closest("[data-m],[data-act]");if(!el)return;
+      var f=el.getAttribute("data-m")||el.getAttribute("data-act");
+      if(f&&/^[a-z]{2,16}$/.test(f))track("feature",null,null,{f:f});
+    },true);
+    flush();
+  }
+  function setConsent(v){
+    if(!enabled())return;
+    if(v==="yes"){lsSet(KC,"yes");start();track("consent",null,null,{v:"yes"});flush();}
+    else{
+      var a=lsGet(KA);lsSet(KC,"no");q=[];
+      if(a){try{post("np_forget",{aid:a},true).catch(function(){});}catch(e){}lsDel(KA);}
+    }
+  }
+  function forget(){var a=lsGet(KA);q=[];if(a){try{post("np_forget",{aid:a},true).catch(function(){});}catch(e){}lsDel(KA);}}
+  /* ask once, at a calm moment, after setup is done */
+  var box=null;
+  function canAsk(){
+    if(!enabled()||lsGet(KC)!==null||!S.onb)return false;
+    var intro=document.getElementById("intro");if(intro&&getComputedStyle(intro).display!=="none")return false;
+    if(document.querySelector("#onb.open,#menu.open,#detail.open,#bug.open"))return false;
+    return true;
+  }
+  function show(){
+    if(box)return;box=document.getElementById("consent");if(!box)return;
+    box.hidden=false;requestAnimationFrame(function(){box.classList.add("in");});
+    document.getElementById("cYes").onclick=function(){hide();setConsent("yes");toast("Thanks. You can change this under Names, Data and reset.");};
+    document.getElementById("cNo").onclick=function(){hide();setConsent("no");};
+  }
+  function hide(){if(!box)return;box.classList.remove("in");var b=box;setTimeout(function(){b.hidden=true;},250);box=null;}
+  function poll(){if(lsGet(KC)!==null||!enabled())return;if(canAsk()){setTimeout(function(){if(lsGet(KC)===null&&canAsk())show();else setTimeout(poll,4000);},1500);}else setTimeout(poll,4000);}
+  setTimeout(poll,4000);
+  if(consent())start();
+  return {enabled:enabled,consent:consent,track:track,sync:sync,setConsent:setConsent,forget:forget,feature:function(f){track("feature",null,null,{f:f});},flush:flush};
+})();
 /* ---------- keep the app exactly as tall as the visible screen (iOS toolbars, rotation, keyboard close) ---------- */
 (function(){
   var root=document.documentElement,t1,t2;
