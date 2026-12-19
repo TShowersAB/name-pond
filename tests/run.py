@@ -120,6 +120,12 @@ async def main():
         check('phone: cottage visible in the background',await pg.evaluate("(()=>{var c=document.querySelector('.shore .cot');var r=c.getBoundingClientRect();return getComputedStyle(c).display!=='none'&&r.width>20&&r.right<=innerWidth})()"))
         check('clouds sit behind the mountains',await pg.evaluate("[...document.querySelectorAll('.shore .cloud')].every(c=>getComputedStyle(c).zIndex==='-1')"))
         await ctx.close()
+        # intro title writes itself in
+        ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page()
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_selector('#intro.go',timeout=8000)
+        an=await pg.evaluate("(()=>{var i=document.querySelector('#introTitle .ink');return i?getComputedStyle(i).animationName:''})()")
+        check('intro: Name Pond title has the writing animation',an=='inkwrite',an)
+        await ctx.close()
         # 5 layout across sizes
         for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
             ctx=await b.new_context(viewport={'width':w,'height':h}); pg=await ctx.new_page(); errs=[]

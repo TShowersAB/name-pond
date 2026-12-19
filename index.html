@@ -416,8 +416,7 @@ h1{color:var(--ink)}
 #introTitle svg{display:block;width:calc(250px*var(--tx,1));max-width:78vw;height:auto;overflow:visible}
 #introTitle text{font-family:"Dancing Script",var(--nmf);font-weight:700;font-size:62px;fill:#2f6b4f}
 #intro.go #introTitle .ink{animation:inkwrite 2.2s linear 4.8s forwards}
-#intro.go @keyframes inkwrite{0%{clip-path:inset(0 100% 0 0);-webkit-clip-path:inset(0 100% 0 0)}8%{clip-path:inset(0 90% 0 0);-webkit-clip-path:inset(0 90% 0 0)}30%{clip-path:inset(0 62% 0 0);-webkit-clip-path:inset(0 62% 0 0)}42%{clip-path:inset(0 48% 0 0);-webkit-clip-path:inset(0 48% 0 0)}48%{clip-path:inset(0 45% 0 0);-webkit-clip-path:inset(0 45% 0 0)}100%{clip-path:inset(0 0 0 0);-webkit-clip-path:inset(0 0 0 0)}}
-}
+@keyframes inkwrite{0%{clip-path:inset(0 100% 0 0);-webkit-clip-path:inset(0 100% 0 0)}8%{clip-path:inset(0 90% 0 0);-webkit-clip-path:inset(0 90% 0 0)}30%{clip-path:inset(0 62% 0 0);-webkit-clip-path:inset(0 62% 0 0)}42%{clip-path:inset(0 48% 0 0);-webkit-clip-path:inset(0 48% 0 0)}48%{clip-path:inset(0 45% 0 0);-webkit-clip-path:inset(0 45% 0 0)}100%{clip-path:inset(0 0 0 0);-webkit-clip-path:inset(0 0 0 0)}}
 #intro.go #introTitle{animation:titlein .6s ease-out 4.4s both}
 @keyframes titlein{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}.drift,.ripple{animation:none}}
