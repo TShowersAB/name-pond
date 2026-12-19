@@ -524,8 +524,12 @@ h1{color:var(--ink)}
 .planewrap .ban{background:#fffdf5;color:#c4473a;border-radius:3px 8px 8px 3px;padding:2px 9px;font-family:var(--nmf);font-weight:700;font-size:calc(13px*var(--tx,1));white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.2);margin-right:-2px}
 .ev.rev .planewrap{flex-direction:row-reverse}.ev.rev .planewrap .ban{border-radius:8px 3px 3px 8px;margin:0 -2px 0 0}
 .ev.rev .planewrap .critter{scale:-1 1}
-.ev.kite{animation:runr var(--dur,16s) linear forwards}
-.ev.kite>.critter{animation:flit 2.8s ease-in-out infinite alternate}
+.ev.kite:not(.fam){animation:runr var(--dur,16s) linear forwards}
+.ev.kite:not(.fam)>.critter{animation:flit 2.8s ease-in-out infinite alternate}
+.fam .kflyer{transform-box:fill-box;transform-origin:50% 0;animation:kfly 3.4s ease-in-out infinite alternate}
+.fam .kflyer .leg,.fam .kflyer .pbob{animation:none}
+@keyframes kfly{0%{transform:translate(0,0) rotate(0)}30%{transform:translate(1px,-12px) rotate(-4deg)}60%{transform:translate(-1px,-22px) rotate(5deg)}100%{transform:translate(2px,-16px) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.fam .kflyer{animation:none}}
 .ev.star{width:64px;height:2px;animation:shoot 1.1s ease-in forwards;opacity:0}
 .ev.star i{display:block;width:100%;height:100%;background:linear-gradient(90deg,transparent,#fff);border-radius:2px}
 @keyframes shoot{0%{opacity:0;transform:translate(0,0) rotate(24deg)}15%{opacity:1}100%{opacity:0;transform:translate(150px,70px) rotate(24deg)}}
@@ -660,6 +664,24 @@ h1,.sub,.lg{color:#eef0ea}
 .obody::before,.obody::after{content:"";flex:1 0 0}
 .obody::after{flex-grow:1.35}
 
+
+.chip.ro{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;font-size:calc(14px*var(--tx,1));cursor:default}
+.rlist{display:flex;flex-direction:column;gap:8px}
+.rrow{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:20px;padding:8px 8px 8px 16px;min-height:56px}
+.rdot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--x)}.rdot.c-f{background:var(--f)}.rdot.c-m{background:var(--m)}
+.rnm{flex:1;min-width:0;font-family:var(--display);font-size:calc(22px*var(--tx,1));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .chip{background:#fff;flex:none}
+
+/* ---- account ---- */
+#acct{height:auto;max-height:88%}
+@media (min-width:700px){#acct{height:100%!important;max-height:none}}
+#acct input{width:100%;font:inherit;font-size:calc(16px*var(--tx,1));font-weight:500;border:2px solid transparent;border-radius:18px;padding:13px 14px;background:var(--soft);color:var(--ink);margin-bottom:12px}
+#acct input:focus{outline:none;border-color:var(--ink)}
+.acctp{margin:4px 0 14px;font-size:calc(15px*var(--tx,1));line-height:1.45}
+.accterr{margin:-4px 0 12px;color:#b3261e;font-weight:700;font-size:calc(14px*var(--tx,1))}
+.acctrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--soft);border-radius:20px;padding:12px 14px;margin:2px 0 14px;color:var(--ink);font:inherit;cursor:pointer}
+.acctrow small{color:var(--muted);font-size:calc(13px*var(--tx,1))}
+.acctic{width:36px;height:36px;border-radius:50%;background:var(--pine);color:#fff;display:grid;place-items:center;flex:none;font-size:calc(17px*var(--tx,1))}
 /* ---- consent card ---- */
 #consent{position:fixed;z-index:350;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
 #consent.in{opacity:1;transform:none}
@@ -724,6 +746,7 @@ button:not(.bub):not(.orb):active{transform:scale(.97)}
   <p class="bugnote">Sends your description, the spot you marked and your screen size. Nothing else leaves your device.</p>
 </div></section>
 <div id="consent" role="dialog" aria-labelledby="cTitle" aria-describedby="cBody" hidden><h2 id="cTitle">Help improve Name Pond?</h2><p id="cBody">Share anonymous usage: which names people like, keep or remove, which features get used, how long, your device type and your country. It is tied to a random ID, never to your name, last name, notes or anything you type. Change it any time.</p><div class="cbtn"><button type="button" id="cYes" class="primary">Share anonymously</button><button type="button" id="cNo" class="ghostb">No thanks</button></div></div>
+<section id="acct" class="sheet" role="dialog" aria-label="Account" aria-hidden="true"><div class="sbody"></div></section>
 <section id="detail" class="sheet" role="dialog" aria-label="Name details" aria-hidden="true"></section>
 <div id="scrim"></div>
 <section id="menu" class="sheet" role="dialog" aria-modal="true" aria-label="Names menu" aria-hidden="true"></section>
@@ -804,7 +827,7 @@ var COARSE=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches),TAPW=CO
 var S=load();
 S.names=S.names.filter(function(n){return !/^(unknown|unnamed)$/i.test(n.name);});
 var saveT;
-function save(){clearTimeout(saveT);try{if(typeof AN!=="undefined")AN.sync();}catch(e){}saveT=setTimeout(function(){try{var js=JSON.stringify(S);localStorage.setItem(KEY,js);if(NATIVE){var PR2=plug("Preferences");if(PR2)PR2.set({key:KEY,value:js});}}catch(e){}},120);}
+function save(){clearTimeout(saveT);try{if(typeof AN!=="undefined")AN.sync();}catch(e){}try{if(typeof ACCT!=="undefined"&&ACCT.user())ACCT.push();}catch(e){}saveT=setTimeout(function(){try{var js=JSON.stringify(S);localStorage.setItem(KEY,js);if(NATIVE){var PR2=plug("Preferences");if(PR2)PR2.set({key:KEY,value:js});}}catch(e){}},120);}
 function $(id){return document.getElementById(id);}
 function byId(id){for(var i=0;i<S.names.length;i++)if(S.names[i].id===id)return S.names[i];return null;}
 function hasName(nm){return S.names.some(function(n){return lc(n.name)===lc(nm);});}
@@ -860,7 +883,13 @@ var THEMES={
  joy:/\b(joy\w*|happy|happiness|lucky|laugh\w*|fortune|fortunate|prosper\w*|cheer\w*)\b/i
 };
 var THEME_LBL={nature:"a nature-inspired meaning",strength:"a brave, strong meaning",light:"a bright, shining meaning",peace:"a gentle, peaceful meaning",noble:"a noble meaning",divine:"a meaning about gifts or faith",wisdom:"a wise meaning",love:"a loving meaning",joy:"a joyful, lucky meaning"};
-var WT={nk:1.2,ns:.7,i1:.5,e1:.6,e2:1,e3:.7,s2:.5,L:.3,y:.6,o:1,th:1,t:.4,g:.22};
+var WT={st:1.5,er:1.3,o:1,t:.7,gl:.6,nk:.7,ns:.4,y:.45,e2:.45,e1:.25,e3:.3,i1:.15,s2:.12,L:.3};
+var STYLE={nature:1,strong:1,gentle:1,bright:1,noble:1,faith:1,wise:1,literary:1};
+var ERA={classic:1,vintage:1,revival:1,modern:1,dated:1,rising:1};
+var TH2ST={strength:"strong",peace:"gentle",love:"gentle",light:"bright",joy:"bright",divine:"faith",wisdom:"wise"};
+var STY_CHIP={classic:"Classic",vintage:"Vintage",revival:"Vintage revival",modern:"Modern",rising:"On the rise",dated:"1950s–90s",nature:"Nature",strong:"Strong",gentle:"Gentle",bright:"Bright and joyful",noble:"Noble",faith:"Faith",wise:"Wise",literary:"Literary"};
+var ST_LBL={nature:"a nature-inspired meaning",strong:"a brave, strong meaning",gentle:"a gentle, loving meaning",bright:"a bright, joyful meaning",noble:"a noble meaning",faith:"a meaning about faith or blessing",wise:"a wise meaning",literary:"a literary history"};
+var ER_LBL={classic:"a timeless classic",vintage:"a vintage name",revival:"a vintage name coming back",modern:"a modern name",dated:"a name from the 1950s to 90s",rising:"a name on the rise"};
 var GENERIC={"united states":1,"canada":1,"united kingdom":1,"australia":1,"america":1,"england":0};
 function syl(s){var m=s.replace(/e$/,"").match(/[aeiouy]+/g);var n=m?m.length:1;return Math.max(1,Math.min(4,n));}
 function triOf(key){var t="^"+key+"$",a=[];for(var i=0;i<t.length-2;i++)a.push(t.substr(i,3));return a;}
@@ -878,25 +907,26 @@ function featsOf(p){
   f.push("i1:"+s[0],"e1:"+s.slice(-1),"e2:"+s.slice(-2),"s2:"+s.slice(0,2));
   if(s.length>3)f.push("e3:"+s.slice(-3));
   f.push("L:"+(s.length<=4?4:s.length>=8?8:s.length));
-  f.push("y:"+syl(s));
+  f.push("y:"+(p.sy||syl(s)));
   (p.orgs||[]).forEach(function(o){var k=lc(o);if(!GENERIC[k])f.push("o:"+k);});
-  var txt=(p.meaning||"")+" "+(p.notes||"");
-  Object.keys(THEMES).forEach(function(k){if(THEMES[k].test(txt))f.push("th:"+k);});
+  if(p.v&&p.v.length){p.v.forEach(function(t){if(STYLE[t])f.push("st:"+t);else if(ERA[t])f.push("er:"+t);});}
+  else{var txt=(p.meaning||"");Object.keys(THEMES).forEach(function(k){if(THEMES[k].test(txt))f.push("st:"+(TH2ST[k]||k));});}
+  if(p.g!=null)f.push("gl:"+(p.g>=95?"F":p.g>=80?"f":p.g>20?"x":p.g>5?"m":"M"));
   f.push("t:"+(p.rank<=200?1:p.rank<=1000?2:p.rank<=3000?3:4));
-  triOf(s).forEach(function(g){f.push("g:"+g);});
   return f;
 }
 function addPool(p){p.f=featsOf(p);p.tri=triOf(p.key);POOL.push(p);POOLMAP[p.key]=p;}
 function buildPool(ds){
   POOL=[];POOLMAP={};
-  ds.forEach(function(o){addPool({name:o.n,key:lc(o.n),cat:o.c,rank:o.r,pron:o.p||"",orgs:o.o||[],meaning:o.m||"",notes:o.t||"",nick:o.k||[],sf:o.sf||[],peak:o.d||0,hist:o.y||""});});
+  ds.forEach(function(o){addPool({name:o.n,key:lc(o.n),cat:o.c,rank:o.r,pron:o.p||"",orgs:o.o||[],meaning:o.m||"",notes:o.t||"",nick:o.k||[],sf:o.sf||[],peak:o.d||0,hist:o.y||"",g:o.g==null?null:o.g,v:o.v||[],av:o.av||[],sy:o.sy||0});});
   Object.keys(CURATED).forEach(function(k){
-    if(!POOLMAP[k]){var c=CURATED[k];addPool({name:c.name,key:k,cat:c.cat,rank:4000,pron:"",orgs:[c.origin],meaning:c.meaning,notes:"",nick:[],sf:[],peak:0,hist:""});}
+    if(!POOLMAP[k]){var c=CURATED[k];addPool({name:c.name,key:k,cat:c.cat,rank:4000,pron:"",orgs:[c.origin],meaning:c.meaning,notes:"",nick:[],sf:[],peak:0,hist:"",g:null,v:[],av:[],sy:0});}
   });
 }
 buildPool([]);
 setTimeout(function(){fetch("names.json").then(function(r){if(!r.ok)throw new Error("bad");return r.json();}).then(function(ds){
   buildPool(ds);dsState="ready";
+  var chg=0;S.names.forEach(function(n){var q=POOLMAP[lc(n.name)];if(q&&q.cat&&n.cat!==q.cat){n.cat=q.cat;chg++;}});if(chg){save();try{sync();}catch(e){}}
   if(menu.classList.contains("open"))renderMenu();
   if(sel!=null)renderDetail(1);
 }).catch(function(){dsState="error";if(menu.classList.contains("open"))renderMenu();});},NATIVE?250:0);
@@ -1137,6 +1167,13 @@ function renderDetail(keepScroll){
         if(d.sf&&d.sf.length)h+='<p class="note" style="margin-top:8px">Often a short form of '+d.sf.map(esc).join(", ")+'.</p>';
       }
       if(d.origin)h+='<h3 aria-level="2">Origins</h3><p>'+esc(d.origin)+'</p>';
+      var pq=POOLMAP[lc(n.name)];
+      if(pq){
+        var stl=(pq.v||[]).filter(function(t){return STY_CHIP[t];}).map(function(t){return '<span class="chip ro">'+STY_CHIP[t]+'</span>';}).join("");
+        if(stl)h+='<h3 aria-level="2">Style</h3><div class="chips">'+stl+'</div>';
+        if(pq.g!=null){var gg=pq.g,gl=gg>=97?"Almost always a girl’s name":gg<=3?"Almost always a boy’s name":gg>=50?"Given to girls "+gg+"% of the time":"Given to boys "+(100-gg)+"% of the time";h+='<h3 aria-level="2">Who has this name</h3><p>'+gl+' in US births since 2010.</p>';}
+        if(pq.av&&pq.av.length)h+='<h3 aria-level="2">Also spelled</h3><p>'+pq.av.map(esc).join(", ")+'</p>';
+      }
       if(d.hist){
         var mx=d.hist.indexOf("9");
         h+='<h3 aria-level="2">Popularity over time</h3><div class="spark" role="img" aria-label="Births by decade since 1880, peaking in the '+d.peak+'s">'+d.hist.split("").map(function(c,i){return '<b'+(i===mx?' class="pk"':'')+' style="height:'+Math.max(6,(+c)/9*100)+'%"></b>';}).join("")+'</div>';
@@ -1241,7 +1278,7 @@ function removeName(n){
   S.names=S.names.filter(function(x){return x.id!==n.id;});
   if(S.removed.indexOf(key)<0)S.removed.push(key);
   save();closeDetail();
-  toast(n.name+" removed for good","Undo",function(){
+  toast(n.name+" removed. Find it under Shortlist, Removed.","Undo",function(){
     S.removed=S.removed.filter(function(k){return k!==key;});
     S.names.push(snap);save();sync();
   });
@@ -1250,7 +1287,7 @@ function removeName(n){
 /* ---------- suggestion engine ---------- */
 function featsForName(name){var k=lc(name),p=POOLMAP[k];if(p)return p.f;var c=CURATED[k];return featsOf({key:k,orgs:c?[c.origin]:[],meaning:c?c.meaning:"",notes:"",rank:5000});}
 var WHY=[["nick","Nickname"],["sound","Sound"],["letters","Letters"],["meaning","Meaning"],["origin","Origin"],["pop","How common it is"],["personal","Family or personal tie"]];
-var WHYF={nick:["nk","ns"],sound:["e1","e2","e3","y","s2"],letters:["i1","g","L"],meaning:["th"],origin:["o"],pop:["t"]};
+var WHYF={nick:["nk","ns"],sound:["e1","e2","e3","y","s2"],letters:["i1","L"],meaning:["st"],origin:["o"],pop:["t","er"]};
 function whyMult(n,k){
   if(!n.liked||!n.why||!n.why.length)return 1;
   var pre=k.split(":")[0],strong=false;
@@ -1261,7 +1298,7 @@ function whyMult(n,k){
 function profile(){
   var P={},N={},pos=0,i;
   S.names.forEach(function(n){
-    var w=1+(n.kept?2:0)+(n.liked?1.5:0)+((n.stickers.length||n.pal!=null)?.5:0)+(vote(n,"a")==="love"?1:0)+(vote(n,"b")==="love"?1:0);pos+=w;
+    var act=(n.kept?2:0)+(n.liked?1.5:0)+((n.stickers.length||n.pal!=null)?.5:0)+(vote(n,"a")==="love"?1:0)+(vote(n,"b")==="love"?1:0),w=(act?1:.35)+act;pos+=w;
     featsForName(n.name).forEach(function(k){P[k]=(P[k]||0)+w*whyMult(n,k);});
   });
   S.removed.forEach(function(k){featsForName(k).forEach(function(f){N[f]=(N[f]||0)+2;});});
@@ -1279,7 +1316,8 @@ function label(k){
     case "i1":return "starts with “"+v.toUpperCase()+"”";
     case "s2":return "starts with “"+cap(v)+"”";
     case "o":return cap(v)+" roots";
-    case "th":return THEME_LBL[v];
+    case "st":return ST_LBL[v];
+    case "er":return ER_LBL[v];
     case "y":return v+(v==="1"?" syllable":" syllables");
     case "nk":return "the nickname “"+cap(v)+"”";
     case "ns":return v==="both"?"a kid nickname and a grown-up one":v==="kid"?"cute kid nicknames":"a clean grown-up nickname";
@@ -1294,14 +1332,18 @@ function reasons(c,pr,likedNames){
   c.f.forEach(function(k){
     var p=k.split(":")[0];if(p==="g"||p==="L"||p==="t")return;
     var v=wt(k)*sf(k,pr);if(v<=.05)return;
-    var key=(p==="e1"||p==="e2"||p==="e3")?"e":p==="i1"||p==="s2"?"i":p;
+    if(p==="gl")return;var key=(p==="e1"||p==="e2"||p==="e3")?"e":p==="i1"||p==="s2"?"i":p;
     if(!fam[key]||fam[key].v<v)fam[key]={k:k,v:v};
   });
   Object.keys(fam).map(function(x){return fam[x];}).sort(function(a,b){return b.v-a.v;}).slice(0,3-out.length).forEach(function(x){var l=label(x.k);if(l)out.push(l);});
   if(!out.length)out.push(c.rank<=300?"a popular pick":"a fresh idea");
   return out;
 }
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var q=[i];for(j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[b.length];}
+var NEARK=[];
+function nearPond(k){if(k.length<4)return false;for(var i=0;i<NEARK.length;i++){var o=NEARK[i];if(o!==k&&o.length>=4&&lev(k,o)<=(Math.min(k.length,o.length)>=6?2:1))return true;}return false;}
 function suggest(limit,grp){
+  NEARK=S.names.map(function(n){return lc(n.name);}).concat(S.removed);
   var pr=profile(),cold=pr.pos<1;
   var liked=S.names.map(function(n){return {n:n.name,tri:triOf(lc(n.name))};});
   var scored=[];
@@ -1309,9 +1351,12 @@ function suggest(limit,grp){
     if(!grpOK(c,grp))return;
     if(!passFlt(c))return;
     if(hasName(c.name)||isRemoved(c.name))return;
+    if(c.av&&c.av.length&&c.av.some(function(v){return hasName(v);}))return;
+    if(nearPond(c.key))return;
     var pop=1-Math.min(c.rank,6000)/6000,s;
     var prior=S.prof?seedScore(c,S.prof).s:0;
     if(cold)s=(S.prof?.2*Math.random()+.8*prior:.55*Math.random()+.45*pop);else s=score(c,pr)+.05*pop+.05*Math.random()+(S.prof?.35*prior:0);
+    if(c.av&&c.av.length&&c.av.some(function(v){var q=POOLMAP[lc(v)];return q&&q.rank*3<c.rank;}))s-=.15;
     scored.push({c:c,s:s});
   });
   scored.sort(function(a,b){return b.s-a.s;});
@@ -1504,6 +1549,15 @@ function famHtml(){
   h+='<div class="sg-act" style="margin-bottom:10px"><button type="button" class="primary ghost" data-m="mycode">Show my votes code</button><button type="button" class="primary ghost" data-m="impcode">Import a code</button></div><div id="codeBox"></div></details>';
   return h;
 }
+function removedHtml(){
+  var rem=S.removed.slice().reverse();
+  if(!rem.length)return '<p class="note" style="margin-top:12px">No removed names. When you remove a name it lands here, and you can bring it back any time.</p>';
+  var h='<p class="note" style="margin:12px 0 10px">Names you removed. They won’t come up in suggestions. Restore one to put it back in your pond.</p><div class="rlist">';
+  h+=rem.map(function(k){var p=POOLMAP[k],nm=p?p.name:cap(k),c=p?p.cat:"x";return '<div class="rrow"><span class="rdot c-'+c+'" aria-hidden="true"></span><span class="rnm">'+esc(nm)+'</span><button type="button" class="chip" data-m="restore" data-v="'+esc(k)+'" aria-label="Restore '+esc(nm)+'">Restore</button></div>';}).join("");
+  h+='</div>';
+  if(rem.length>1)h+='<p style="margin-top:12px"><button type="button" class="link" data-m="restoreAll">Restore all '+rem.length+'</button></p>';
+  return h;
+}
 function keptHtml(){
   var list=keptList();
   if(!list.length)return '<h3 aria-level="2">Shortlist</h3><p>Nothing kept yet. Open a name and choose Keep to build your shortlist.</p>'+famHtml();
@@ -1534,10 +1588,14 @@ function keptHtml(){
   return h;
 }
 function renderMenu(){
-  var top=mtab==="add"?"add":(mtab==="kept"?"kept":"disc");
+  var top=mtab==="add"?"add":(mtab==="kept"||mtab==="removed"?"kept":"disc");
   var h='<div class="shead"><div class="grab"></div><div class="mhead"><h2>Names</h2><button class="icon" type="button" data-m="close" aria-label="Close menu">&#10005;</button></div>';
   h+='<div class="seg" role="tablist">'+[["add","Add","add"],["disc","Discover",discMode()],["kept","Shortlist","kept"]].map(function(t){return '<button type="button" role="tab" data-m="mtab" data-v="'+t[2]+'" aria-selected="'+(top===t[0])+'">'+t[1]+'</button>';}).join("")+'</div></div>';
   h+='<div class="sbody">';
+  if(ACCT.on()){var au=ACCT.user();h+='<button type="button" class="acctrow" data-m="acct"><span class="acctic" aria-hidden="true">'+(au?"&#10003;":"&#9729;")+'</span><span><b>'+(au?"Saved to your account":"Save your pond")+'</b><br><small>'+(au?esc(au.email||""):"Sign in to keep it and use it on any device")+'</small></span></button>';}
+  if(top==="kept"){
+    h+='<div class="dsub" role="tablist">'+[["kept","Kept ("+keptList().length+")"],["removed","Removed ("+S.removed.length+")"]].map(function(t){return '<button type="button" role="tab" data-m="mtab" data-v="'+t[0]+'" aria-selected="'+(mtab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>';
+  }
   if(top==="disc"){
     h+='<div class="dsub" role="tablist">'+[["foryou","For you"],["browse","Browse"],["rand","Random"]].map(function(t){return '<button type="button" role="tab" data-m="mtab" data-v="'+t[0]+'" aria-selected="'+(mtab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>';
   }
@@ -1562,14 +1620,15 @@ function renderMenu(){
   if(mtab==="foryou"){h+='<div id="sug">'+sugHtml()+'</div>';}
   if(mtab==="rand"){h+=randHtml();}
   if(mtab==="kept"){h+=keptHtml();}
+  if(mtab==="removed"){h+=removedHtml();}
   var rem=S.removed;
-  h+='<details><summary>Removed names ('+rem.length+'), data and reset</summary>';
-  if(rem.length)h+=rem.map(function(k){var p=POOLMAP[k];return '<div class="rr"><span>'+esc(p?p.name:cap(k))+'</span><button type="button" class="link" data-m="restore" data-v="'+esc(k)+'">Restore</button></div>';}).join("");
-  else h+='<p class="note">No removed names.</p>';
+  h+='<details><summary>Privacy, data and reset</summary>';
+  h+='<p style="margin:6px 0 0"><button type="button" class="link" data-m="mtab" data-v="removed">See removed names ('+rem.length+')</button></p>';
   if(!COARSE)h+='<details class="keys"><summary>Keyboard shortcuts</summary><p class="note">Left and right arrows: previous and next name. L: like. K: keep. H: hear it. /: add names. Esc: close. ?: show this list.</p></details>';
   if(AN.enabled()){var shared=AN.consent();h+='<div class="rr" style="margin-top:12px"><span>Share anonymous usage</span><button type="button" class="link" data-m="anaToggle">'+(shared?"On. Turn off":"Off. Turn on")+'</button></div>';if(shared)h+='<p style="margin:2px 0 0"><button type="button" class="link" data-m="anaDelete">Delete my shared data</button></p>';}
+  if(ACCT.on())h+='<p class="src" style="margin-top:12px"><b>Accounts:</b> Signing in is optional. If you sign in, your pond (names, votes, notes, last name and due date) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
   h+=AN.enabled()?'<p class="src" style="margin-top:12px"><b>Privacy:</b> Your names, votes and notes stay on this device. If you choose to share anonymous usage, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. It never sends your name, last name, notes, due date or anything you type. Turn it off to stop sharing and delete what was shared. No account, no ads. Bug reports are sent only when you send one.</p>':'<p class="src" style="margin-top:12px"><b>Privacy:</b> Your names, votes and notes stay on this device. Name Pond has no account, no ads, no analytics and makes no network requests except when you choose to send a bug report.</p>';
-  h+='<p class="src" style="margin-top:8px">Meanings, pronunciations and nicknames are informational and may contain mistakes. Double-check anything that matters to you.</p><p class="src" style="margin-top:8px">Names, rankings and meanings come from the open-source usBabyNames.js project (MIT license): US Social Security Administration birth records (1880 to 2024; ranks use 1995 to 2024), plus a public-domain table of meanings and pronunciations generated by an AI model. Nicknames come from a short hand-written list of common short forms. Treat meanings as starting points, not facts.</p>';
+  h+='<p class="src" style="margin-top:8px">Meanings, pronunciations and nicknames are informational and may contain mistakes. Double-check anything that matters to you.</p><p class="src" style="margin-top:8px">Gender shares, recent rankings, eras and spelling groups are computed from US Social Security Administration birth records (1880 to 2024, public domain) with help from the dxdc/babynames project (MIT license). Meanings and background notes come from the open-source usBabyNames.js project (MIT license): US Social Security Administration birth records (1880 to 2024; ranks use 1995 to 2024), plus a public-domain table of meanings and pronunciations generated by an AI model. Nicknames come from a short hand-written list of common short forms. Treat meanings as starting points, not facts.</p>';
   h+='<p style="margin-top:12px"><button type="button" class="link" data-m="replay">Replay the cabin intro</button></p>';
   if(!NATIVE&&!(window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)))h+='<p class="src" style="margin-top:12px"><b>Tip:</b> on iPhone, tap the Share button in Safari, then <i>Add to Home Screen</i> to use Name Pond like an app. On Android, use the browser menu and choose <i>Install app</i>.</p>';
   if(NATIVE)h+='<p style="margin-top:12px"><button type="button" class="link" data-m="notif">'+(S.ui.notif?"Turn off the daily name idea":"Send me a daily name idea (9 am)")+'</button></p>';
@@ -1598,7 +1657,7 @@ function importRaw(raw){
   toast("Imported "+cnt+(cnt===1?" vote":" votes")+(added?" and added "+added+" names":"")+".");
 }
 window.__importRaw=importRaw;
-window.__np={get TOD(){return TOD;},get EVS(){return EVS;},get EVS2(){return EVS2;},famSvg:function(k){return famSvg(k);},evRun:evRun,evReset:function(){evLanes.sky=evLanes.bank=evLanes.water=0;},evOff:function(){evOn=false;clearTimeout(evTimer);},respell:respell,info:info,nickSplit:nickSplit,get POOL(){return POOL;},passFlt:passFlt,S:S};
+window.__np={suggest:function(a,b){return suggest(a,b);},mk:function(a,b){return mk(a,b);},catOf:function(a,b){return catOf(a,b);},get ds(){return dsState;},get TOD(){return TOD;},get EVS(){return EVS;},get EVS2(){return EVS2;},famSvg:function(k){return famSvg(k);},evRun:evRun,evReset:function(){evLanes.sky=evLanes.bank=evLanes.water=0;},evOff:function(){evOn=false;clearTimeout(evTimer);},respell:respell,info:info,nickSplit:nickSplit,get POOL(){return POOL;},passFlt:passFlt,get S(){return S;}};
 menu.addEventListener("click",function(e){
   var t=e.target.closest("[data-m]");if(!t)return;
   var a=t.dataset.m,v=t.dataset.v;
@@ -1664,13 +1723,15 @@ menu.addEventListener("click",function(e){
   if(a==="redoonb"){closeMenu();openOnb();return;}
   if(a==="anaToggle"){var was=AN.consent();AN.setConsent(was?"no":"yes");renderMenu();var d3=menu.querySelector("details");if(d3)d3.open=true;toast(was?"Sharing is off. Your shared data was deleted.":"Thanks. Sharing is on.");return;}
   if(a==="anaDelete"){AN.forget();toast("Your shared data was deleted. It will start again only if you keep sharing on.");return;}
+  if(a==="acct"){openAcct();return;}
   if(a==="replay"){closeMenu();playIntro();return;}
   if(a==="notif"){toggleNotif();return;}
   if(a==="rate"){try{window.open("https://apps.apple.com/app/id"+APPSTORE_ID+"?action=write-review","_system");}catch(er){}return;}
   if(a==="shareimg"){makeImage();return;}
   if(a==="shareimgbtn"){shareImage();return;}
   if(a==="open"){var n=byId(v);if(n){closeMenu();select(n.id);}return;}
-  if(a==="restore"){S.removed=S.removed.filter(function(k){return k!==v;});save();renderMenu();toast("Restored. Find it again in Browse or by typing it.");return;}
+  if(a==="restore"){var rp=POOLMAP[v],rn=rp?rp.name:cap(v);S.removed=S.removed.filter(function(k){return k!==v;});if(!hasName(rn))S.names.push(mk(rn,catOf(rn,"x")));save();sync();renderMenu();toast(rn+" is back in your pond.");return;}
+  if(a==="restoreAll"){var cn=0;S.removed.forEach(function(k){var rp=POOLMAP[k],rn=rp?rp.name:cap(k);if(!hasName(rn)){S.names.push(mk(rn,catOf(rn,"x")));cn++;}});S.removed=[];save();sync();renderMenu();toast(cn+(cn===1?" name is":" names are")+" back in your pond.");return;}
   if(a==="reset"){
     if(!resetArm){resetArm=true;renderMenu();var d2=menu.querySelector("details");if(d2)d2.open=true;clearTimeout(resetT);resetT=setTimeout(function(){resetArm=false;if(menu.classList.contains("open"))renderMenu();},4000);return;}
     try{localStorage.removeItem(KEY);}catch(er){}
@@ -1902,21 +1963,22 @@ function saveInputs(){
     if(k==="loved"||k==="avoid")ONB[k]=listFrom(v);else ONB[k]=v.trim();
   });
 }
-function hasThemeP(p,t){return p.f.indexOf("th:"+t)>-1;}
+function hasThemeP(p,t){return p.f.indexOf("st:"+t)>-1;}
+function hasV(p,t){return p.v&&p.v.indexOf(t)>-1;}
 function vibeHit(p,v){
   switch(v){
-    case "classic":return p.peak&&p.peak<=1960&&p.rank<=1500;
-    case "vintage":return p.peak&&p.peak<=1940&&p.rank<=5000&&p.rank>150;
-    case "modern":return p.peak>=2000;
+    case "classic":return hasV(p,"classic");
+    case "vintage":return (hasV(p,"vintage")||hasV(p,"revival"))&&p.rank<=4000;
+    case "modern":return (hasV(p,"modern")||hasV(p,"rising"))&&p.rank<=2500&&!hasV(p,"dated");
     case "nature":return hasThemeP(p,"nature");
-    case "strong":return hasThemeP(p,"strength");
-    case "gentle":return hasThemeP(p,"peace")||hasThemeP(p,"love");
-    case "bright":return hasThemeP(p,"light")||hasThemeP(p,"joy");
+    case "strong":return hasThemeP(p,"strong");
+    case "gentle":return hasThemeP(p,"gentle");
+    case "bright":return hasThemeP(p,"bright");
     case "noble":return hasThemeP(p,"noble");
     case "short":return p.key.length<=4;
-    case "long":return p.key.length>=7;
-    case "literary":return /poet|novel|author|writer|shakespeare|literary|literature|playwright|heroine/i.test(p.notes||"");
-    case "unique":return p.rank>2000;
+    case "long":return p.key.length>=8;
+    case "literary":return hasThemeP(p,"literary")||!!(CURATED[p.key]&&/poet|novel|author|writer|shakespeare|heroine/i.test((CURATED[p.key].figs||[]).join(" ")));
+    case "unique":return p.rank>1500&&!hasV(p,"dated");
   }
   return false;
 }
@@ -2192,14 +2254,15 @@ function famSvg(kind){
       x+=16;say=["catch!","kick it!","over here!"];
     }else if(kind==="kite"){
       var kid=items.filter(function(t){return !t.p.adult;})[0]||items[0],kx=kid.x+14,ky=B-48,hr=Math.max(2.3,kid.p.h*.14);
-      kid.armUp=1;
-      extra+='<path d="M'+F1(kid.x+kid.p.h*.2)+' '+F1(B-kid.p.h+hr*2-3)+' Q'+F1(kid.x+8)+' '+F1(B-30)+' '+F1(kx)+' '+F1(ky+8)+'" stroke="#fffdf5" stroke-width=".7" fill="none"/><g class="kitew"><path d="M'+F1(kx)+' '+F1(ky-8)+' L'+F1(kx+6)+' '+F1(ky)+' L'+F1(kx)+' '+F1(ky+8)+' L'+F1(kx-6)+' '+F1(ky)+' Z" fill="'+pick(["#e8564a","#f4d35e","#4a9ec9"])+'"/><path d="M'+F1(kx)+' '+F1(ky-8)+'V'+F1(ky+8)+'M'+F1(kx-6)+' '+F1(ky)+'h12" stroke="#fffdf5" stroke-width=".5"/><path d="M'+F1(kx)+' '+F1(ky+8)+' q-3 3 0 6 q3 3 0 6" stroke="#e8564a" stroke-width=".9" fill="none"/></g>';
-      x+=14;say=["it's flying!","look, up high!","higher!"];
+      kid.armUp=1;kid.fly=1;
+      kid.kite='<path d="M'+F1(kid.x+kid.p.h*.2)+' '+F1(B-kid.p.h+hr*2-3)+' Q'+F1(kid.x+8)+' '+F1(B-30)+' '+F1(kx)+' '+F1(ky+8)+'" stroke="#fffdf5" stroke-width=".7" fill="none"/><g class="kitew"><path d="M'+F1(kx)+' '+F1(ky-8)+' L'+F1(kx+6)+' '+F1(ky)+' L'+F1(kx)+' '+F1(ky+8)+' L'+F1(kx-6)+' '+F1(ky)+' Z" fill="'+pick(["#e8564a","#f4d35e","#4a9ec9"])+'"/><path d="M'+F1(kx)+' '+F1(ky-8)+'V'+F1(ky+8)+'M'+F1(kx-6)+' '+F1(ky)+'h12" stroke="#fffdf5" stroke-width=".5"/><path d="M'+F1(kx)+' '+F1(ky+8)+' q-3 3 0 6 q3 3 0 6" stroke="#e8564a" stroke-width=".9" fill="none"/></g>';
+      x+=14;say=["whoa, I'm flying!","up, up and away!","hold on tight!"];
     }else{
       walkOpt.pack=Math.random()<.45;say=["nice day!","are we there yet?","look, a duck!","so pretty!"];
     }
     items.forEach(function(t){
-      var p=t.p;s+=fperson(t.x,Object.assign({},p,{walk:1,armUp:t.armUp,pack:(walkOpt.pack&&p.adult)?pick(["#c4473a","#3a7ca5","#5a8f3c"]):null}));
+      var p=t.p,ps=fperson(t.x,Object.assign({},p,{walk:t.fly?0:1,armUp:t.armUp,pack:(walkOpt.pack&&p.adult)?pick(["#c4473a","#3a7ca5","#5a8f3c"]):null}));
+      if(t.fly)s+='<g class="kflyer">'+t.kite+ps+'</g>';else s+=ps;
     });
     if(kind==="walk"&&Math.random()<.5&&items.length>1){var q=items[0],z=items[1];s+='<path d="M'+F1(q.x+3)+' '+F1(B-q.p.h*.42)+' L'+F1(z.x-2)+' '+F1(B-z.p.h*.42)+'" stroke="'+q.p.sk+'" stroke-width="1.4" stroke-linecap="round"/>';}
     if(c.a[0]&&Math.random()<.3&&kind!=="stroller"){var a0=items.filter(function(t){return t.p.adult;})[0];if(a0)s+='<circle cx="'+F1(a0.x+5)+'" cy="'+F1(B-a0.p.h*.64)+'" r="2.3" fill="'+pick(FSK)+'"/><rect x="'+F1(a0.x+2.6)+'" y="'+F1(B-a0.p.h*.6)+'" width="4.8" height="5" rx="1.5" fill="'+pick(["#f4d35e","#e68fb0","#9ec9e8"])+'"/>';}
@@ -2209,7 +2272,7 @@ function famSvg(kind){
 }
 
 /* ---------- optional usage analytics (off until the person says yes; see supabase/schema.sql) ---------- */
-var NP_CFG0={url:"",key:""};
+var NP_CFG0={url:"https://echzokkloujonaredwuv.supabase.co",key:"sb_publishable_n-nmBB_DSuvTI0Gyd_ijQw_ADY7KNII"};
 var AN=(function(){
   var cfg=window.NP_CFG||NP_CFG0,KC="np.consent",KA="np.aid";
   function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
@@ -2313,6 +2376,148 @@ var AN=(function(){
   setTimeout(poll,4000);
   if(consent())start();
   return {enabled:enabled,consent:consent,track:track,sync:sync,setConsent:setConsent,forget:forget,feature:function(f){track("feature",null,null,{f:f});},flush:flush};
+})();
+/* ---------- accounts: email code sign-in and cloud save (Supabase; off until NP_CFG0 is set) ---------- */
+var ACCT=(function(){
+  var cfg=window.NP_CFG||NP_CFG0,KS="np.session",KSY="np.synced";
+  var on=!!(cfg.url&&cfg.key),ses=null,pushT=null,busy=false,dirty=false;
+  function base(){return cfg.url.replace(/\/$/,"");}
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
+  try{ses=JSON.parse(ls(KS)||"null");}catch(e){ses=null;}
+  function hdr(auth){var h={"Content-Type":"application/json",apikey:cfg.key};if(auth&&ses)h.Authorization="Bearer "+ses.access_token;else if(/^eyJ/.test(cfg.key))h.Authorization="Bearer "+cfg.key;return h;}
+  function keep(j){ses={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+((j.expires_in||3600)-60)*1000,user:{id:j.user&&j.user.id,email:j.user&&j.user.email}};ls(KS,JSON.stringify(ses));}
+  function req(path,opt){return fetch(base()+path,opt).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null;}catch(e){}if(!r.ok){var er=new Error((j&&(j.msg||j.error_description||j.message||j.error))||("HTTP "+r.status));er.status=r.status;throw er;}return j;});});}
+  function fresh(){
+    if(!ses)return Promise.reject(new Error("signed out"));
+    if(Date.now()<ses.expires_at)return Promise.resolve();
+    return req("/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:hdr(false),body:JSON.stringify({refresh_token:ses.refresh_token})}).then(keep).catch(function(e){if(e.status===400||e.status===401){signOutLocal();}throw e;});
+  }
+  function sendCode(email){return req("/auth/v1/otp",{method:"POST",headers:hdr(false),body:JSON.stringify({email:email,create_user:true})});}
+  function verify(email,code){return req("/auth/v1/verify",{method:"POST",headers:hdr(false),body:JSON.stringify({type:"email",email:email,token:code})}).then(function(j){keep(j);return pull(true);});}
+  function snapshot(){var o=JSON.parse(JSON.stringify(S));return o;}
+  function mergeIn(r){
+    /* combine the account's pond with this device's: union of names, the more decided state wins */
+    var m={},out=[];
+    function key(n){return lc(n.name);}
+    (r.names||[]).forEach(function(n){m[key(n)]=n;out.push(n);});
+    S.names.forEach(function(n){
+      var o=m[key(n)];
+      if(!o){out.push(n);m[key(n)]=n;return;}
+      o.kept=o.kept||n.kept;o.liked=o.liked||n.liked;o.seen=o.seen||n.seen;
+      if((!o.stickers||!o.stickers.length)&&n.stickers&&n.stickers.length)o.stickers=n.stickers;
+      if(o.pal==null&&n.pal!=null)o.pal=n.pal;
+      if(!o.notes&&n.notes)o.notes=n.notes;
+      o.votes=o.votes||{};var nv=n.votes||{};if(!o.votes.a&&nv.a)o.votes.a=nv.a;if(!o.votes.b&&nv.b)o.votes.b=nv.b;
+      if((!o.why||!o.why.length)&&n.why&&n.why.length)o.why=n.why;
+    });
+    var rem={};(r.removed||[]).concat(S.removed).forEach(function(k){rem[k]=1;});
+    out.forEach(function(n){if(n.kept||n.liked)delete rem[key(n)];});
+    out=out.filter(function(n){return !rem[key(n)];});
+    var res=r;res.names=out;res.removed=Object.keys(rem);
+    res.fam=res.fam||{};["last","a","b","due"].forEach(function(k){if(!res.fam[k]&&S.fam&&S.fam[k])res.fam[k]=S.fam[k];});
+    if(!res.prof&&S.prof)res.prof=S.prof;
+    res.onb=res.onb||S.onb;res.ui=S.ui;res.order=(res.order||[]).concat((S.order||[]).filter(function(x){return (res.order||[]).indexOf(x)<0;}));
+    return res;
+  }
+  function apply(o){
+    if(!o||!Array.isArray(o.names))return;
+    o.removed=Array.isArray(o.removed)?o.removed:[];o.fam=o.fam||{last:"",a:"Me",b:"Partner"};o.order=Array.isArray(o.order)?o.order:[];o.ui=o.ui||{};
+    o.names.forEach(function(n){n.stickers=n.stickers||[];n.votes=n.votes||{};if(n.pal===undefined)n.pal=null;if(!n.id)n.id=uid();});
+    S=o;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+    try{sync();}catch(e){}try{if(typeof updSub==="function")updSub();}catch(e){}
+    if(menu.classList.contains("open"))try{renderMenu();}catch(e){}
+  }
+  function pull(firstSignIn){
+    if(!on||!ses)return Promise.resolve();
+    return fresh().then(function(){return req("/rest/v1/np_ponds?select=data,updated_at&user_id=eq."+encodeURIComponent(ses.user.id),{headers:hdr(true)});}).then(function(rows){
+      var row=rows&&rows[0];
+      if(!row){return push(true);}
+      var last=+ls(KSY)||0,ru=Date.parse(row.updated_at)||0;
+      if(firstSignIn){var mean=S.removed.length||S.names.some(function(n){return n.kept||n.liked||n.notes||(n.stickers&&n.stickers.length)||(n.votes&&(n.votes.a||n.votes.b));});apply(mean?mergeIn(row.data):row.data);ls(KSY,String(ru));return push(true);}
+      if(ru>last){if(dirty){apply(mergeIn(row.data));return push(true);}apply(row.data);ls(KSY,String(ru));}
+      else if(dirty)return push(true);
+    });
+  }
+  function push(now){
+    if(!on||!ses)return Promise.resolve();
+    dirty=true;
+    if(!now){clearTimeout(pushT);pushT=setTimeout(function(){push(true).catch(function(){});},2500);return Promise.resolve();}
+    if(busy){clearTimeout(pushT);pushT=setTimeout(function(){push(true).catch(function(){});},1200);return Promise.resolve();}
+    busy=true;var stamp=new Date().toISOString();
+    return fresh().then(function(){
+      var h=hdr(true);h.Prefer="resolution=merge-duplicates,return=minimal";
+      return req("/rest/v1/np_ponds?on_conflict=user_id",{method:"POST",headers:h,body:JSON.stringify({user_id:ses.user.id,data:snapshot(),updated_at:stamp})});
+    }).then(function(){dirty=false;ls(KSY,String(Date.parse(stamp)));busy=false;},function(e){busy=false;throw e;});
+  }
+  function signOutLocal(){ses=null;ls(KS,null);ls(KSY,null);dirty=false;}
+  function signOut(){var t=ses;signOutLocal();if(t)try{fetch(base()+"/auth/v1/logout",{method:"POST",headers:{apikey:cfg.key,Authorization:"Bearer "+t.access_token}}).catch(function(){});}catch(e){}}
+  function deleteAccount(){
+    return fresh().then(function(){return req("/rest/v1/rpc/np_delete_account",{method:"POST",headers:hdr(true),body:"{}"});}).then(function(){signOutLocal();});
+  }
+  if(on&&ses){
+    setTimeout(function(){pull(false).catch(function(){});},800);
+    document.addEventListener("visibilitychange",function(){if(!ses)return;if(document.hidden){if(dirty)push(true).catch(function(){});}else pull(false).catch(function(){});});
+  }
+  return {on:function(){return on;},user:function(){return ses&&ses.user;},sendCode:sendCode,verify:verify,push:push,pull:pull,signOut:signOut,deleteAccount:deleteAccount,dirty:function(){return dirty;}};
+})();
+
+/* account sheet */
+(function(){
+  var sh=document.getElementById("acct");if(!sh)return;
+  var step="email",email="",opener=null,err="";
+  function render(){
+    var u=ACCT.user(),h='<div class="bughead"><h2>'+(u?"Your account":"Save your pond")+'</h2><button class="bugx" type="button" data-a="close" aria-label="Close">&#10005;</button></div>';
+    if(u){
+      h+='<p class="acctp">Signed in as <b>'+esc(u.email||"")+'</b>. Your names, votes and notes save to your account, so they follow you to any device where you sign in.</p>';
+      h+='<button type="button" class="primary" data-a="sync">Sync now</button>';
+      h+='<div class="bugrow"><button type="button" class="bugsec" data-a="out">Sign out</button></div>';
+      h+='<p class="acctp" style="margin-top:18px"><button type="button" class="link warn" data-a="del">'+(err==="arm"?"Select again to delete your account":"Delete my account")+'</button></p><p class="bugnote">Deleting removes your account and its saved pond. The pond on this device stays.</p>';
+    }else if(step==="email"){
+      h+='<p class="acctp">Sign in with your email to keep your pond safe and use it on your phone and computer. No password: we email you a 6-digit code.</p>';
+      h+='<label class="buglbl" for="acctEmail">Email</label><input type="email" id="acctEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" value="'+esc(email)+'">';
+      if(err)h+='<p class="accterr" role="alert">'+esc(err)+'</p>';
+      h+='<button type="button" class="primary" data-a="send">Email me a code</button>';
+      h+='<p class="bugnote">Your pond is saved to your account. We use your email only to sign you in.</p>';
+    }else{
+      h+='<p class="acctp">We sent a code to <b>'+esc(email)+'</b>. It can take a minute, and may land in spam.</p>';
+      h+='<label class="buglbl" for="acctCode">6-digit code</label><input type="text" id="acctCode" autocomplete="one-time-code" inputmode="numeric" maxlength="10" placeholder="123456">';
+      if(err)h+='<p class="accterr" role="alert">'+esc(err)+'</p>';
+      h+='<button type="button" class="primary" data-a="verify">Sign in</button>';
+      h+='<div class="bugrow"><button type="button" class="bugsec" data-a="back">Use a different email</button><button type="button" class="bugsec" data-a="send">Send again</button></div>';
+    }
+    sh.querySelector(".sbody").innerHTML=h;
+  }
+  function open(){opener=document.activeElement;try{closeDetail();if(menu.classList.contains("open"))closeMenu();}catch(e){}err="";render();sh.classList.add("open");sh.setAttribute("aria-hidden","false");setTimeout(function(){var i=sh.querySelector("input,button.primary");if(i)try{i.focus({preventScroll:true});}catch(e){}},80);}
+  function close(){sh.classList.remove("open");sh.setAttribute("aria-hidden","true");if(opener&&opener.focus)try{opener.focus({preventScroll:true});}catch(e){}}
+  window.openAcct=open;
+  function busy(b,txt){var p=sh.querySelector(".primary");if(p){p.disabled=b;if(txt)p.textContent=txt;}}
+  sh.addEventListener("click",function(e){
+    var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
+    if(a==="close"){close();return;}
+    if(a==="back"){step="email";err="";render();return;}
+    if(a==="send"){
+      var i=document.getElementById("acctEmail");if(i)email=i.value.trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err="Enter a full email address, like you@example.com.";step="email";render();return;}
+      err="";busy(true,"Sending…");
+      ACCT.sendCode(email).then(function(){step="code";render();var c=document.getElementById("acctCode");if(c)c.focus();}).catch(function(x){err=x.status===429?"Too many tries. Wait a minute, then try again.":"We couldn’t send the code. Check your connection and try again.";render();});
+      return;
+    }
+    if(a==="verify"){
+      var code=(document.getElementById("acctCode").value||"").replace(/\D/g,"");
+      if(code.length<6){err="Enter the 6-digit code from the email.";render();return;}
+      busy(true,"Signing in…");
+      ACCT.verify(email,code).then(function(){step="email";err="";render();toast("Signed in. Your pond is saved to your account.");try{AN.feature("signin");}catch(e){}}).catch(function(x){err=x.status===401||x.status===403||x.status===400?"That code didn’t work. It may have expired, so send a new one.":"We couldn’t sign you in. Check your connection and try again.";render();});
+      return;
+    }
+    if(a==="sync"){busy(true,"Syncing…");ACCT.push(true).then(function(){return ACCT.pull(false);}).then(function(){render();toast("Synced.");}).catch(function(){render();toast("Couldn’t sync. We’ll try again when you’re back online.");});return;}
+    if(a==="out"){ACCT.signOut();step="email";render();toast("Signed out. Your pond stays on this device.");return;}
+    if(a==="del"){
+      if(err!=="arm"){err="arm";render();setTimeout(function(){if(err==="arm"){err="";if(sh.classList.contains("open"))render();}},4000);return;}
+      err="";ACCT.deleteAccount().then(function(){render();toast("Your account was deleted.");}).catch(function(){render();toast("Couldn’t delete the account. Try again.");});
+    }
+  });
+  sh.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();var p=sh.querySelector(".primary");if(p)p.click();}});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&sh.classList.contains("open")){e.stopPropagation();close();}},true);
 })();
 /* ---------- keep the app exactly as tall as the visible screen (iOS toolbars, rotation, keyboard close) ---------- */
 (function(){
@@ -2630,9 +2835,13 @@ function toggleNotif(){
     else{body.classList.remove("kb");body.style.removeProperty("--kb");window.scrollTo(0,0);}
   }
   if(vv){vv.addEventListener("resize",kbUpdate);vv.addEventListener("scroll",function(){if(!body.classList.contains("kb"))window.scrollTo(0,0);});}
+  /* the app shell must never scroll: browsers scroll it to reveal a focused field, which left a big blue gap */
+  function pinApp(){["app","stage"].forEach(function(id){var el=document.getElementById(id);if(el&&(el.scrollTop||el.scrollLeft)){el.scrollTop=0;el.scrollLeft=0;}});var se=document.scrollingElement;if(se&&!body.classList.contains("kb")&&se.scrollTop)se.scrollTop=0;}
+  document.addEventListener("scroll",function(e){var t=e.target;if(t&&(t.id==="app"||t.id==="stage"))pinApp();},true);
+  window.pinApp=pinApp;
   document.addEventListener("focusin",function(e){
     var t=e.target;if(!t||!/^(INPUT|TEXTAREA)$/.test(t.tagName))return;
-    setTimeout(function(){try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(x){}},320);
+    setTimeout(function(){try{var sc=t.closest(".sbody,.obody");if(sc){var r=t.getBoundingClientRect(),c=sc.getBoundingClientRect(),vh=(window.visualViewport?visualViewport.height:innerHeight);var want=Math.min(c.bottom,vh)-c.top;var y=r.top-c.top-(want-r.height)/2;sc.scrollBy({top:y,behavior:"smooth"});}}catch(x){}pinApp();},320);
   });
   document.addEventListener("focusout",function(){setTimeout(function(){if(!document.activeElement||!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){body.classList.remove("kb");window.scrollTo(0,0);}},120);});
   document.addEventListener("visibilitychange",function(){body.classList.toggle("paused",document.hidden);});

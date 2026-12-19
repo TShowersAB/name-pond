@@ -127,9 +127,9 @@ begin
     begin
       v_ts := to_timestamp((ev->>'ts')::double precision / 1000.0);
     exception when others then
-      v_ts := now();
+      v_ts := null;
     end;
-    if v_ts > now() + interval '5 minutes' or v_ts < now() - interval '2 days' then v_ts := now(); end if;
+    if v_ts is null or v_ts > now() + interval '5 minutes' or v_ts < now() - interval '2 days' then v_ts := now(); end if;
     insert into np_events (anon_id, session_id, ts, type, name, cat, props, country)
     values (v_aid, v_sid, v_ts, v_type, left(ev->>'n', 40),
             case when ev->>'c' in ('f','m','x') then ev->>'c' end,
@@ -158,67 +158,50 @@ $$;
 
 revoke all on function public.np_track(jsonb) from public;
 revoke all on function public.np_forget(uuid)  from public;
-grant execute on function public.np_track(jsonb) to anon;
-grant execute on function public.np_forget(uuid)  to anon;
+grant execute on function public.np_track(jsonb) to anon, authenticated;
+grant execute on function public.np_forget(uuid)  to anon, authenticated;
 
--- ---------------------------------------------------------------- reporting views (read them in the Supabase dashboard)
-create or replace view public.np_name_stats as
-select name,
-       max(cat) as cat,
-       count(*) filter (where type = 'name_view')   as views,
-       count(*) filter (where type = 'name_like')   as likes,
-       count(*) filter (where type = 'name_unlike') as unlikes,
-       count(*) filter (where type = 'name_keep')   as keeps,
-       count(*) filter (where type = 'name_unkeep') as unkeeps,
-       count(*) filter (where type = 'name_remove') as removes,
-       count(*) filter (where type = 'name_vote' and props->>'v' = 'love')  as loves,
-       count(*) filter (where type = 'name_vote' and props->>'v' = 'maybe') as maybes,
-       count(*) filter (where type = 'name_vote' and props->>'v' = 'no')    as nos,
-       count(distinct anon_id) as people,
-       (count(*) filter (where type in ('name_like','name_keep') or (type = 'name_vote' and props->>'v' = 'love'))
-        - count(*) filter (where type in ('name_remove') or (type = 'name_vote' and props->>'v' = 'no'))) as net_score
-from np_events
-where name is not null
-group by name;
+-- reporting views live in a private 'reports' schema (not exposed to the API). See reports.sql.
 
-create or replace view public.np_name_daily as
-select date_trunc('day', ts)::date as day, name,
-       count(*) filter (where type in ('name_like','name_keep') or (type = 'name_vote' and props->>'v' = 'love')) as positive,
-       count(*) filter (where type in ('name_remove') or (type = 'name_vote' and props->>'v' = 'no'))            as negative,
-       count(*) filter (where type = 'name_view') as views
-from np_events
-where name is not null
-group by 1, 2;
+-- ================================================================ accounts: one saved pond per signed-in user
+-- Sign-in is Supabase Auth with a 6-digit email code. In the dashboard:
+--   Authentication > Providers > Email: on, "Confirm email" on.
+--   Authentication > Email Templates > Magic Link: include {{ .Token }} so the email shows the code, e.g.
+--     <h2>Your Name Pond code</h2><p>Enter this code in Name Pond: <b>{{ .Token }}</b></p>
+--   Authentication > URL Configuration > Site URL: https://tshowersab.github.io/name-pond/
 
-create or replace view public.np_daily_usage as
-select date_trunc('day', s.started_at)::date as day,
-       count(distinct s.anon_id)             as active_devices,
-       count(*)                              as sessions,
-       round(avg(s.active_seconds) / 60.0, 1) as avg_active_minutes,
-       (select count(*) from np_devices d where date_trunc('day', d.first_seen) = date_trunc('day', s.started_at)) as new_devices
-from np_sessions s
-group by 1;
+create table if not exists public.np_ponds (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  data       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.np_ponds enable row level security;
 
-create or replace view public.np_device_mix as
-select coalesce(device_type, 'unknown') as device_type, coalesce(os, 'unknown') as os, coalesce(browser, 'unknown') as browser, coalesce(platform, 'web') as platform,
-       count(*) as devices
-from np_devices group by 1, 2, 3, 4;
+drop policy if exists np_ponds_select on public.np_ponds;
+drop policy if exists np_ponds_insert on public.np_ponds;
+drop policy if exists np_ponds_update on public.np_ponds;
+create policy np_ponds_select on public.np_ponds for select to authenticated using (user_id = (select auth.uid()));
+create policy np_ponds_insert on public.np_ponds for insert to authenticated with check (user_id = (select auth.uid()));
+create policy np_ponds_update on public.np_ponds for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.np_ponds from anon;
+grant select, insert, update on public.np_ponds to authenticated;
 
-create or replace view public.np_country_mix as
-select coalesce(country, 'unknown') as country, count(*) as devices, round(avg(active_seconds) / 60.0, 1) as avg_active_minutes
-from np_devices group by 1;
+-- size guard: a pond is small; refuse anything huge
+alter table public.np_ponds drop constraint if exists np_ponds_size;
+alter table public.np_ponds add constraint np_ponds_size check (pg_column_size(data) < 500000);
 
-create or replace view public.np_feature_usage as
-select props->>'f' as feature, count(*) as uses, count(distinct anon_id) as people
-from np_events where type = 'feature' group by 1;
+-- let a signed-in person delete their own account (and, by cascade, their saved pond)
+create or replace function public.np_delete_account()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.np_delete_account() from public, anon;
+grant execute on function public.np_delete_account() to authenticated;
 
-create or replace view public.np_retention as
-select date_trunc('week', d.first_seen)::date as cohort_week,
-       count(*) as devices,
-       count(*) filter (where exists (select 1 from np_sessions s where s.anon_id = d.anon_id and s.started_at >= d.first_seen + interval '1 day'))  as came_back_after_1d,
-       count(*) filter (where exists (select 1 from np_sessions s where s.anon_id = d.anon_id and s.started_at >= d.first_seen + interval '7 days')) as came_back_after_7d
-from np_devices d group by 1;
-
--- Views run as the owner; keep them private to the dashboard.
-revoke all on public.np_name_stats, public.np_name_daily, public.np_daily_usage, public.np_device_mix,
-              public.np_country_mix, public.np_feature_usage, public.np_retention from anon, authenticated;
