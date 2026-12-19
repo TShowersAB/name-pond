@@ -478,6 +478,31 @@ h1,.sub,.lg{color:#eef0ea}
 .view button[aria-pressed="true"]{background:#fff;color:#25302c}
 #hint{color:#eef0ea}
 }
+
+/* ---------- responsive: tablets, desktops, landscape phones ---------- */
+@media (min-width:700px){
+  .sheet{left:auto;right:0;top:0;bottom:0;width:min(460px,46vw);height:100%!important;border-radius:30px 0 0 30px;transform:translateX(106%);box-shadow:-8px 0 0 rgba(251,246,236,.22)}
+  .sheet.open{transform:none}
+  #menu{width:min(560px,50vw)}
+  .shead{padding-top:calc(16px + env(safe-area-inset-top))}
+  .grab{display:none}
+  .shead .row{flex-wrap:wrap}
+  #toast{left:50%;right:auto;width:min(460px,calc(100% - 32px));transform:translateX(-50%)}
+  header{padding-left:clamp(20px,4vw,48px);padding-right:clamp(20px,4vw,48px)}
+  #hint{left:clamp(20px,4vw,48px);max-width:30%}
+  .fab{right:clamp(18px,3vw,40px)}
+  .onb .otop,.onb .obody,.onb .oact{width:min(600px,100%);margin-left:auto;margin-right:auto;box-sizing:border-box}
+  .onb .obody{padding-left:28px;padding-right:28px}
+}
+@media (min-width:1100px){
+  h1{font-size:calc(54px*var(--tx,1))}
+  .sheet{width:min(500px,36vw)}
+  #menu{width:min(640px,44vw)}
+}
+@media (min-width:700px) and (max-height:520px){
+  header{padding-top:calc(8px + env(safe-area-inset-top))}
+  h1{font-size:calc(32px*var(--tx,1))}
+}
 </style>
 </head>
 <body>
@@ -709,8 +734,14 @@ function hideToast(){$("toast").classList.remove("show");}
 
 /* ---------- pond (all names together) ---------- */
 var B={};var sel=null;var W=0,H=0,SC=1;
-function measure(){W=stage.clientWidth;H=stage.clientHeight;}
-function radius(n){return Math.round((36+n.name.length*4.2)*SC);}
+var ZM=1;
+function wide(){return window.matchMedia&&window.matchMedia("(min-width:700px)").matches;}
+function measure(){
+  W=stage.clientWidth;H=stage.clientHeight;
+  var z=Math.max(1,Math.min(1.5,Math.min(W,H*.8)/520));z=Math.round(z*20)/20;
+  if(z!==ZM){ZM=z;if(typeof sync==="function"&&S&&S.names)try{sync();}catch(e){}}
+}
+function radius(n){return Math.round((36+n.name.length*4.2)*SC*ZM);}
 var SHAPES=[["50%",0],["42%",4],["50% 50% 44% 44%",-4],["38%",-5],["50%",0],["50% 50% 50% 28%",6]];
 function hash(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 var VC=0;
@@ -772,15 +803,15 @@ function loop(t){
   var list=[],id;
   for(id in B){if(B[id].el&&!B[id].hide)list.push(B[id]);}
   var cx=W/2,cy=H*.45;
-  var sheetH=app.clientHeight*.58,visH=H-sheetH;
+  var WD=wide(),sheetH=WD?0:app.clientHeight*.58,visH=H-sheetH,visW=WD&&sel!=null?Math.max(240,W-detail.offsetWidth-12):W;
   var i,j,a,b;
   for(i=0;i<list.length;i++){
     a=list[i];
     if(a.id===sel){
-      var ts=Math.max(.6,Math.min(1.5,(visH/2-14)/a.r,(W*.3)/a.r));
-      var ty=Math.max(a.r*ts+8,visH/2);
+      var ts=Math.max(.6,Math.min(1.5,(WD?H*.34:visH/2-14)/a.r,(visW*.3)/a.r));
+      var ty=WD?H*.42:Math.max(a.r*ts+8,visH/2);
       var k=Math.min(1,.16*dt);
-      a.x+=(cx-a.x)*k;a.y+=(ty-a.y)*k;a.s+=(ts-a.s)*k;a.vx=a.vy=0;continue;
+      a.x+=((WD?visW/2:cx)-a.x)*k;a.y+=(ty-a.y)*k;a.s+=(ts-a.s)*k;a.vx=a.vy=0;continue;
     }
     a.s+=(1-a.s)*Math.min(1,.14*dt);
     a.vx+=((cx-a.x)*.0006+(reduce?0:Math.sin(t*.0006+a.ph)*.012))*dt;
@@ -1533,8 +1564,12 @@ function oShapes(){
   return '<svg class="oshape" style="right:-30px;top:60px;opacity:.9" width="120" height="120" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#f6a5b8"/></svg>'+
          '<svg class="oshape" style="left:-36px;bottom:90px" width="110" height="110" viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="8" width="84" height="84" rx="32" fill="#f3c14f" transform="rotate(-10 50 50)"/></svg>';
 }
+var lastOnbStep=-1;
 function renderOnb(){
   var st=STEPS[onbStep],h=oShapes();
+  var ob0=$("obody"),keepSc=(ob0&&lastOnbStep===onbStep)?ob0.scrollTop:0;
+  var fo=document.activeElement,foSel=null;
+  if(fo&&fo.dataset&&fo.closest&&fo.closest("#onb")){if(fo.dataset.o&&fo.dataset.v!==undefined)foSel='[data-o="'+fo.dataset.o+'"][data-v="'+fo.dataset.v+'"]';else if(fo.id)foSel="#"+fo.id;}
   h+='<div class="otop"><div class="odots" aria-hidden="true">'+STEPS.map(function(x,i){return '<i class="'+(i<=onbStep?"on":"")+'"></i>';}).join("")+'</div>'+(st!=="picks"?'<button type="button" class="oskip" data-o="skip">Skip setup</button>':"")+'</div>';
   h+='<div class="obody" id="obody">';
   if(st==="welcome"){
@@ -1589,6 +1624,10 @@ function renderOnb(){
   if(st==="baby"&&!ONB.gender)can=false;
   h+='<div class="oact">'+(onbStep>0?'<button type="button" class="obtn back" data-o="back">Back</button>':"")+'<button type="button" class="obtn next" data-o="next"'+(last&&(dsState!=="ready"||!onbPicks.some(function(o){return o.on;}))?" disabled":"")+'>'+(last?"Add to my pond":(onbStep===0?"Let’s go":"Next"))+'</button></div>';
   $("onb").innerHTML=h;
+  var nb0=$("obody");
+  if(nb0&&keepSc)nb0.scrollTop=keepSc;
+  lastOnbStep=onbStep;
+  if(foSel){var fe=$("onb").querySelector(foSel);if(fe){try{fe.focus({preventScroll:true});}catch(e){}}}
 }
 function saveInputs(){
   var o=$("onb");
