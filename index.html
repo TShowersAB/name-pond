@@ -2521,7 +2521,7 @@ var ACCT=(function(){
 
 /* ---------- linked partner: separate ponds, each sees the other's likes and passes ---------- */
 var PT=(function(){
-  var KP="np.partner",KI="np.pinvite",st=null,busy=false,lastLink="";
+  var KP="np.partner",KI="np.pinvite",st=null,busy=false,lastLink="",ready=false;
   function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
   try{st=JSON.parse(ls(KP)||"null");}catch(e){st=null;}
   function idx(o){
@@ -2541,7 +2541,7 @@ var PT=(function(){
   function picks(){if(!linked())return [];return Object.keys(st.m).map(function(k){return st.m[k];}).filter(function(o){return !o.r&&(o.l||o.k||o.v==="love")&&!hasName(o.n)&&!isRemoved(o.n);});}
   function refresh(){
     if(!ACCT.on()||!ACCT.user()||busy)return Promise.resolve();busy=true;
-    return ACCT.rpc("np_partner_status").then(function(o){busy=false;set(o||null);},function(e){busy=false;});
+    return ACCT.rpc("np_partner_status").then(function(o){busy=false;var was=ready;ready=true;set(o||null);if(!was)try{renderSettings();}catch(x){}},function(e){busy=false;});
   }
   function shareLink(url,who){
     var text="Let's pick a baby name together on Name Pond. Open this to link our ponds:";
@@ -2581,7 +2581,7 @@ var PT=(function(){
   document.addEventListener("visibilitychange",function(){if(!document.hidden)refresh();});
   setTimeout(refresh,1200);
   try{window.__np=window.__np||{};window.__np.PT=function(){return PT;};window.__np.addNames=function(l){return addNames(l);};}catch(e){}
-  return {linked:linked,name:name,of:of,likes:likes,passed:passed,says:says,picks:picks,refresh:refresh,invite:invite,unlink:unlink,link:function(){return lastLink;},pending:function(){var p=ls(KI);return p&&p!=="__invite";},clear:function(){set(null);}};
+  return {ready:function(){return ready||!ACCT.user();},linked:linked,name:name,of:of,likes:likes,passed:passed,says:says,picks:picks,refresh:refresh,invite:invite,unlink:unlink,link:function(){return lastLink;},pending:function(){var p=ls(KI);return p&&p!=="__invite";},clear:function(){set(null);}};
 })();
 
 /* account sheet */
@@ -2657,7 +2657,7 @@ var PT=(function(){
       h+='<h3 aria-level="2">Account</h3>';
       h+=u?row("Saved to your account",esc(u.email||""),'<button type="button" class="chip" data-s="acct">Manage</button>'):row("Save your pond","Sign in to keep it safe and use it on any device",'<button type="button" class="chip schip" data-s="acct">Sign in</button>');
     }
-    if(ACCT.on()){
+    if(ACCT.on()&&PT.ready()){
       h+='<h3 aria-level="2">Partner</h3>';
       if(PT.linked()){
         var pk=PT.picks();
