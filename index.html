@@ -781,6 +781,7 @@ function load(){
 }
 var COARSE=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches),TAPW=COARSE?"Tap":"Click";
 var S=load();
+S.names=S.names.filter(function(n){return !/^(unknown|unnamed)$/i.test(n.name);});
 var saveT;
 function save(){clearTimeout(saveT);saveT=setTimeout(function(){try{var js=JSON.stringify(S);localStorage.setItem(KEY,js);if(NATIVE){var PR2=plug("Preferences");if(PR2)PR2.set({key:KEY,value:js});}}catch(e){}},120);}
 function $(id){return document.getElementById(id);}
