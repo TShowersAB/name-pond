@@ -1,0 +1,10 @@
+{
+  "appId": "app.namepond.baby",
+  "appName": "Name Pond",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#2a7396", "limitsNavigationsToAppBoundDomains": true, "scrollEnabled": false },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#2a7396", "showSpinner": false },
+    "StatusBar": { "overlaysWebView": true }
+  }
+}

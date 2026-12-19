@@ -335,6 +335,10 @@ body.lite .ev-box{display:none}
 @keyframes balloon{from{transform:translate(-10px,2px)}to{transform:translate(14px,-6px)}}
 @keyframes cdr{from{transform:translateX(-24px)}to{transform:translateX(24px)}}
 .pondfx .dockfx{position:absolute;top:0;height:calc(66px*var(--z,1));width:auto;aspect-ratio:80/66;display:none;overflow:visible}
+.sky{isolation:isolate}
+.shore .cloud{top:auto!important;bottom:calc((44px + var(--cy,0px))*var(--z,1));z-index:-1}
+.shore .cloud.cb{--cy:16px}.shore .cloud.cc{--cy:6px}
+@media (max-width:699px){.shore,.shore .cot,.shore .cloud.ca{display:block}.shore .cot{left:60%!important;height:calc(44px*var(--z,1))}.shore .cloud.ca{left:14%!important}}
 @media (min-width:700px){.shore,.shore .cot,.shore .wood,.shore .pa,.shore .cloud.ca,.shore .mush.m1,.pondfx .dockfx{display:block}}
 @media (min-width:1000px){.shore .pb,.shore .deer,.shore .balloon,.shore .cloud.cb,.shore .fern,.shore .mush{display:block}}
 @media (min-width:1400px){.shore .pc,.shore .tent,.shore .cloud.cc{display:block}}
@@ -619,6 +623,11 @@ h1,.sub,.lg{color:#eef0ea}
 #hint{color:#eef0ea}
 }
 
+/* night sky: keep header text readable whatever the OS theme */
+html.nt header h1,html.nt .sub,html.nt .lg{color:#eef0ea}
+html.nt .view button{background:rgba(255,255,255,.14);color:#eef0ea}
+html.nt .view button[aria-pressed="true"]{background:#fff;color:#25302c}
+html.nt #hint{color:#eef0ea}
 /* ---------- accessibility + desktop polish ---------- */
 #hint{background:rgba(14,38,52,.62);padding:6px 12px;border-radius:999px;font-size:calc(12px*var(--tx,1));letter-spacing:.04em;width:fit-content}
 .sub{font-size:calc(14px*var(--tx,1))}
@@ -2638,6 +2647,7 @@ var TOD=(function(){
   function apply(){
     var p=(acc%CYC)/CYC,n=mode==="day"?0:mode==="night"?1:nightAt(p);
     root.style.setProperty("--night",n.toFixed(3));
+    root.classList.toggle("nt",n>.5);
     place(sun,mode==="night"?.5:p/.52);
     place(moon,mode==="day"?.5:(p<.5?0:(p-.5)/.45));
     sun.tabIndex=n<.5?0:-1;moon.tabIndex=n<.5?-1:0;sun.setAttribute("aria-hidden",n<.5?"false":"true");moon.setAttribute("aria-hidden",n<.5?"true":"false");

@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Name Pond regression suite. Usage: pip install playwright && playwright install chromium && python3 tests/run.py"""
+import asyncio, json, os, subprocess, sys, time, socket, base64
+from playwright.async_api import async_playwright
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
+def free_port():
+    s=socket.socket(); s.bind(('',0)); p=s.getsockname()[1]; s.close(); return p
+PORT=free_port()
+STUB="""window.__calls=[];window.__sched=[];window.__listeners={};window.Capacitor={isNativePlatform:()=>true,Plugins:{
+ Haptics:{impact:o=>__calls.push('impact'),notification:o=>__calls.push('notif'),selectionChanged:()=>__calls.push('sel')},
+ Preferences:{get:async()=>({value:null}),set:async o=>{}},StatusBar:{setOverlaysWebView:()=>{},setStyle:o=>__calls.push('sbstyle:'+o.style)},SplashScreen:{hide:()=>__calls.push('splash')},
+ Filesystem:{writeFile:async o=>({uri:'file:///x.png'})},Share:{share:async o=>{__calls.push('share:'+(o.text||'').slice(0,12))}},
+ App:{addListener:(n,f)=>{__listeners[n]=f;return Promise.resolve({remove(){}})}},
+ LocalNotifications:{requestPermissions:async()=>({display:'granted'}),cancel:async()=>{},schedule:async o=>{__sched.push(...o.notifications)}}}};"""
+results=[]
+def check(name,ok,info=''):
+    results.append((name,bool(ok),info)); print(('PASS ' if ok else 'FAIL ')+name+(' - '+str(info) if info and not ok else ''))
+async def boot(b,native=False,scheme='light',reduced='no-preference',skip_intro=True):
+    ctx=await b.new_context(viewport={'width':390,'height':780},is_mobile=True,has_touch=True,color_scheme=scheme,reduced_motion=reduced)
+    pg=await ctx.new_page(); pg.errs=[]; pg.reqs=[]
+    pg.on('pageerror',lambda e:pg.errs.append(str(e))); pg.on('request',lambda r:pg.reqs.append(r.url))
+    if native: await pg.add_init_script(STUB)
+    await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1200)
+    if skip_intro and await pg.query_selector('#intro'):
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1400)
+    return pg
+async def skip_onb(pg):
+    await pg.evaluate("document.querySelector('#onb [data-o=skip]')&&document.querySelector('#onb [data-o=skip]').click()"); await pg.wait_for_timeout(1500)
+async def main():
+    srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+    try:
+      async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=os.environ.get('CHROME_PATH') or None)
+        # data checks
+        d=json.load(open(os.path.join(ROOT,'names.json')))
+        nicks={(x['n'],k) for x in d for k in x.get('k',[])}
+        check('data: no removed nicknames',not any(t in nicks for t in [('Sophia','Fifi'),('Tiffany','Fanny'),('Miranda','Randy'),('Richard','Dick')]))
+        check('data: top-500 all have meanings',all(x.get('m') for x in d if x['r']<=500))
+        # 1 core onboarding
+        pg=await boot(b)
+        check('onboarding: 5 core steps',await pg.evaluate("document.querySelectorAll('.odots i').length")==5)
+        await pg.click('#onb [data-o=next]'); await pg.click('#onb [data-o=gender][data-v=girl]'); await pg.click('#onb [data-o=next]')
+        await pg.click('#onb [data-o=vibe][data-v=gentle]'); await pg.click('#onb [data-o=next]'); await pg.wait_for_timeout(300)
+        await pg.click('#onb [data-o=refine]'); await pg.wait_for_timeout(300)
+        check('onboarding: refine extends steps',await pg.evaluate("document.querySelectorAll('.odots i').length")==9)
+        for _ in range(4): await pg.click('#onb [data-o=next]'); await pg.wait_for_timeout(250)
+        await pg.wait_for_timeout(1800)
+        check('onboarding: picks shown',await pg.evaluate("document.querySelectorAll('#onb [data-o=pick]').length")>=6)
+        await pg.click('#onb [data-o=next]'); await pg.wait_for_timeout(3500)
+        n=await pg.evaluate("document.querySelectorAll('.bub').length")
+        check('onboarding: pond seeded',n>=6,n)
+        check('no script errors (onboarding)',not pg.errs,pg.errs)
+        ext=[r for r in pg.reqs if f'localhost:{PORT}' not in r and not r.startswith('data:')]
+        check('offline: zero external requests',not ext,ext)
+        tx=await pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tx')")
+        check('dynamic type: --tx set',float(tx or 0)>=1,tx)
+        # 2 native features
+        pg=await boot(b,native=True); await skip_onb(pg)
+        await pg.evaluate("document.querySelectorAll('.bub')[0].click()"); await pg.wait_for_timeout(500)
+        await pg.evaluate("document.querySelector('#detail [data-act=keep]').click()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("document.querySelector('#detail [data-act=vote][data-w=a][data-v=love]').click()"); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.querySelector('#detail [data-act=vote][data-w=b][data-v=love]').click()"); await pg.wait_for_timeout(500)
+        calls=await pg.evaluate('window.__calls'); check('haptics fire (select/keep/match)',calls.count('notif')>=3,calls)
+        await pg.evaluate("document.querySelector('#detail [data-act=close]').click()"); await pg.wait_for_timeout(400)
+        await pg.evaluate("document.getElementById('fab').click()"); await pg.wait_for_timeout(500)
+        await pg.evaluate("document.querySelector('#menu [data-m=mtab][data-v=kept]').click()"); await pg.wait_for_timeout(400)
+        await pg.evaluate("document.querySelector('#menu [data-m=mycode]').click()"); await pg.wait_for_timeout(300)
+        code=await pg.evaluate("document.getElementById('codeOut').value"); check('partner code generated',code.startswith('BNP1.'))
+        await pg.evaluate("document.querySelector('[data-m=sharecode]').click()"); await pg.wait_for_timeout(200)
+        check('share code uses share sheet',any(c.startswith('share:') for c in await pg.evaluate('window.__calls')))
+        # deep link import: craft a partner code
+        partner=base64.b64encode(json.dumps({'who':'Sam','votes':{'zzzname':'love','olivia':'love'}}).encode()).decode()
+        await pg.evaluate("u=>window.__listeners.appUrlOpen({url:u})",'namepond://import?code='+('BNP1.'+partner).replace('+','%2B').replace('/','%2F').replace('=','%3D'))
+        await pg.wait_for_timeout(600)
+        s=await pg.evaluate("JSON.parse(localStorage.getItem('babynamepond.v1'))")
+        check('deep link imports partner votes',s['fam'].get('b')=='Sam' and any((n.get('votes') or {}).get('b')=='love' for n in s['names']),s['fam'])
+        # notifications
+        await pg.evaluate("document.querySelector('.scrim')&&document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); await pg.wait_for_timeout(400)
+        await pg.evaluate("document.getElementById('setBtn').click()"); await pg.wait_for_timeout(500)
+        has=await pg.evaluate("!!document.querySelector('#settings [data-s=notif]')"); check('notification toggle in Settings (native)',has)
+        if has:
+            await pg.evaluate("document.querySelector('#settings [data-s=notif]').click()"); await pg.wait_for_timeout(1200)
+            sched=await pg.evaluate('window.__sched'); check('daily notifications scheduled (14, distinct)',len(sched)==14 and len({x['title'] for x in sched})==14,len(sched))
+        check('no script errors (native)',not pg.errs,pg.errs)
+        # 3 dark mode
+        pg=await boot(b,scheme='dark'); await skip_onb(pg)
+        bg=await pg.evaluate("getComputedStyle(document.querySelector('.sky')).backgroundImage")
+        check('OS dark mode still opens in daytime','14, 32, 56' not in bg and '14,32,56' not in bg,bg[:80])
+        check('no script errors (dark)',not pg.errs,pg.errs)
+        # 4 newer features (web build)
+        names=[x['n'] for x in d]
+        check('data: no exact-spelling duplicates',len(names)==len({n.lower() for n in names}))
+        check('data: no Unknown/Various entries',not any(x['n'] in ('Unknown','Various') or set(x.get('o') or [])&{'Unknown','Various'} for x in d))
+        shipped=''.join(open(os.path.join(ROOT,f),encoding='utf-8',errors='ignore').read() for f in ['index.html','curated.js','sw.js','404.html'])
+        check('owner email not in shipped code','gmail.com' not in shipped.lower())
+        pg=await boot(b); await skip_onb(pg); await pg.wait_for_timeout(800)
+        check('save your pond button on main screen',await pg.evaluate("(function(){var e=document.getElementById('savePill');return !!e&&!e.hidden&&e.offsetParent!==null})()"))
+        sup=[u for u in pg.reqs if 'supabase' in u]
+        check('no analytics sent before consent',not sup,sup[:2])
+        await pg.evaluate("document.getElementById('setBtn').click()"); await pg.wait_for_timeout(500)
+        secs=await pg.evaluate("['acct','removed','bug','replay','reset'].filter(k=>document.querySelector('#settings [data-s='+k+']'))")
+        check('settings has account, removed, bug, replay, reset',len(secs)==5,secs)
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500)
+        await pg.evaluate("document.querySelector('.bub').click()"); await pg.wait_for_timeout(1200)
+        nm=await pg.evaluate("(function(){var b=document.querySelector('#detail [data-act=like]');if(!b)return null;b.click();return true})()")
+        await pg.wait_for_timeout(500)
+        st=await pg.evaluate("JSON.parse(localStorage.getItem('babynamepond.v1'))")
+        check('like button marks a name liked',nm and any(n.get('liked') or n.get('like') for n in st['names']))
+        check('no script errors (web features)',not pg.errs,pg.errs)
+        # night sky keeps the header readable in light OS mode
+        ctx=await b.new_context(viewport={'width':390,'height':844},color_scheme='light'); pg=await ctx.new_page()
+        await pg.add_init_script("localStorage.setItem('np.tod','night')")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg); await pg.wait_for_timeout(600)
+        col=await pg.evaluate("getComputedStyle(document.querySelector('header h1')).color")
+        check('night: title is light on the dark sky',col.replace(' ','') in ('rgb(238,240,234)',),col)
+        await ctx.close()
+        # scenery: cottage on phones, clouds tucked behind the mountains
+        ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page()
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+        check('phone: cottage visible in the background',await pg.evaluate("(()=>{var c=document.querySelector('.shore .cot');var r=c.getBoundingClientRect();return getComputedStyle(c).display!=='none'&&r.width>20&&r.right<=innerWidth})()"))
+        check('clouds sit behind the mountains',await pg.evaluate("[...document.querySelectorAll('.shore .cloud')].every(c=>getComputedStyle(c).zIndex==='-1')"))
+        await ctx.close()
+        # 5 layout across sizes
+        for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
+            ctx=await b.new_context(viewport={'width':w,'height':h}); pg=await ctx.new_page(); errs=[]
+            pg.on('pageerror',lambda e:errs.append(str(e)))
+            await pg.add_init_script("localStorage.setItem('np.introSeen','1')")
+            await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+            ok=await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            check(f'{w}x{h}: no sideways scroll',ok)
+            check(f'{w}x{h}: no script errors',not errs,errs)
+            await ctx.close()
+        # 6 reduced motion
+        pg=await boot(b,reduced='reduce',skip_intro=False); await pg.wait_for_timeout(800)
+        vis=await pg.evaluate("(function(){var i=document.getElementById('intro');return !i||getComputedStyle(i).display==='none'||!i.offsetParent})()")
+        check('reduced motion: intro does not block the app',vis)
+        check('no script errors (reduced motion)',not pg.errs,pg.errs)
+        await b.close()
+    finally:
+        srv.terminate()
+    bad=[r for r in results if not r[1]]
+    print(f'\n{len(results)-len(bad)}/{len(results)} passed'); sys.exit(1 if bad else 0)
+asyncio.run(main())
