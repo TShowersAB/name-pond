@@ -324,7 +324,7 @@ h1{color:var(--ink)}
 .drift{zoom:var(--z,1)}
 .ripple{transform-box:fill-box;transform-origin:center;animation:rip 6s ease-out infinite;opacity:0}
 @keyframes rip{0%{transform:scale(.4);opacity:.65}100%{transform:scale(2.2);opacity:0}}
-.driftw{position:absolute;left:0;right:0;bottom:104px;height:48px;pointer-events:none;z-index:0;overflow:hidden}
+.driftw{position:absolute;left:0;right:0;bottom:104px;height:calc(60px*var(--z,1));pointer-events:none;z-index:0;overflow:hidden}
 .drift{position:absolute;bottom:0;left:-180px;animation:driftx 52s linear infinite;animation-delay:-14s}
 @keyframes driftx{from{left:-180px}to{left:100%}}
 .drift svg{display:block;animation:bobd 3.2s ease-in-out infinite alternate}
