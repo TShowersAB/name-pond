@@ -67,7 +67,7 @@ h1{font-family:var(--display);font-weight:400;font-size:calc(42px*var(--tx,1));l
 
 .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sheet);border-radius:34px 34px 0 0;transform:translateY(106%);transition:transform .38s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;z-index:20;visibility:hidden;color:var(--ink)}
 .sheet.open{transform:none;visibility:visible}
-#detail{height:58%}
+#detail{height:80%}
 #menu{height:86%;z-index:40}
 #scrim{position:absolute;inset:0;background:rgba(37,48,44,.6);opacity:0;pointer-events:none;transition:opacity .3s;z-index:30}
 #scrim.open{opacity:1;pointer-events:auto}
@@ -81,6 +81,8 @@ h1{font-family:var(--display);font-weight:400;font-size:calc(42px*var(--tx,1));l
 .icon{width:46px;height:46px;border-radius:50%;border:0;background:var(--board);color:#fff;font-size:calc(18px*var(--tx,1));font-weight:800;display:grid;place-items:center;flex:none}
 .icon:active,.pill:active{transform:scale(.95)}
 .pron{font-family:var(--display);font-weight:400;font-size:calc(26px*var(--tx,1));line-height:1.1;overflow-wrap:anywhere}
+.pron .dname{display:block;font-family:var(--nmf);font-weight:700;font-size:calc(34px*var(--tx,1));line-height:1}
+.pron .dsay{display:block;font-size:calc(20px*var(--tx,1));margin-top:2px}
 .pron small{display:block;font-family:var(--mono);font-weight:500;font-size:calc(11px*var(--tx,1));color:var(--muted);letter-spacing:.04em;margin-top:4px}
 .pill{min-height:46px;border-radius:23px;border:0;background:var(--soft);padding:0 17px;font-weight:800;font-size:calc(15px*var(--tx,1));display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .pill.on{background:var(--heart);color:#fff}
@@ -1184,7 +1186,8 @@ function renderDetail(keepScroll){
   var big=d?(d.pron||respell(d.ipa)||n.name):n.name;
   var small=d?(d.origin?d.origin:""):"Custom name";
   var h='<div class="shead"><div class="grab"></div>';
-  h+='<div class="row"><div class="grow pron">'+esc(big)+'<small>'+esc(small||" ")+'</small></div>';
+  var sayIt=big!==n.name?'<span class="dsay">'+esc(big)+'</span>':'';
+  h+='<div class="row"><div class="grow pron"><span class="dname">'+esc(n.name)+'</span>'+sayIt+'<small>'+esc(small||" ")+'</small></div>';
   h+='<button class="pill" type="button" data-act="hear">&#128266; Hear it</button>';
   h+='<button class="icon" type="button" data-act="close" aria-label="Close details">&#10005;</button></div>';
   h+='<div class="row"><button class="pill'+(n.liked?" on":"")+'" type="button" data-act="like" aria-pressed="'+!!n.liked+'">'+(n.liked?"&#128077; Liked":"&#128077; Like")+'</button><button class="pill'+(n.kept?" on":"")+'" type="button" data-act="keep" aria-pressed="'+n.kept+'">'+(n.kept?"&#9829; Kept":"&#9825; Keep")+'</button>';
