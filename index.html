@@ -295,7 +295,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .shareimg,.code{-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #app{max-width:none}
 html{touch-action:manipulation}
-html,body{overscroll-behavior:none;position:fixed;inset:0;width:100%}
+html,body{overscroll-behavior:none;position:fixed;inset:0;width:100%;height:var(--appH,100%)}
+#app{height:var(--appH,100dvh)}
+html{background:#2a7396}
 .sbody,.obody{overscroll-behavior:contain}
 button,.bub,.fab{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 body.kb .sbody{padding-bottom:calc(var(--kb,0px) + 24px)}
@@ -493,7 +495,7 @@ h1{color:var(--ink)}
 #mark .mbar button.go{background:#f6a5b8}
 #markhl{position:fixed;z-index:399;border:3px dashed #e5365a;border-radius:8px;background:rgba(229,54,90,.1);pointer-events:none;display:none}
 @media (min-width:700px){#bug{height:100%!important;max-height:none}.sheet .sbody{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
-.sheet{max-height:100dvh}
+.sheet{max-height:var(--appH,100dvh)}
 
 /* ---- day / night cycle (starts at day; --night runs 0 to 1) ---- */
 @property --night{syntax:"<number>";inherits:true;initial-value:0}
@@ -651,6 +653,12 @@ h1,.sub,.lg{color:#eef0ea}
   h1{font-size:calc(32px*var(--tx,1))}
 }
 
+
+/* onboarding: centre the content when the phone is tall instead of leaving a gap above the button */
+.obody{display:flex;flex-direction:column}
+.obody>*{flex:none}
+.obody::before,.obody::after{content:"";flex:1 0 0}
+.obody::after{flex-grow:1.35}
 /* ---- small screens: give the pond room ---- */
 @media (max-width:340px){#hint{display:none}h1{font-size:calc(26px*var(--tx,1));white-space:nowrap}.legend{gap:10px;padding:8px 16px 4px}.view{padding:0 16px 6px}header{padding-left:16px;padding-right:16px}}
 @media (max-height:640px){.sub{display:none}.legend{padding-top:6px;padding-bottom:4px}}
@@ -2183,6 +2191,18 @@ function famSvg(kind){
   return {html:'<svg class="critter" viewBox="0 0 '+Math.ceil(W)+' '+(FB+2)+'" width="'+Math.ceil(W*1.2)+'" height="'+Math.round((FB+2)*1.2)+'">'+s+'</svg>',stay:anim,say:say};
 }
 
+/* ---------- keep the app exactly as tall as the visible screen (iOS toolbars, rotation, keyboard close) ---------- */
+(function(){
+  var root=document.documentElement,t1,t2;
+  function fit(){var h=Math.round(window.innerHeight);if(h>200)root.style.setProperty("--appH",h+"px");try{if(typeof measure==="function")measure();}catch(e){}}
+  function settle(){fit();clearTimeout(t1);clearTimeout(t2);t1=setTimeout(function(){window.scrollTo(0,0);fit();},250);t2=setTimeout(function(){window.scrollTo(0,0);fit();},800);}
+  fit();
+  window.addEventListener("resize",fit);window.addEventListener("orientationchange",settle);window.addEventListener("pageshow",settle);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)settle();});
+  if(window.visualViewport)visualViewport.addEventListener("resize",function(){if(!document.body.classList.contains("kb"))settle();});
+  document.addEventListener("focusout",settle);
+  setTimeout(fit,300);setTimeout(fit,1200);
+})();
 /* ---------- day / night cycle ---------- */
 var TOD=(function(){
   var CYC=600000,acc=0,mode="auto",root=document.documentElement,tc=document.querySelector("meta[name=theme-color]"),sun=document.getElementById("sunB"),moon=document.getElementById("moonB"),LBL={auto:"Day and night cycle",day:"Always day",night:"Always night"};
