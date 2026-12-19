@@ -2392,7 +2392,17 @@ var ACCT=(function(){
     if(Date.now()<ses.expires_at)return Promise.resolve();
     return req("/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:hdr(false),body:JSON.stringify({refresh_token:ses.refresh_token})}).then(keep).catch(function(e){if(e.status===400||e.status===401){signOutLocal();}throw e;});
   }
-  function sendCode(email){return req("/auth/v1/otp",{method:"POST",headers:hdr(false),body:JSON.stringify({email:email,create_user:true})});}
+  function here(){return location.origin+location.pathname;}
+  function sendCode(email){return req("/auth/v1/otp?redirect_to="+encodeURIComponent(here()),{method:"POST",headers:hdr(false),body:JSON.stringify({email:email,create_user:true})});}
+  /* the emailed sign-in link lands back here with the session in the address fragment */
+  function fromLink(){
+    var h=location.hash||"";if(h.indexOf("access_token=")<0&&h.indexOf("error_description=")<0)return Promise.resolve(false);
+    var q={};h.replace(/^#/,"").split("&").forEach(function(kv){var i=kv.indexOf("=");if(i>0)q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/[+]/g," "));});
+    try{history.replaceState(null,"",here()+location.search);}catch(e){}
+    if(q.error_description){setTimeout(function(){toast("That sign-in link didn’t work: "+q.error_description+". Send a new one from Save your pond.");},600);return Promise.resolve(false);}
+    var tok={access_token:q.access_token,refresh_token:q.refresh_token,expires_in:+q.expires_in||3600};
+    return req("/auth/v1/user",{headers:{apikey:cfg.key,Authorization:"Bearer "+q.access_token}}).then(function(u){tok.user=u;keep(tok);return pull(true);}).then(function(){setTimeout(function(){toast("Signed in. Your pond is saved to your account.");},400);return true;});
+  }
   function verify(email,code){return req("/auth/v1/verify",{method:"POST",headers:hdr(false),body:JSON.stringify({type:"email",email:email,token:code})}).then(function(j){keep(j);return pull(true);});}
   function snapshot(){var o=JSON.parse(JSON.stringify(S));return o;}
   function mergeIn(r){
@@ -2454,6 +2464,7 @@ var ACCT=(function(){
   function deleteAccount(){
     return fresh().then(function(){return req("/rest/v1/rpc/np_delete_account",{method:"POST",headers:hdr(true),body:"{}"});}).then(function(){signOutLocal();});
   }
+  if(on)setTimeout(function(){fromLink().catch(function(){setTimeout(function(){toast("We couldn’t finish signing in. Try the link again.");},400);});},700);
   if(on&&ses){
     setTimeout(function(){pull(false).catch(function(){});},800);
     document.addEventListener("visibilitychange",function(){if(!ses)return;if(document.hidden){if(dirty)push(true).catch(function(){});}else pull(false).catch(function(){});});
@@ -2473,14 +2484,15 @@ var ACCT=(function(){
       h+='<div class="bugrow"><button type="button" class="bugsec" data-a="out">Sign out</button></div>';
       h+='<p class="acctp" style="margin-top:18px"><button type="button" class="link warn" data-a="del">'+(err==="arm"?"Select again to delete your account":"Delete my account")+'</button></p><p class="bugnote">Deleting removes your account and its saved pond. The pond on this device stays.</p>';
     }else if(step==="email"){
-      h+='<p class="acctp">Sign in with your email to keep your pond safe and use it on your phone and computer. No password: we email you a 6-digit code.</p>';
+      h+='<p class="acctp">Sign in with your email to keep your pond safe and use it on your phone and computer. No password: we email you a sign-in link.</p>';
       h+='<label class="buglbl" for="acctEmail">Email</label><input type="email" id="acctEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" value="'+esc(email)+'">';
       if(err)h+='<p class="accterr" role="alert">'+esc(err)+'</p>';
-      h+='<button type="button" class="primary" data-a="send">Email me a code</button>';
+      h+='<button type="button" class="primary" data-a="send">Email me a sign-in link</button>';
       h+='<p class="bugnote">Your pond is saved to your account. We use your email only to sign you in.</p>';
     }else{
-      h+='<p class="acctp">We sent a code to <b>'+esc(email)+'</b>. It can take a minute, and may land in spam.</p>';
-      h+='<label class="buglbl" for="acctCode">6-digit code</label><input type="text" id="acctCode" autocomplete="one-time-code" inputmode="numeric" maxlength="10" placeholder="123456">';
+      h+='<p class="acctp">Check <b>'+esc(email)+'</b> and open the sign-in link on this device. It can take a minute, and may land in spam.</p>';
+      h+='<p class="bugnote" style="margin:-6px 0 12px">If the email shows a 6-digit code instead, enter it here.</p>';
+      h+='<label class="buglbl" for="acctCode">Code (optional)</label><input type="text" id="acctCode" autocomplete="one-time-code" inputmode="numeric" maxlength="10" placeholder="123456">';
       if(err)h+='<p class="accterr" role="alert">'+esc(err)+'</p>';
       h+='<button type="button" class="primary" data-a="verify">Sign in</button>';
       h+='<div class="bugrow"><button type="button" class="bugsec" data-a="back">Use a different email</button><button type="button" class="bugsec" data-a="send">Send again</button></div>';
@@ -2499,7 +2511,7 @@ var ACCT=(function(){
       var i=document.getElementById("acctEmail");if(i)email=i.value.trim();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err="Enter a full email address, like you@example.com.";step="email";render();return;}
       err="";busy(true,"Sending…");
-      ACCT.sendCode(email).then(function(){step="code";render();var c=document.getElementById("acctCode");if(c)c.focus();}).catch(function(x){err=x.status===429?"Too many tries. Wait a minute, then try again.":"We couldn’t send the code. Check your connection and try again.";render();});
+      ACCT.sendCode(email).then(function(){step="code";render();var c=document.getElementById("acctCode");if(c)c.focus();}).catch(function(x){err=x.status===429?"Too many tries. Wait a minute, then try again.":"We couldn’t send the email. Check your connection and try again.";render();});
       return;
     }
     if(a==="verify"){
