@@ -148,6 +148,30 @@ async def main():
         check('partner: settings shows link and their picks',('Linked with Sam' in txt) and ('Zelda' in txt),txt[:200])
         check('no script errors (partner)',not perr,perr)
         await ctx.close()
+        # ads: never first session, never first 5 minutes, only at pauses, thank-you after
+        ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); aerr=[]
+        pg.on('pageerror',lambda e:aerr.append(str(e)))
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1300)
+        check('ads: off by default',await pg.evaluate("__np.ADS.why()")=='off')
+        await pg.evaluate("__np.ADS._t({mock:true})")
+        check('ads: never in the first session',await pg.evaluate("__np.ADS.why()")=='first session')
+        await pg.evaluate("__np.ADS._t({session:2,active:60000})")
+        check('ads: never in the first 5 minutes',await pg.evaluate("__np.ADS.why()")=='first minutes')
+        await pg.evaluate("document.getElementById('cNo')&&document.getElementById('cNo').click()"); await pg.wait_for_timeout(400)
+        await pg.evaluate("__np.ADS._t({active:6*60000})")
+        await pg.evaluate("document.querySelector('.bub').click()"); await pg.wait_for_timeout(900)
+        check('ads: not while a name is open',await pg.evaluate("__np.ADS.why()")=='busy')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(900)
+        check('ads: plays at a natural pause',await pg.evaluate("!!document.getElementById('adMock')"))
+        await pg.wait_for_timeout(3600)
+        th=await pg.evaluate("(()=>{var e=document.getElementById('adThanks');return e&&e.classList.contains('on')?e.textContent:''})()")
+        check('ads: sorry message after the ad','Sorry for the ad' in th,th)
+        await pg.wait_for_timeout(2600)
+        check('ads: sorry message disappears',await pg.evaluate("!document.getElementById('adThanks').classList.contains('on')"))
+        check('ads: spaced out after one plays',await pg.evaluate("__np.ADS.why()")=='too soon')
+        check('no script errors (ads)',not aerr,aerr)
+        await ctx.close()
         # 5 layout across sizes
         for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
             ctx=await b.new_context(viewport={'width':w,'height':h}); pg=await ctx.new_page(); errs=[]

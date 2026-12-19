@@ -69,3 +69,12 @@ From the repo root: `pip install playwright && playwright install chromium && py
 - v1.0 optimizations: tap-delay and overscroll fixes, keyboard handling (sheet lifts and field scrolls into view), haptics on swipe/pass/drag-reorder/match, animations pause when backgrounded, automatic "lite" mode (scene extras off) if the phone can't hold ~40fps, name list loads after the first frame, Share code button (iOS share sheet) for partner votes.
 - Round 2: data audit (docs/DATA-AUDIT.md), 5-step setup with optional fine-tune, night theme that follows dark mode, Dynamic Type (up to 135%), deep-link import, optional daily name notification, Rate link, automated tests.
 - Not done: Home Screen widget, iCloud sync, App Store preview video, splitting the app into modules.
+
+## Turning on ads (when you're ready)
+The ad timing rules are built into `index.html` (search for `ADS_CFG`) and are switched off.
+Rules: never in someone's first session, never in a session's first 5 active minutes, only right after a name panel or the menu closes, at least 4.5 active minutes apart, and a "Sorry for the ad, it helps pay the bills!" note shows after each ad.
+
+1. **iPhone (AdMob):** create an AdMob app and an *interstitial* ad unit. Put the app id in `ios/App/App/Info.plist` (`GADApplicationIdentifier`, currently Google's test id) and add the full SKAdNetwork list from Google's iOS guide. Put the unit id in `ADS_CFG.iosUnit`, set `ADS_CFG.on=true`, keep `testAds:true` until you've seen a test ad on your phone, then set it to `false`.
+2. **Web (Ad Placement API):** needs your own domain and approval for Google's Ad Placement API. Put your publisher id (`ca-pub-...`) in `ADS_CFG.webClient`, and add `ads.txt` at the site root.
+3. **Before release:** update `docs/privacy-policy.html`, `PrivacyInfo.xcprivacy` and the App Privacy answers in `store/listing.md` to declare advertising data, the device ID used for ads and tracking (if users allow it).
+4. **Preview without an ad account:** open the site with `?adtest=1` to see a stand-in ad at the same moments (`?adtest=0` turns it off).
