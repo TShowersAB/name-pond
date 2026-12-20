@@ -168,7 +168,7 @@ grant execute on function public.np_forget(uuid)  to anon, authenticated;
 --   Authentication > Providers > Email: on, "Confirm email" on.
 --   Authentication > Email Templates > Magic Link: include {{ .Token }} so the email shows the code, e.g.
 --     <h2>Your Name Pond code</h2><p>Enter this code in Name Pond: <b>{{ .Token }}</b></p>
---   Authentication > URL Configuration > Site URL: https://tshowersab.github.io/name-pond/
+--   Authentication > URL Configuration > Site URL: https://name-pond.com/ (add https://name-pond.com/** and the old github.io URL to Redirect URLs)
 
 create table if not exists public.np_ponds (
   user_id    uuid primary key references auth.users(id) on delete cascade,
