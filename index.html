@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Name Pond: A free, cozy baby name picker for new parents</title>
 <meta name="claude:search" content="Name Pond is a cozy baby name picker. Names float on a small pond beside a cabin; tap one to hear it, see its meaning, nicknames and popularity, then keep it, vote with a partner and rank a shortlist. Storybook look with ducks, fireflies and a night mode. Similar to a baby-name finder or name-voting app.">
-<meta name="description" content="A free, private baby name picker for couples. Float names on a pond, hear them spoken, vote with your partner and rank a shortlist. No account, no ads, works offline.">
+<meta name="description" content="A free, private baby name picker for couples. Float names on a pond, hear them spoken, vote with your partner and rank a shortlist. No account needed, works offline.">
 <meta property="og:title" content="Name Pond: A free, cozy baby name picker for new parents">
 <meta property="og:description" content="Float names on a pond, hear them spoken, vote with your partner and rank a shortlist. Private and free.">
 <meta name="theme-color" content="#2a7396">
@@ -945,8 +945,8 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 <link rel="canonical" href="https://name-pond.com/">
 <meta property="og:type" content="website"><meta property="og:url" content="https://name-pond.com/"><meta property="og:site_name" content="Name Pond">
 <meta property="og:image" content="https://name-pond.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Baby names floating on a pond beside a cabin">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Name Pond: A free, cozy baby name picker for new parents"><meta name="twitter:description" content="Float names on a pond, hear them spoken, vote with your partner and rank a shortlist. No account, no ads, works offline."><meta name="twitter:image" content="https://name-pond.com/og-image.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Name Pond","url":"https://name-pond.com/","description":"A free, private baby name picker for couples. Float names on a pond, hear them spoken, vote with a partner and rank a shortlist. No account, no ads, works offline.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Meanings, origins and nicknames","Hear how a name is pronounced","Partner voting and matches","Ranked shortlist with full-name checks","Suggestions that learn why you like a name","Works offline, no account"]}</script>
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Name Pond: A free, cozy baby name picker for new parents"><meta name="twitter:description" content="Float names on a pond, hear them spoken, vote with your partner and rank a shortlist. No account needed, works offline."><meta name="twitter:image" content="https://name-pond.com/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Name Pond","url":"https://name-pond.com/","description":"A free, private baby name picker for couples. Float names on a pond, hear them spoken, vote with a partner and rank a shortlist. No account needed, works offline.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Meanings, origins and nicknames","Hear how a name is pronounced","Partner voting and matches","Ranked shortlist with full-name checks","Suggestions that learn why you like a name","Works offline, no account"]}</script>
 </head>
 <body>
 <noscript><p style="padding:24px;font-family:system-ui,sans-serif">Name Pond is a free baby name picker for couples. Turn on JavaScript to float names on the pond, hear them spoken, vote with a partner and build a ranked shortlist.</p></noscript>
@@ -2083,7 +2083,7 @@ function renderMenu(){
   if(mtab==="trend"){h+='<div id="trend">'+TREND.html()+'</div>';}
   if(mtab==="kept"){h+=keptHtml();}
   if(mtab==="removed"){h+=removedHtml();}
-  h+='<p style="margin-top:18px"><button type="button" class="link" data-m="settings">Settings, privacy and data</button></p>';
+  h+='<p style="margin-top:18px"><button type="button" class="link" data-m="settings">Settings, privacy and data</button> &middot; <a class="link" href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
   h+='</div>';
   var olds=menu.querySelectorAll("details:not(.flt)");var wasOpen=olds.length&&olds[olds.length-1].open;
   menu.innerHTML=h;
@@ -3813,7 +3813,7 @@ var TREND=(function(){
       h+=row("Share anonymous usage","Helps improve name suggestions. Never your name, notes or anything you type.",tog("ana",shared,"Share anonymous usage"));
       if(shared)h+='<p class="sline"><button type="button" class="link" data-s="anaDelete">Delete my shared usage data</button></p>';
       h+='<p class="src">If you share, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. Names many families like can show up, without anyone’s details, in the Trending list. Turning it off deletes what was shared.</p>';
-    }else h+='<p class="src">Your names, votes and notes stay on this device. Name Pond has no ads and no analytics.</p>';
+    }else h+='<p class="src">Your names, votes and notes stay on this device. Name Pond sends no analytics unless you opt in. Name Pond is free and may show short ads at natural pauses, never during your first visit. Ads are provided by Google, which can use cookies and device data to show and measure them. <a href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a> and <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google ad settings</a>.</p>';
     if(ACCT.on())h+='<p class="src">Signing in is optional. If you sign in, your pond (names, votes, notes, last name, due date, your other children’s names and your state, if you set one) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
     h+='<h3 aria-level="2">Your pond</h3>';
     h+='<div class="sblock"><b>Growing pond</b><small style="display:block;color:var(--muted);margin-top:2px">'+esc(GROW.status())+'</small><div class="sgrow"><label for="dueIn" style="font-weight:700">Due date</label><input type="date" id="dueIn" value="'+esc(S.fam.due||"")+'"></div></div>';
@@ -3824,6 +3824,7 @@ var TREND=(function(){
     h+='<p class="sline"><button type="button" class="link" data-s="removed">Removed names ('+S.removed.length+')</button></p>';
     h+='<p class="sline"><button type="button" class="link warn" data-s="reset">'+(armReset?"Select again to erase everything on this device":"Reset everything")+'</button></p>';
     h+='<h3 aria-level="2">Help</h3>';
+    h+='<p class="sline"><a class="link" href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a class="link" href="https://name-pond.com/docs/support.html" target="_blank" rel="noopener">Support</a></p>';
     h+='<p class="sline"><button type="button" class="link" data-s="bug">Report a bug</button></p>';
     h+='<p class="sline"><button type="button" class="link" data-s="tour">Take the app tour again</button></p>';
     h+='<p class="sline"><button type="button" class="link" data-s="replay">Replay the cabin intro</button></p>';
