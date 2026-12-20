@@ -3765,14 +3765,24 @@ var TREND=(function(){
    Each step lights up one part of the screen with a small card that says what it is and how
    to use it. "Skip tour", the Escape key or Done ends it, and it never comes back on its own. Ads, taste check-ins and the sharing question wait while it is open. */
 var TOUR=(function(){
-  var K="np.tour",box=document.getElementById("tour"),on=false,pending=false,i=0,list=[],raf=0,ownMenu=false,prevTab=null,lastKey="",focusBack=null;
+  var K="np.tour",box=document.getElementById("tour"),on=false,pending=false,i=0,list=[],raf=0,ownMenu=false,ownDetail=false,prevTab=null,lastKey="",focusBack=null;
   function seen(){try{return !!localStorage.getItem(K);}catch(e){return true;}}
   function mark(v){try{localStorage.setItem(K,v);}catch(e){}}
   function menuTo(tab){if(!menu.classList.contains("open")){ownMenu=true;openMenu(tab);}else if(mtab!==tab){mtab=tab;renderMenu();}}
-  function menuShut(){if(menu.classList.contains("open"))closeMenu();}
+  function menuShut(){if(menu.classList.contains("open"))closeMenu();try{if(sel!=null)closeDetail();}catch(e){}}
+  /* open a name from the pond so the Like / Keep / Love / Remove steps have something real to point at */
+  function nameOpen(){
+    if(menu.classList.contains("open"))closeMenu();
+    if(sel!=null&&dtab==="about")return;
+    var n=S.names.filter(function(x){return visible(x);})[0]||S.names[0];if(!n)return;
+    ownDetail=true;select(n.id);
+  }
   var STEPS=[
     {id:"hello",title:"Welcome to your pond",body:"Here’s a quick look around so you know where everything is. It takes about a minute.",next:"Show me around"},
-    {id:"pond",t:["#stage"],pad:-4,before:menuShut,title:"Your pond",body:"Every floating bubble is a name you’re thinking about. Tap one to see what it means, hear it said, and like it, keep it or pass on it."},
+    {id:"pond",t:["#stage"],pad:-4,before:menuShut,title:"Your pond",body:"Every floating bubble is a name you’re thinking about. Tap one to see what it means and hear it said. Let’s open one."},
+    {id:"likekeep",t:["#detail [data-act=like]","#detail [data-act=keep]"],before:nameOpen,title:"Like or Keep",body:"Like means a name caught your eye. Keep is stronger: it adds the name to your shortlist. Both teach your For you suggestions what you’re drawn to, and Keep counts the most. Once you like a name, you can say what you like about it."},
+    {id:"love",t:["#detail .vrow","#detail .vrow + .vrow"],before:nameOpen,title:"Love, Maybe or No",body:"Votes for you and your partner. When you both pick Love, it’s a match. Love also nudges suggestions toward names like it. No makes similar names show up less, unless you liked or kept that one."},
+    {id:"remove",t:["#detail [data-act=remove]"],before:nameOpen,title:"Remove a name",body:"Not for you? Remove takes it out of your pond, and similar names come up less. To bring one back, open Add names, then Shortlist, then Removed. You’ll find them in Settings too."},
     {id:"legend",t:[".legend"],before:menuShut,title:"Bubble colors",body:"Colors show each name’s group: feminine, masculine or either. The numbers count how many of each are in your pond."},
     {id:"view",t:[".view"],before:menuShut,title:"What’s showing",body:"Switch the pond between every name, just the ones you liked or kept, and Matches: names you and your partner both love."},
     {id:"kept",t:["#keptBtn"],before:menuShut,title:"Your shortlist",body:"Names you keep gather here. Open it to compare your favorites side by side and try them with your last name."},
@@ -3850,7 +3860,7 @@ var TOUR=(function(){
     if(on)return;pending=false;
     try{if(sel!=null)closeDetail();}catch(e){}
     try{var ss=document.getElementById("settings");if(ss&&ss.classList.contains("open")){ss.classList.remove("open");ss.setAttribute("aria-hidden","true");}}catch(e){}
-    list=replay?STEPS.slice(1):STEPS.slice();ownMenu=false;prevTab=S.ui.tab||null;focusBack=document.activeElement;
+    list=replay?STEPS.slice(1):STEPS.slice();ownMenu=false;ownDetail=false;prevTab=S.ui.tab||null;focusBack=document.activeElement;
     on=true;box.hidden=false;box.classList.remove("in");
     document.addEventListener("keydown",keys,true);
     go(0,1);requestAnimationFrame(function(){box.classList.add("in");});
@@ -3862,7 +3872,8 @@ var TOUR=(function(){
     document.removeEventListener("keydown",keys,true);
     mark(how==="done"?"done":"skipped");
     box.classList.remove("in");box.hidden=true;box.innerHTML="";
-    if(ownMenu)menuShut();ownMenu=false;
+    if(ownMenu&&menu.classList.contains("open"))closeMenu();ownMenu=false;
+    if(ownDetail)try{if(sel!=null)closeDetail();}catch(e){}ownDetail=false;
     if(prevTab){mtab=prevTab;S.ui.tab=prevTab;}else if(mtab!=="add"){mtab="add";S.ui.tab="add";}save();
     try{AN.feature(how==="done"?"tour_done":"tour_skip");}catch(e){}
     if(how!=="done")toast("No problem. You can replay the tour from Settings.");

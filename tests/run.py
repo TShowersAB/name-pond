@@ -388,7 +388,7 @@ async def main():
             check(f'tour ({label}): can be skipped from the first card',await pg.evaluate("!!document.querySelector('#tour [data-t=skip]')"))
             await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(650)
             seen=[];bad=[];overlap=[]
-            for _ in range(12):
+            for _ in range(16):
                 stp=await pg.evaluate("TOUR.step()")
                 if not stp: break
                 seen.append(stp)
@@ -401,13 +401,19 @@ async def main():
                     check(f'tour ({label}): opens Add names with the name box lit up',await pg.evaluate("document.getElementById('menu').classList.contains('open')&&!!document.getElementById('nameIn')"))
                     await pg.click('#nameIn'); await pg.keyboard.type('Wren'); await pg.click('#menu [data-m=addtyped]'); await pg.wait_for_timeout(400)
                     check(f'tour ({label}): you can try adding a name during the tour',await pg.evaluate("__np.S.names.some(n=>n.name==='Wren')"))
+                if stp in ('likekeep','love','remove'):
+                    check(f'tour ({label}): {stp} step opens a name',await pg.evaluate("document.getElementById('detail').classList.contains('open')"))
+                if stp=='remove':
+                    names_before=await pg.evaluate("__np.S.names.length")
+                    await pg.evaluate("(()=>{const b=document.querySelector('#detail [data-act=remove]').getBoundingClientRect();const e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);e&&e.click()})()"); await pg.wait_for_timeout(300)
+                    check(f'tour ({label}): the Remove button is shown but not pressable mid-tour',await pg.evaluate("__np.S.names.length")==names_before)
                 if stp=='browse':
                     check(f'tour ({label}): Browse step shows the search box',await pg.evaluate("!!document.querySelector('#menu #q')"))
                 if stp=='pond':
                     blocked=await pg.evaluate("(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight*.5);return !!(e&&e.closest('#tour'))})()")
                     check(f'tour ({label}): taps on the lit-up pond do not fall through',blocked)
                 await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(650)
-            check(f'tour ({label}): walks pond, colors, views, shortlist, add, discover, browse',seen==['pond','legend','view','kept','fab','add','disc','browse','done'],seen)
+            check(f'tour ({label}): walks pond, like/keep, love, remove, colors, views, shortlist, add, discover, browse',seen==['pond','likekeep','love','remove','legend','view','kept','fab','add','disc','browse','done'],seen)
             check(f'tour ({label}): every card stays on screen with a skip button',not bad,bad)
             check(f'tour ({label}): cards do not cover what they explain',not overlap,overlap)
             check(f'tour ({label}): finishing closes the tour and the names sheet',await pg.evaluate("!TOUR.open()&&document.getElementById('tour').hidden&&!document.getElementById('menu').classList.contains('open')&&localStorage.getItem('np.tour')==='done'"))
@@ -422,9 +428,12 @@ async def main():
                 await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
                 check('tour: Escape skips it',not await pg.evaluate("TOUR.open()") and await pg.evaluate("localStorage.getItem('np.tour')")=='skipped')
                 await pg.evaluate("TOUR.start()"); await pg.wait_for_timeout(300)
-                for _ in range(6): await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(300)
+                for _ in range(9): await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(300)
                 await pg.click('#tour [data-t=skip]'); await pg.wait_for_timeout(500)
                 check('tour: skipping mid-way closes the names sheet it opened',not await pg.evaluate("TOUR.open()||document.getElementById('menu').classList.contains('open')"))
+                await pg.evaluate("TOUR.start()"); await pg.wait_for_timeout(300); await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(500)
+                await pg.click('#tour [data-t=skip]'); await pg.wait_for_timeout(500)
+                check('tour: skipping on a name step closes the name it opened',not await pg.evaluate("document.getElementById('detail').classList.contains('open')"))
             check(f'no script errors (tour, {label})',not pg.errs,pg.errs)
             await ctx.close()
         # a returning person (second session) who never saw the tour doesn't get it
