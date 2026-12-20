@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* Plan: paper cutouts. Cobalt board, flat cut shapes (circle, arch, blob, squircle, leaf) in pink / yellow / green, no outlines or shadows. Display: Gloock. Body: Hanken Grotesk. Labels: JetBrains Mono. Sheets are near-white paper. Single theme by choice. */
-:root{--board:#2a7396;--water:#2a7396;--pine:#2f6b4f;--ink:#25302c;--sheet:#fbf6ec;--soft:#f0e7d4;--muted:#5d6a63;--on:#25302c;--f:#f6a5b8;--m:#f3c14f;--x:#9bd18c;--heart:#e5557a;--nmf:"Gaegu","Gloock",Georgia,serif;--display:"Gloock",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+:root{--board:#2a7396;--water:#2a7396;--pine:#2f6b4f;--ink:#25302c;--sheet:#fbf6ec;--soft:#f0e7d4;--muted:#56625c;--on:#25302c;--f:#f6a5b8;--m:#f3c14f;--x:#9bd18c;--heart:#e5557a;--nmf:"Gaegu","Gloock",Georgia,serif;--display:"Gloock",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:light}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
@@ -85,7 +85,7 @@ h1{font-family:var(--display);font-weight:400;font-size:calc(42px*var(--tx,1));l
 .pron .dsay{display:block;font-size:calc(20px*var(--tx,1));margin-top:2px}
 .pron small{display:block;font-family:var(--mono);font-weight:500;font-size:calc(11px*var(--tx,1));color:var(--muted);letter-spacing:.04em;margin-top:4px}
 .pill{min-height:46px;border-radius:23px;border:0;background:var(--soft);padding:0 17px;font-weight:800;font-size:calc(15px*var(--tx,1));display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.pill.on{background:var(--heart);color:#fff}
+.pill.on{background:#c93a62;color:#fff}
 .pill.danger{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1.5px rgba(37,48,44,.28)}
 .seg{display:flex;flex:1;background:var(--soft);border-radius:24px;padding:3px;min-width:0}
 .seg button{flex:1;border:0;background:none;border-radius:21px;min-height:40px;font-weight:800;font-size:calc(14px*var(--tx,1));color:var(--ink);padding:0 4px}
@@ -187,7 +187,8 @@ select{width:100%;font:inherit;font-size:calc(16px*var(--tx,1));font-weight:600;
 .view button{border:0;border-radius:18px;min-height:38px;padding:0 14px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;font-size:calc(13px*var(--tx,1))}
 .view button[aria-pressed="true"]{background:#fff;color:var(--ink)}
 .view b{font-family:var(--mono);font-size:calc(11px*var(--tx,1));margin-left:5px;opacity:.8}
-.bub.dim{opacity:.55}
+.bub.dim::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--water);opacity:.22;pointer-events:none}
+.bub.dim .nm{position:relative;z-index:1}
 .bub.gone{display:none}
 .bub .matchb{position:absolute;top:-4%;right:-2%;width:1.5em;height:1.5em;border-radius:50%;background:#fff;color:var(--heart);display:grid;place-items:center;font-size:.55em;font-family:var(--body);font-weight:800;pointer-events:none}
 .vrow{display:flex;align-items:center;gap:10px;margin:0 0 8px}
@@ -237,7 +238,7 @@ table.cmp thead td{font-family:var(--display);font-size:calc(20px*var(--tx,1));b
 .odots{display:flex;gap:6px;flex:1}
 .odots i{height:6px;border-radius:3px;background:rgba(255,255,255,.28);flex:1}
 .odots i.on{background:#fff}
-.oskip{border:0;background:none;color:#fff;font-weight:800;font-size:calc(14px*var(--tx,1));text-decoration:underline;min-height:44px;padding:0 4px}
+.oskip{border:0;background:rgba(14,48,70,.5);border-radius:22px;color:#fff;font-weight:800;font-size:calc(14px*var(--tx,1));min-height:44px;padding:0 14px}
 .obody{position:relative;flex:1;overflow-y:auto;padding:14px 22px 20px;-webkit-overflow-scrolling:touch}
 .obody h2{font-family:var(--display);font-weight:400;font-size:calc(38px*var(--tx,1));line-height:1.05;color:#fff;margin:6px 0 8px;letter-spacing:-.01em}
 .obody .lead{color:#fff;font-size:calc(16px*var(--tx,1));margin:0 0 18px;opacity:.95}
@@ -488,7 +489,7 @@ h1{color:var(--ink)}
 
 
 .hbtns{display:flex;gap:10px;align-items:center}
-@media (max-width:430px){header h1{font-size:calc(34px*var(--tx,1))}.hbtns{gap:8px}.keptbtn{padding:0 14px}}
+@media (max-width:430px){header h1{font-size:calc(min(34px,8.2vw)*var(--tx,1));white-space:nowrap}.hbtns{gap:8px}.keptbtn{padding:0 12px}}
 .bugbtn{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:0 2px 0 rgba(37,48,44,.18);transition:transform .1s;flex:none}
 .bugbtn:active{transform:scale(.93)}
 #bug{height:auto;max-height:88%}
@@ -627,10 +628,10 @@ h1{color:var(--ink)}
 .sheet .stk button[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px #eef0ea;color:#25302c}
 .sheet .pal[aria-pressed="true"]{box-shadow:inset 0 0 0 3px #eef0ea}
 .sheet .src a{color:#9fd0e8}
-h1,.sub,.lg{color:#eef0ea}
-.view button{background:rgba(255,255,255,.14);color:#eef0ea}
-.view button[aria-pressed="true"]{background:#fff;color:#25302c}
-#hint{color:#eef0ea}
+/* header text follows the sky (html.nt), not the phone's theme: a day sky stays light in dark mode */
+.sheet .g,.sheet .taste b,.sheet .nick,.sheet .vb[aria-pressed="true"].v-maybe{color:#25302c}
+.sheet .amt button{color:#1d2830}
+.sheet .warn{color:#ff8fa3}
 }
 
 #adThanks{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);transform:translate(-50%,-20px);z-index:90;background:var(--sheet,#fbf6ec);color:var(--ink);padding:10px 18px;border-radius:999px;font-weight:700;font-size:calc(14px*var(--tx,1));box-shadow:0 6px 20px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
@@ -753,10 +754,10 @@ body.calm .pondfx *{animation-play-state:paused!important}
 button:not(.bub):not(.orb):active{transform:scale(.97)}
 
 /* ---------- decision day ---------- */
-.onebox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px;padding:10px 12px;border-radius:18px;background:#fff7dc}
-.onebox small{color:var(--muted);font-size:calc(13px*var(--tx,1))}
+.onebox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px;padding:10px 12px;border-radius:18px;background:#fff7dc;color:#25302c}
+.onebox small{color:#6b5a2e;font-size:calc(13px*var(--tx,1))}
 .onebox .pill.one{background:#ffd56b;color:#4a3410;font-weight:800}
-.onebox .pill.one.arm{background:#e5557a;color:#fff}
+.onebox .pill.one.arm{background:#c93a62;color:#fff}
 .onebox.is b{font-family:var(--nmf);font-size:calc(22px*var(--tx,1))}
 .bub.one{outline:4px solid #ffd56b;outline-offset:3px}
 .bub .oneb{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#fff7dc;color:#7a5410;font:800 11px/1 "Hanken Grotesk",system-ui,sans-serif;padding:4px 8px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15);pointer-events:none}
@@ -1196,7 +1197,9 @@ function loop(t){
   for(i=0;i<list.length;i++){a=list[i];if(a.id===sel)continue;
     for(j=i+1;j<list.length;j++){b=list[j];if(b.id===sel)continue;
       var dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||.01,min=a.r+b.r+6;
-      if(d<min){var f=(min-d)/min*.12*dt,nx=dx/d,ny=dy/d;a.vx-=nx*f*a.r*.16;a.vy-=ny*f*a.r*.16;b.vx+=nx*f*b.r*.16;b.vy+=ny*f*b.r*.16;}
+      if(d<min){var f=(min-d)/min*.12*dt,nx=dx/d,ny=dy/d;a.vx-=nx*f*a.r*.16;a.vy-=ny*f*a.r*.16;b.vx+=nx*f*b.r*.16;b.vy+=ny*f*b.r*.16;
+        /* also nudge them apart directly, so names never settle on top of each other */
+        var c=(min-d)*.2*Math.min(1,dt);a.x-=nx*c;a.y-=ny*c;b.x+=nx*c;b.y+=ny*c;}
     }
   }
   var damp=Math.pow(.975,dt);
@@ -2926,7 +2929,9 @@ function shareBlob(blob,fname,title){
 /* ---------- a pond that grows: lilies bloom for kept names, pads and the duckling grow toward the due date, seasonal touches ---------- */
 var GROW=(function(){
   var SPOTS=[[8,30],[92,26],[15,55],[86,60],[6,82],[94,86],[30,93],[68,95],[24,16],[60,8],[40,5],[79,74],[50,97],[3,64]];
-  var sig="",lastBlooms=null,box=null;
+  /* spare spots, used when a preferred one would sit on the dock, the cattails or another pad */
+  var EXTRA=[[20,40],[80,44],[35,28],[66,30],[10,70],[90,72],[45,72],[22,72],[76,20],[56,88],[18,92],[82,92],[50,50],[30,60]];
+  var sig="",lastBlooms=null,box=null,rsT=0;
   function prog(){var w=weeksTo(S.fam.due);return w==null?null:Math.max(0,Math.min(1,(40-w)/40));}
   function counts(){
     var kept=S.names.filter(function(n){return n.kept;}).length,p=prog();
@@ -2961,9 +2966,31 @@ var GROW=(function(){
       var sp=SPOTS[i%SPOTS.length],bl=i<c.blooms,isNew=prevB!=null&&bl&&i>=prevB;
       h+='<svg class="gp'+(isNew?" new":"")+(bl?" bloom":"")+'" viewBox="-17 -14 36 22" style="left:'+sp[0]+'%;top:'+sp[1]+'%">'+padSvg(bl)+'</svg>';
     }
-    box.innerHTML=h;
+    box.innerHTML=h;place();
     if(prevB!=null&&c.blooms>prevB)toast("A lily bloomed in your pond \uD83C\uDF38");
   }
+  function place(){
+    var fx=box&&box.parentNode;if(!fx||!box.children.length)return;
+    var W=fx.clientWidth,H=fx.clientHeight;if(!W||!H)return;
+    var fr=fx.getBoundingClientRect(),obs=[];
+    Array.prototype.forEach.call(fx.querySelectorAll(".dockfx,.fx,.pad"),function(o){
+      if(getComputedStyle(o).display==="none")return;var r=o.getBoundingClientRect();if(r.width<1)return;
+      obs.push({l:r.left-fr.left,t:r.top-fr.top,r:r.right-fr.left,b:r.bottom-fr.top});
+    });
+    function hit(a,list){for(var i=0;i<list.length;i++){var o=list[i];if(a.l<o.r+4&&o.l<a.r+4&&a.t<o.b+4&&o.t<a.b+4)return true;}return false;}
+    var all=SPOTS.concat(EXTRA),done=[];
+    Array.prototype.forEach.call(box.children,function(el,i){
+      var cs=getComputedStyle(el),w=parseFloat(cs.width)||40,h=parseFloat(cs.height)||26,pick=null;
+      for(var k=0;k<all.length&&!pick;k++){
+        var sp=all[(i+k)%all.length],x=sp[0]/100*W,y=sp[1]/100*H;
+        var rc={l:x-w/2,t:y-h*.8,r:x+w/2,b:y+h/2};
+        if(!hit(rc,obs)&&!hit(rc,done))pick={sp:sp,rc:rc};
+      }
+      if(!pick){var s0=SPOTS[i%SPOTS.length];pick={sp:s0,rc:{l:0,t:0,r:0,b:0}};}
+      el.style.left=pick.sp[0]+"%";el.style.top=pick.sp[1]+"%";done.push(pick.rc);
+    });
+  }
+  window.addEventListener("resize",function(){clearTimeout(rsT);rsT=setTimeout(place,250);});
   function status(){
     var c=counts(),w=weeksTo(S.fam.due);
     var a=w!=null?"Week "+Math.max(1,40-w)+" of about 40. The pads and the duckling grow as your due date gets closer.":"Add your due date and the pads and the duckling will grow as it gets closer.";
@@ -3114,7 +3141,15 @@ var TOD=(function(){
   var CYC=600000,acc=0,mode="auto",root=document.documentElement,tc=document.querySelector("meta[name=theme-color]"),sun=document.getElementById("sunB"),moon=document.getElementById("moonB"),LBL={auto:"Day and night cycle",day:"Always day",night:"Always night"};
   try{var m=localStorage.getItem("np.tod");if(m==="day"||m==="night"||m==="auto")mode=m;}catch(e){}
   function nightAt(p){return p<.42?0:p<.52?(p-.42)/.10:p<.9?1:1-(p-.9)/.10;}
-  function place(el,prog){var pr=Math.max(0,Math.min(1,prog));el.style.left=((innerWidth>=700?34:62)+(innerWidth>=700?62:32)*pr).toFixed(1)+"%";el.style.top=(44-32*Math.sin(Math.PI*pr)).toFixed(1)+"%";}
+  function place(el,prog){var pr=Math.max(0,Math.min(1,prog)),L=(innerWidth>=700?34:62)+(innerWidth>=700?62:32)*pr,T=44-32*Math.sin(Math.PI*pr);
+    /* keep the sun and moon out from behind the title, legend and buttons: slide to the nearest clear patch of sky */
+    try{var sky=el.parentNode,sr=sky.getBoundingClientRect(),w=el.offsetWidth||34,h=el.offsetHeight||34,blk=[];
+      if(sr.width&&sr.height){
+        Array.prototype.forEach.call(sky.querySelectorAll("header h1,header .sub,.legend .lg,.view button,.hbtns button"),function(b){var r=b.getBoundingClientRect();if(r.width>0&&r.height>0)blk.push(r);});
+        var clear=function(l,t){var x=sr.left+l/100*sr.width,y=sr.top+t/100*sr.height,m=10;for(var i=0;i<blk.length;i++){var r=blk[i];if(x+w/2+m>r.left&&x-w/2-m<r.right&&y+h/2+m>r.top&&y-h/2-m<r.bottom)return false;}return true;};
+        if(!clear(L,T)){var best=null,bd=1e9;for(var cl=4;cl<=96;cl+=2)for(var ct=8;ct<=70;ct+=2){if(!clear(cl,ct))continue;var dd=Math.pow((cl-L)*sr.width/100,2)+Math.pow((ct-T)*sr.height/100,2);if(dd<bd){bd=dd;best=[cl,ct];}}if(best){L=best[0];T=best[1];}}
+      }}catch(e){}
+    el.style.left=L.toFixed(1)+"%";el.style.top=T.toFixed(1)+"%";}
   function apply(){
     var p=(acc%CYC)/CYC,n=mode==="day"?0:mode==="night"?1:nightAt(p);
     root.style.setProperty("--night",n.toFixed(3));
