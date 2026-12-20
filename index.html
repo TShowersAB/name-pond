@@ -753,6 +753,9 @@ html.nt #hint{color:#eef0ea}
 .stog i{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .stog[aria-checked=true]{background:var(--pine)}.stog[aria-checked=true] i{transform:translateX(20px)}
 .sline{margin:8px 0}
+.svol{display:flex;align-items:center;gap:12px;padding:4px 0 10px;border-bottom:1px solid rgba(37,48,44,.1)}
+.svol label{flex:none;font-weight:700;font-size:calc(13.5px*var(--tx,1));color:var(--muted);min-width:7.5em}
+.svol input{flex:1;min-width:0;height:36px;margin:0;accent-color:var(--pine);cursor:pointer}
 #settings .src{margin:8px 0}
 .savepill{position:absolute;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));min-height:52px;padding:0 18px 0 14px;border-radius:26px;border:0;background:var(--pine);color:#fff;font:800 calc(15px*var(--tx,1))/1 var(--body);display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;z-index:3}
 .savepill[hidden]{display:none}
@@ -983,6 +986,7 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastBtn"></button></div>
 </div>
 
+<script src="sound.js"></script>
 <script src="curated.js"></script>
 <script>
 (function(){
@@ -992,6 +996,8 @@ try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))window.a
 var NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 var APPSTORE_ID="";/* fill in after the app is created in App Store Connect to show a Rate link */
 function plug(n){try{return window.Capacitor.Plugins[n]||null;}catch(e){return null;}}
+/* action tones (sound.js); quiet no-op until the first tap, or when effects are off */
+function sfx(n){try{if(window.SND)window.SND.fx(n);}catch(e){}}
 function haptic(kind){
   if(!NATIVE)return;var H=plug("Haptics");if(!H)return;
   try{if(kind==="success")H.notification({type:"SUCCESS"});else if(kind==="select")H.selectionChanged();else H.impact({style:kind==="medium"?"MEDIUM":"LIGHT"});}catch(e){}
@@ -1049,6 +1055,7 @@ function byId(id){for(var i=0;i<S.names.length;i++)if(S.names[i].id===id)return 
 function hasName(nm){return S.names.some(function(n){return lc(n.name)===lc(nm);});}
 function isRemoved(nm){return S.removed.indexOf(lc(nm))>-1;}
 function vote(n,w){return (n.votes&&n.votes[w])||"";}
+function ptMatch(n){try{return PT.linked()&&PT.likes(n);}catch(e){return false;}}
 function isMatch(n){if(vote(n,"a")==="love"&&vote(n,"b")==="love")return true;try{return PT.linked()&&(n.liked||n.kept||vote(n,"a")==="love")&&PT.likes(n);}catch(e){return false;}}
 function VW(){S.ui.view=S.ui.view||"all";return S.ui.view;}
 function visible(n){var v=VW();return v==="all"||(v==="liked"&&n.liked)||(v==="kept"&&n.kept)||(v==="match"&&isMatch(n));}
@@ -1369,7 +1376,7 @@ function loop(t){
 /* ---------- detail sheet ---------- */
 var dtab="about";
 function select(id){haptic("light");
-  var n=byId(id);if(!n)return;
+  var n=byId(id);if(!n)return;if(sel!==id)sfx("tap");
   if(!visible(n))S.ui.view="all";
   var wasOpen=sel!=null;if(!wasOpen)opener.detail=document.activeElement;
   n.seen=true;sel=id;dtab="about";hearT=0;try{AN.track("name_view",n.name,n.cat);}catch(e){}
@@ -1480,11 +1487,12 @@ detail.addEventListener("click",function(e){
     var w=t.dataset.w;n.votes=n.votes||{};n.votes[w]=n.votes[w]===v?"":v;
     if(w==="a"&&n.votes.a===v){try{if(v==="no")NUDGE.rej(n.name);else if(v==="love")NUDGE.pos(n.name);}catch(e){}}
     save();sync();renderDetail(1);
+    sfx(isMatch(n)&&v==="love"?"match":n.votes[w]==="love"?"love":n.votes[w]==="no"?"pass":"tap");
     if(isMatch(n)&&v==="love"){haptic("success");setTimeout(function(){haptic("success");},160);}
     if(isMatch(n)&&v==="love")toast("It’s a match! You both love "+n.name+".");return;
   }
-  if(act==="keep"){n.kept=!n.kept;if(n.kept)try{NUDGE.pos(n.name);}catch(e){}save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
-  if(act==="like"){n.liked=!n.liked;if(n.liked)try{NUDGE.pos(n.name);}catch(e){}save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
+  if(act==="keep"){n.kept=!n.kept;if(n.kept)try{NUDGE.pos(n.name);}catch(e){}sfx(n.kept?(ptMatch(n)?"match":"keep"):"unkeep");save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
+  if(act==="like"){n.liked=!n.liked;if(n.liked)try{NUDGE.pos(n.name);}catch(e){}sfx(n.liked?(ptMatch(n)?"match":"like"):"unlike");save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
   if(act==="why"){n.why=n.why||[];var wi=n.why.indexOf(v);if(wi>-1)n.why.splice(wi,1);else n.why.push(v);save();renderDetail(1);refreshSug();return;}
   if(act==="one"){if(oneArm!==n.id){oneArm=n.id;clearTimeout(oneArmT);oneArmT=setTimeout(function(){oneArm=null;if(sel===n.id)renderDetail(1);},4000);renderDetail(1);return;}oneArm=null;chooseOne(n);return;}
   if(act==="onecard"){closeDetail();openOneCard();return;}
@@ -1528,14 +1536,14 @@ function speak(t,slow,resp){
     var u=new SpeechSynthesisUtterance(say);
     var v=voicePick||pickVoice();if(v){u.voice=v;u.lang=v.lang;}
     u.rate=slow?.55:.82;u.pitch=1;
-    window.speechSynthesis.cancel();window.speechSynthesis.speak(u);
+    window.speechSynthesis.cancel();try{if(window.SND)SND.duck(slow?3.2:2);}catch(e){}window.speechSynthesis.speak(u);
   }catch(e){}
 }
 function removeName(n){
   var snap=n;var key=lc(n.name);
   S.names=S.names.filter(function(x){return x.id!==n.id;});
   if(S.removed.indexOf(key)<0)S.removed.push(key);
-  save();closeDetail();
+  sfx("remove");save();closeDetail();
   try{NUDGE.rej(n.name);}catch(e){}
   toast(n.name+" removed. Find it under Shortlist, Removed.","Undo",function(){
     try{NUDGE.unrej(snap.name);}catch(e){}
@@ -1941,8 +1949,8 @@ menu.addEventListener("click",function(e){
     var pick=pool.slice(0,Math.min(RS().n,pool.length)).map(function(d){return d.name;});
     addNames(pick);renderMenu();toast("Added "+pick.join(", "));return;
   }
-  if(a==="sgadd"){haptic("success");addNames([v]);try{NUDGE.pos(v);}catch(er){}refreshSug();toast(v+" added. Suggestions updated.");return;}
-  if(a==="sgpass"){haptic("light");
+  if(a==="sgadd"){haptic("success");sfx(ptMatch(v)?"match":"add");addNames([v]);try{NUDGE.pos(v);}catch(er){}refreshSug();toast(v+" added. Suggestions updated.");return;}
+  if(a==="sgpass"){haptic("light");sfx("pass");
     var key=lc(v);if(S.removed.indexOf(key)<0)S.removed.push(key);save();refreshSug();
     toast("Skipped "+v+". We’ll steer away from names like it.","Undo",function(){S.removed=S.removed.filter(function(k){return k!==key;});try{NUDGE.unrej(v);}catch(er){}save();if(menu.classList.contains("open"))renderMenu();});try{NUDGE.rej(v);}catch(er){}return;
   }
@@ -3191,7 +3199,7 @@ var NUDGE=(function(){
   }
   function render(){box.innerHTML=html(cur);}
   function show(c){
-    cur=c;once=true;step="";B().last=now();save();
+    cur=c;once=true;step="";B().last=now();save();sfx("checkin");
     opener=document.activeElement;render();box.hidden=false;
     requestAnimationFrame(function(){box.classList.add("in");});
     setTimeout(function(){var f=box.querySelector("input")||box;try{f.focus({preventScroll:true});}catch(e){}},60);
@@ -3349,7 +3357,7 @@ function chooseOne(n){
   S.chosen={name:n.name,at:Date.now()};
   if(!n.kept)n.kept=true;
   save();sync();updSub();try{AN.feature("chosen");}catch(e){}
-  haptic("success");setTimeout(function(){haptic("success");},180);
+  haptic("success");setTimeout(function(){haptic("success");},180);sfx("chosen");
   closeDetail();
   parade(n.name,function(){openOneCard();});
 }
@@ -3593,6 +3601,15 @@ var TREND=(function(){
     h+='<div class="sblock"><b>Time of day</b>'+seg("tod",TOD.mode(),[["auto","Day and night"],["day","Always day"],["night","Always night"]])+'</div>';
     h+=row("Animals and people","Little scenes around the pond",tog("calm",!S.ui.calm,"Animals and people"));
     h+=row("Taste check-ins","Now and then, a quick question when your picks hint that your setup answers should change",tog("nudge",!NUDGE.off(),"Taste check-ins"));
+    if(window.SND){
+      var sd=SND.get(),tr=SND.track(),SEAS={spring:"spring",summer:"summer",autumn:"autumn",winter:"winter"};
+      h+='<h3 aria-level="2">Sound</h3>';
+      h+=row("Music","Now playing “"+esc(tr.title)+"”, the "+SEAS[tr.season]+" tune. It changes with the seasons.",tog("music",sd.music,"Music"));
+      if(sd.music)h+='<div class="svol"><label for="mvolIn">Music volume</label><input type="range" id="mvolIn" min="0" max="100" step="5" value="'+Math.round(sd.mvol*100)+'"></div>';
+      h+=row("Sound effects","Little tones when you like, keep or pass on a name",tog("sfx",sd.sfx,"Sound effects"));
+      if(sd.sfx)h+='<div class="svol"><label for="svolIn">Effects volume</label><input type="range" id="svolIn" min="0" max="100" step="5" value="'+Math.round(sd.svol*100)+'"></div>';
+      if(NATIVE||/iPhone|iPad|iPod/.test(navigator.userAgent))h+='<p class="src">On iPhone, the silent switch mutes Name Pond’s sounds too.</p>';
+    }
     h+='<h3 aria-level="2">Privacy</h3>';
     if(AN.enabled()){
       var shared=AN.consent();
@@ -3612,7 +3629,7 @@ var TREND=(function(){
     h+='<p class="sline"><button type="button" class="link" data-s="replay">Replay the cabin intro</button></p>';
     if(NATIVE)h+='<p class="sline"><button type="button" class="link" data-s="notif">'+(S.ui.notif?"Turn off the daily name idea":"Send me a daily name idea (9 am)")+'</button></p>';
     if(NATIVE&&APPSTORE_ID)h+='<p class="sline"><button type="button" class="link" data-s="rate">Rate Name Pond</button></p>';
-    if(!COARSE)h+='<details class="keys"><summary>Keyboard shortcuts</summary><p class="note">Left and right arrows: previous and next name. L: like. K: keep. H: hear it. /: add names. Esc: close. ?: show this list.</p></details>';
+    if(!COARSE)h+='<details class="keys"><summary>Keyboard shortcuts</summary><p class="note">Left and right arrows: previous and next name. L: like. K: keep. H: hear it. M: music on or off. /: add names. Esc: close. ?: show this list.</p></details>';
     if(!NATIVE&&!(window.navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)))h+='<p class="src"><b>Tip:</b> on iPhone, tap the Share button in Safari, then <i>Add to Home Screen</i> to use Name Pond like an app. On Android, use the browser menu and choose <i>Install app</i>.</p>';
     h+='<h3 aria-level="2">About the data</h3>';
     h+='<p class="src">Meanings, pronunciations and nicknames are informational and may contain mistakes. Double-check anything that matters to you.</p><p class="src">Gender shares, recent rankings, eras and spelling groups are computed from US Social Security Administration birth records (1880 to 2024, public domain) with help from the dxdc/babynames project (MIT license). Meanings and background notes come from the open-source usBabyNames.js project (MIT license).</p>';
@@ -3636,6 +3653,8 @@ var TREND=(function(){
     if(a==="unone"){unchoose();render();return;}
     if(a==="calm"){S.ui.calm=!S.ui.calm;save();applyCalm();if(S.ui.calm)try{window.__np.evOff();}catch(x){}else try{startEvents();}catch(x){}render();return;}
     if(a==="nudge"){NUDGE.setOff(!NUDGE.off());render();return;}
+    if(a==="music"){SND.toggleMusic();render();return;}
+    if(a==="sfx"){var on=!SND.get().sfx;SND.set({sfx:on});if(on)setTimeout(function(){SND.fx("test");},60);render();return;}
     if(a==="ana"){var was=AN.consent();AN.setConsent(was?"no":"yes");render();toast(was?"Sharing is off. Your shared data was deleted.":"Thanks. Sharing is on.");return;}
     if(a==="anaDelete"){AN.forget();toast("Your shared usage data was deleted.");return;}
     if(a==="removed"){close();openMenu("removed");return;}
@@ -3650,7 +3669,8 @@ var TREND=(function(){
     }
   });
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&sh.classList.contains("open")){e.stopPropagation();close();}},true);
-  sh.addEventListener("change",function(e){if(e.target&&e.target.id==="dueIn"){var dv=e.target.value;S.fam.due=/^\d{4}-\d{2}-\d{2}$/.test(dv)?dv:"";save();updSub();try{GROW.update(true);}catch(x){}render();}});
+  sh.addEventListener("input",function(e){var id=e.target&&e.target.id;if(id==="mvolIn")SND.set({mvol:e.target.value/100});if(id==="svolIn")SND.set({svol:e.target.value/100});});
+  sh.addEventListener("change",function(e){if(e.target&&e.target.id==="svolIn")SND.fx("test");if(e.target&&e.target.id==="dueIn"){var dv=e.target.value;S.fam.due=/^\d{4}-\d{2}-\d{2}$/.test(dv)?dv:"";save();updSub();try{GROW.update(true);}catch(x){}render();}});
   document.getElementById("setBtn").addEventListener("click",open);
 })();
 /* main-screen "Save your pond" button, shown while signed out */
@@ -3930,7 +3950,8 @@ document.addEventListener("keydown",function(e){
   if($("onb").classList.contains("open")||menu.classList.contains("open"))return;
   var k=e.key,btn;
   if(k==="/"){e.preventDefault();openMenu("add");return;}
-  if(k==="?"){e.preventDefault();toast("Keys: \u2190 \u2192 browse names, L like, K keep, H hear, / add names, Esc close.");return;}
+  if(k==="?"){e.preventDefault();toast("Keys: \u2190 \u2192 browse names, L like, K keep, H hear, M music, / add names, Esc close.");return;}
+  if((k==="m"||k==="M")&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&window.SND){e.preventDefault();var mon=SND.toggleMusic();toast(mon?"Music on":"Music off");try{renderSettings();}catch(x){}return;}
   if(sel==null)return;
   if((k==="ArrowRight"||k==="ArrowLeft")&&!(t&&t.getAttribute&&t.getAttribute("role")==="tab")){e.preventDefault();stepName(k==="ArrowRight"?1:-1);return;}
   btn=k==="l"||k==="L"?"like":k==="k"||k==="K"?"keep":k==="h"||k==="H"?"hear":null;
