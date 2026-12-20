@@ -51,6 +51,6 @@ Tracking: **No**. Data collected (none of it used for tracking):
 - **User Content, Other User Content:** linked to the user, App Functionality (the saved pond, for accounts only).
 - **Identifiers, Device ID:** not linked, Analytics (random ID, only with opt-in).
 - **Usage Data, Product Interaction:** not linked, Analytics (only with opt-in).
-- **Location, Coarse Location:** not linked, Analytics (country only, only with opt-in).
+- **Location, Coarse Location:** linked to the user, App Functionality (the US state the user picks for "popular in your state", stored in their saved pond, accounts only) and Analytics (country only, not tied to the account, only with opt-in). Apple marks a data type linked if any use is linked, so it is declared linked.
 
 These match `ios/App/App/PrivacyInfo.xcprivacy` and `docs/privacy-policy.html`.
