@@ -24,7 +24,9 @@ async def boot(b,native=False,scheme='light',reduced='no-preference',skip_intro=
     if skip_intro and await pg.query_selector('#intro'):
         await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1400)
     return pg
-async def skip_onb(pg):
+async def skip_onb(pg,tour=False):
+    # most checks run with the first-session tour already seen, so it doesn't cover the screen
+    if not tour: await pg.evaluate("localStorage.setItem('np.tour','done')")
     await pg.evaluate("document.querySelector('#onb [data-o=skip]')&&document.querySelector('#onb [data-o=skip]').click()"); await pg.wait_for_timeout(1500)
 async def main():
     srv=subprocess.Popen([sys.executable,'-m','http.server',str(PORT)],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
@@ -38,6 +40,7 @@ async def main():
         check('data: top-500 all have meanings',all(x.get('m') for x in d if x['r']<=500))
         # 1 core onboarding
         pg=await boot(b)
+        await pg.evaluate("localStorage.setItem('np.tour','done')")
         check('onboarding: 5 core steps',await pg.evaluate("document.querySelectorAll('.odots i').length")==5)
         await pg.click('#onb [data-o=next]'); await pg.click('#onb [data-o=gender][data-v=girl]'); await pg.click('#onb [data-o=next]')
         await pg.click('#onb [data-o=vibe][data-v=gentle]'); await pg.click('#onb [data-o=next]'); await pg.wait_for_timeout(300)
@@ -372,6 +375,64 @@ async def main():
         check('sound: every tune is audible and never clips',all(.03<p<.9 and r>.005 for p,r in lv),lv)
         check('no script errors (sound)',not pg.errs,pg.errs)
         await ctx.close()
+        # 5d first-session guided tour
+        TOUR_CARD="(()=>{const c=document.querySelector('#tour .tcard');if(!c)return null;const r=c.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom,w:innerWidth,h:innerHeight}})()"
+        def inside(c): return c and c['l']>=0 and c['t']>=0 and c['r']<=c['w']+.5 and c['b']<=c['h']+.5
+        for vw,vh,label in [(390,780,'phone'),(1280,800,'desktop')]:
+            ctx=await b.new_context(viewport={'width':vw,'height':vh},is_mobile=vw<500,has_touch=vw<500); pg=await ctx.new_page(); pg.errs=[]
+            pg.on('pageerror',lambda e,pg=pg:pg.errs.append(str(e)))
+            await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500)
+            await pg.evaluate("document.getElementById('intro').click()"); await pg.wait_for_timeout(1300)
+            await skip_onb(pg,tour=True); await pg.wait_for_timeout(2500)
+            check(f'tour ({label}): starts after setup in the first session',await pg.evaluate("TOUR.step()")=='hello')
+            check(f'tour ({label}): can be skipped from the first card',await pg.evaluate("!!document.querySelector('#tour [data-t=skip]')"))
+            await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(650)
+            seen=[];bad=[];overlap=[]
+            for _ in range(12):
+                stp=await pg.evaluate("TOUR.step()")
+                if not stp: break
+                seen.append(stp)
+                c=await pg.evaluate(TOUR_CARD)
+                if not inside(c): bad.append((stp,c))
+                if not await pg.evaluate("!!document.querySelector('#tour [data-t=skip]')") and stp!='done': bad.append((stp,'no skip'))
+                ov=await pg.evaluate("""(()=>{const g=document.querySelector('#tour .tring'),c=document.querySelector('#tour .tcard');if(!g||g.hidden)return 0;const a=g.getBoundingClientRect(),d=c.getBoundingClientRect();const x=Math.max(0,Math.min(a.right,d.right)-Math.max(a.left,d.left)),y=Math.max(0,Math.min(a.bottom,d.bottom)-Math.max(a.top,d.top));return Math.round(x*y/(a.width*a.height)*100)})()""")
+                if stp not in ('pond',) and ov>(0 if label=='desktop' else 35): overlap.append((stp,ov))
+                if stp=='add':
+                    check(f'tour ({label}): opens Add names with the name box lit up',await pg.evaluate("document.getElementById('menu').classList.contains('open')&&!!document.getElementById('nameIn')"))
+                    await pg.click('#nameIn'); await pg.keyboard.type('Wren'); await pg.click('#menu [data-m=addtyped]'); await pg.wait_for_timeout(400)
+                    check(f'tour ({label}): you can try adding a name during the tour',await pg.evaluate("__np.S.names.some(n=>n.name==='Wren')"))
+                if stp=='browse':
+                    check(f'tour ({label}): Browse step shows the search box',await pg.evaluate("!!document.querySelector('#menu #q')"))
+                if stp=='pond':
+                    blocked=await pg.evaluate("(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight*.5);return !!(e&&e.closest('#tour'))})()")
+                    check(f'tour ({label}): taps on the lit-up pond do not fall through',blocked)
+                await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(650)
+            check(f'tour ({label}): walks pond, colors, views, shortlist, add, discover, browse',seen==['pond','legend','view','kept','fab','add','disc','browse','done'],seen)
+            check(f'tour ({label}): every card stays on screen with a skip button',not bad,bad)
+            check(f'tour ({label}): cards do not cover what they explain',not overlap,overlap)
+            check(f'tour ({label}): finishing closes the tour and the names sheet',await pg.evaluate("!TOUR.open()&&document.getElementById('tour').hidden&&!document.getElementById('menu').classList.contains('open')&&localStorage.getItem('np.tour')==='done'"))
+            if label=='phone':
+                await pg.reload(); await pg.wait_for_timeout(4000)
+                check('tour: not shown again after it was seen',not await pg.evaluate("TOUR.open()"))
+                await pg.evaluate("document.getElementById('setBtn').click()"); await pg.wait_for_timeout(500)
+                check('tour: Settings has a button to replay it',await pg.evaluate("!!document.querySelector('#settings [data-s=tour]')"))
+                await pg.evaluate("document.querySelector('#settings [data-s=tour]').click()"); await pg.wait_for_timeout(900)
+                check('tour: replay from Settings skips the welcome card',await pg.evaluate("TOUR.step()")=='pond')
+                await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(300)
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+                check('tour: Escape skips it',not await pg.evaluate("TOUR.open()") and await pg.evaluate("localStorage.getItem('np.tour')")=='skipped')
+                await pg.evaluate("TOUR.start()"); await pg.wait_for_timeout(300)
+                for _ in range(6): await pg.click('#tour [data-t=next]'); await pg.wait_for_timeout(300)
+                await pg.click('#tour [data-t=skip]'); await pg.wait_for_timeout(500)
+                check('tour: skipping mid-way closes the names sheet it opened',not await pg.evaluate("TOUR.open()||document.getElementById('menu').classList.contains('open')"))
+            check(f'no script errors (tour, {label})',not pg.errs,pg.errs)
+            await ctx.close()
+        # a returning person (second session) who never saw the tour doesn't get it
+        ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page()
+        await pg.add_init_script("if(!sessionStorage.getItem('x')){sessionStorage.setItem('x','1');localStorage.setItem('np.ads',JSON.stringify({s:3,seen:Date.now()-864e5}))}")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.getElementById('intro').click()"); await pg.wait_for_timeout(1300); await skip_onb(pg,tour=True); await pg.wait_for_timeout(2500)
+        check('tour: only in the first session',not await pg.evaluate("TOUR.open()"))
         # 5d Browse filters: starts with, length, syllables, origin, trend
         ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]
         pg.on('pageerror',lambda e:pg.errs.append(str(e)))
