@@ -246,6 +246,17 @@ async def main():
         await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(2500); await skip_onb(pg)
         ov=await pg.evaluate("""(()=>{const m=document.getElementById('moonB').getBoundingClientRect();return [...document.querySelectorAll('header h1,header .sub,.legend .lg,.view button,.hbtns button')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.left<m.right&&m.left<r.right&&r.top<m.bottom&&m.top<r.bottom}).map(e=>e.textContent.trim())})()""")
         check('moon stays clear of header text',not ov,ov)
+        # scene layering + nothing sliced off at the top of its lane (the family kite used to lose its tip)
+        order=await pg.evaluate("""['.stars','.orb','.clouds','.skyart','.ev-sky','.shore:not(.clouds)','.ev-bank','header'].map(s=>+getComputedStyle(document.querySelector('.sky '+s)).zIndex)""")
+        check('scene layers stack back to front',order==sorted(order) and len(set(order))==len(order),order)
+        cut=await pg.evaluate("""(()=>{const np=__np;np.evOff();let worst=0;
+          const probe=(k,sel)=>{for(let t=0;t<80;t++){document.querySelectorAll('.ev').forEach(e=>e.remove());np.evReset();np.evRun(k);const el=document.querySelector(sel);if(!el)continue;
+            const box=el.parentElement,bb=box.getBoundingClientRect(),cp=getComputedStyle(box).clipPath,top=cp&&cp!=='none'?bb.top-240:bb.top,anims=el.getAnimations({subtree:true});
+            for(let i=0;i<=24;i++){anims.forEach(a=>{const ti=a.effect.getComputedTiming();a.pause();a.currentTime=Math.min(ti.endTime-1,(ti.duration||1)*i/12);});
+              el.querySelectorAll('path,circle,rect,ellipse,polygon').forEach(n=>{const r=n.getBoundingClientRect();if(r.right>bb.left&&r.left<bb.right)worst=Math.max(worst,top-r.top);});}
+            el.remove();np.evReset();return;}};
+          probe('family','.ev.fam.kite');probe('kite','.ev.kite');probe('butterfly','.ev.bfly');return Math.round(worst)})()""")
+        check('kites and butterflies are never cut off at the top',cut<=1,cut)
         await ctx.close()
         # 6 reduced motion
         pg=await boot(b,reduced='reduce',skip_intro=False); await pg.wait_for_timeout(800)

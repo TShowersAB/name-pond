@@ -834,6 +834,23 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 .trow .chip{flex:0 1 auto}
 .trow .tc{margin-left:auto;font-size:calc(13px*var(--tx,1));color:var(--muted);white-space:nowrap}
 .tsrc{font-size:calc(13px*var(--tx,1));color:var(--muted);background:var(--soft);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+/* ---------- scene layering: one fixed order, back to front ----------
+   night tint, stars, sun/moon, clouds, mountains, sky visitors (birds, planes, kites),
+   shore scenery (trees, cottage, balloon), shore visitors (families, animals),
+   falling snow/rain, then the header and buttons on top of everything. */
+.sky .stars{z-index:1}
+.sky .orb{z-index:2}
+.sky>.clouds{z-index:3}
+.sky>.skyart{z-index:4}
+.sky>.ev-sky{z-index:5}
+.sky>.shore:not(.clouds){z-index:6}
+.sky>.ev-bank{z-index:7}
+.sky>.season{z-index:8}
+.sky header,.sky .legend,.sky .view{z-index:10}
+/* shore visitors can rise above their lane (a kite on its string, a hop, a speech bubble) without being sliced off; the sides still clip */
+.ev-bank{overflow:visible;clip-path:inset(-240px 0 0 0)}
+/* close the hairline gaps between repeated mountain tiles */
+.skyart svg{margin-right:-1px}
 </style>
 <link rel="canonical" href="https://name-pond.com/">
 <meta property="og:type" content="website"><meta property="og:url" content="https://name-pond.com/"><meta property="og:site_name" content="Name Pond">
@@ -1163,6 +1180,8 @@ function setZ(){
   document.documentElement.style.setProperty("--z",z);
 }
 (function(){var t=document.querySelector(".skyart svg");if(t)for(var i=0;i<5;i++)t.parentNode.appendChild(t.cloneNode(true));})();
+/* clouds sit in their own layer (see "scene layering" in the CSS): keep the .shore class so every cloud rule still applies; appended last so querySelector(".shore") still finds the real shore */
+(function(){var sh=document.querySelector(".sky>.shore"),cs=sh&&sh.querySelectorAll(".cloud");if(!cs||!cs.length)return;var d=document.createElement("div");d.className="shore clouds";d.setAttribute("aria-hidden","true");Array.prototype.forEach.call(cs,function(c){d.appendChild(c);});sh.parentNode.appendChild(d);})();
 function measure(){
   setZ();W=stage.clientWidth;H=stage.clientHeight;
   var z=H<400?Math.max(.55,H/400):Math.max(1,Math.min(2,Math.min(W,H)/500));z=Math.round(z*20)/20;
@@ -3280,7 +3299,7 @@ function evRun(k){
     evLanes.water=1;var n=1+Math.floor(Math.random()*3);
     (function jump(i){
       if(i>=n){evLanes.water=0;return;}
-      var dir=Math.random()<.5?-1:1,x=dir>0?rnd(8,58):rnd(40,88),y=rnd(14,82);
+      var dir=Math.random()<.5?-1:1,x=dir>0?rnd(8,58):rnd(40,88),fh=document.querySelector(".ev-water").clientHeight||500,y=rnd(Math.max(14,7200/fh),82);
       evSpawn('<div class="arc">'+EVS.fish+'</div><i class="ring"></i><i class="ring r2"></i><i class="drop" style="--dx:-8px"></i><i class="drop" style="--dx:6px;animation-delay:.05s"></i><i class="drop" style="--dx:14px;animation-delay:.1s"></i>',"water","fish","left:"+x+"%;top:"+y+"%;--dir:"+dir,function(){setTimeout(function(){jump(i+1);},rnd(250,700));});
     })(0);
   }
@@ -3299,7 +3318,7 @@ function evRun(k){
     var msg=nm?(Math.random()<.5?"Is it "+nm+"?":"Hello, baby "+nm+"!"):"Hello, little one!";
     evSpawn('<div class="planewrap"><span class="ban">'+msg.replace(/[<>&]/g,"")+'</span>'+EVS2.plane+'</div>',"sky","plane"+(rev?" rev":""),"top:"+Math.round(rnd(10,Math.max(30,hh*.4)))+"px;--dur:"+rnd(15,19).toFixed(1)+"s",function(){evLanes.sky=0;});
   }
-  if(k==="kite"){evLanes.sky=1;var hk=document.querySelector(".ev-sky").clientHeight||180;evSpawn(EVS2.kite,"sky","kite"+(rev?" rev":""),"top:"+Math.round(rnd(0,Math.max(10,hk*.3)))+"px;--dur:"+rnd(14,19).toFixed(1)+"s",function(){evLanes.sky=0;});}
+  if(k==="kite"){evLanes.sky=1;var hk=document.querySelector(".ev-sky").clientHeight||180;evSpawn(EVS2.kite,"sky","kite"+(rev?" rev":""),"top:"+Math.round(rnd(28,Math.max(34,hk*.3)))+"px;--dur:"+rnd(14,19).toFixed(1)+"s",function(){evLanes.sky=0;});}
   if(k==="star"){
     if(TOD.night()<.5)return;
     evLanes.sky=1;evSpawn("<i></i>","sky","star","left:"+Math.round(rnd(8,50))+"%;top:"+Math.round(rnd(6,40))+"px",function(){evLanes.sky=0;});
