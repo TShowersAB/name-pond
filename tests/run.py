@@ -198,6 +198,14 @@ async def main():
         check('decision: bubble marked as the one',await pg.evaluate("!!document.querySelector('.bub.one .oneb')"))
         await pg.wait_for_timeout(7000)
         check('decision: announcement card opens',await pg.evaluate("!document.getElementById('oneCard').hidden&&(document.querySelector('#oneCard .ocimg').src||'').indexOf('data:image/png')===0"))
+        await pg.evaluate("__np.M.closeOneCard();__np.M.openMenu('foryou')"); await pg.wait_for_timeout(500)
+        await pg.evaluate("var S=__np.M.S;['kayleigh','lily','molly'].forEach(k=>S.removed.push(k));__np.M.save()")
+        seen=[]
+        for _ in range(12):
+            seen+=await pg.evaluate("[...document.querySelectorAll('#sug [data-m=sgpass]')].map(b=>b.dataset.v)")
+            await pg.evaluate("document.querySelector('#sug [data-m=sgrefresh]').click()"); await pg.wait_for_timeout(120)
+        alike=[n for n in seen if n.lower() in ('kailey','kaylie','caylee','lilly','lillie','lili','mollie','molli')]
+        check('not for us: also hides other spellings of that name',not alike,alike)
         await pg.evaluate("__np.M.closeOneCard();__np.M.openMenu('trend')"); await pg.wait_for_timeout(800)
         tx=await pg.evaluate("document.getElementById('trend').textContent")
         check('trending: honest US fallback until enough families share','Rising across the US' in tx and await pg.evaluate("document.querySelectorAll('#trend .trow').length")>=20,tx[:80])
