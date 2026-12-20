@@ -1455,15 +1455,27 @@ function reasons(c,pr,likedNames){
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var q=[i];for(j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[b.length];}
 var NEARK=[];
 function nearPond(k){if(k.length<4)return false;for(var i=0;i<NEARK.length;i++){var o=NEARK[i];if(o!==k&&o.length>=4&&lev(k,o)<=(Math.min(k.length,o.length)>=6?2:1))return true;}return false;}
+/* a name you passed on also hides its other spellings and sound-alikes (Sophia → Sofia) */
+function blockSet(){
+  var k={},pr={};
+  function add(key){var q=POOLMAP[key];k[key]=1;if(q){if(q.pron)pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){k[lc(v)]=1;});}}
+  S.removed.forEach(add);S.names.forEach(function(n){add(lc(n.name));});
+  return {k:k,pr:pr};
+}
+function blocked(c,bs){
+  if(bs.k[c.key])return true;
+  if(c.pron&&bs.pr[lc(c.pron)])return true;
+  return !!(c.av&&c.av.some(function(v){return bs.k[lc(v)];}));
+}
 function suggest(limit,grp){
   NEARK=S.names.map(function(n){return lc(n.name);}).concat(S.removed);
   var pr=profile(),cold=pr.pos<1;
   var liked=S.names.map(function(n){return {n:n.name,tri:triOf(lc(n.name))};});
-  var scored=[];
+  var scored=[],bs=blockSet();
   POOL.forEach(function(c){
     if(!grpOK(c,grp))return;
     if(!passFlt(c))return;
-    if(hasName(c.name)||isRemoved(c.name))return;
+    if(hasName(c.name)||isRemoved(c.name)||blocked(c,bs))return;
     if(c.av&&c.av.length&&c.av.some(function(v){return hasName(v);}))return;
     if(nearPond(c.key))return;
     var pop=1-Math.min(c.rank,6000)/6000,s;
@@ -1617,9 +1629,9 @@ function sugHtml(){
 S.ui.rand=S.ui.rand||{n:5,start:"",len:"any",pop:"any",org:"any"};
 function RS(){return S.ui.rand;}
 function randPool(){
-  var r=RS(),st=lc((r.start||"").trim());
+  var r=RS(),st=lc((r.start||"").trim()),bs=blockSet();
   return results("",mcat,1).filter(function(p){
-    if(hasName(p.name)||isRemoved(p.name))return false;
+    if(hasName(p.name)||isRemoved(p.name)||blocked(p,bs))return false;
     if(st&&p.key.indexOf(st)!==0)return false;
     var L=p.key.length;
     if(r.len==="short"&&L>4)return false;
@@ -2992,13 +3004,15 @@ var TREND=(function(){
     if(!noLoad)load();
     var r=real(),h='';
     if(r){
-      var list=r.map(function(x){var p=POOLMAP[lc(x.name)];return {p:p||{name:x.name,cat:x.cat||"x"},n:x.families||0};}).filter(function(o){return grpOK(o.p,mcat);}).slice(0,25);
+      var bsr={k:{},pr:{}};S.removed.forEach(function(k){var q=POOLMAP[k];bsr.k[k]=1;if(q){if(q.pron)bsr.pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){bsr.k[lc(v)]=1;});}});
+      var list=r.map(function(x){var p=POOLMAP[lc(x.name)];return {p:p||{name:x.name,key:lc(x.name),cat:x.cat||"x"},n:x.families||0};}).filter(function(o){return grpOK(o.p,mcat)&&!blocked(o.p,bsr);}).slice(0,25);
       h+='<p class="tsrc"><b>Loved in Name Pond this week.</b> Names liked or kept most by families who share anonymous usage. A name only shows once at least 3 families picked it.</p>';
       h+=list.length?'<div class="tlist">'+list.map(function(o,i){return rowHtml(o.p,i,"&#9829; "+o.n+" famil"+(o.n===1?"y":"ies"));}).join("")+'</div>':'<p class="note">No trending names in this group yet.</p>';
       return h;
     }
     if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
-    var ris=POOL.filter(function(p){return p.v&&p.v.indexOf("rising")>-1&&p.rank&&grpOK(p,mcat);}).sort(function(a,b){return a.rank-b.rank;}).slice(0,25);
+    var bsr2={k:{},pr:{}};S.removed.forEach(function(k){var q=POOLMAP[k];bsr2.k[k]=1;if(q){if(q.pron)bsr2.pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){bsr2.k[lc(v)]=1;});}});
+    var ris=POOL.filter(function(p){return p.v&&p.v.indexOf("rising")>-1&&p.rank&&grpOK(p,mcat)&&!blocked(p,bsr2);}).sort(function(a,b){return a.rank-b.rank;}).slice(0,25);
     h+='<p class="tsrc"><b>Rising across the US.</b> Name Pond is still new, so there aren’t enough families sharing yet to show what’s popular here. Until there are, these are names climbing in recent US births. Name Pond favorites will appear here on their own.</p>';
     h+='<div class="tlist">'+ris.map(function(p,i){return rowHtml(p,i,"#"+p.rank.toLocaleString()+" in the US");}).join("")+'</div>';
     return h;
