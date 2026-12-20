@@ -751,6 +751,51 @@ body.calm .pondfx *{animation-play-state:paused!important}
 @media (max-height:640px){.sub{display:none}.legend{padding-top:6px;padding-bottom:4px}}
 @media (max-height:520px){.legend{display:none}.sub{display:none}header{padding-top:calc(6px + env(safe-area-inset-top))}h1{font-size:calc(30px*var(--tx,1))}}
 button:not(.bub):not(.orb):active{transform:scale(.97)}
+
+/* ---------- decision day ---------- */
+.onebox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 14px;padding:10px 12px;border-radius:18px;background:#fff7dc}
+.onebox small{color:var(--muted);font-size:calc(13px*var(--tx,1))}
+.onebox .pill.one{background:#ffd56b;color:#4a3410;font-weight:800}
+.onebox .pill.one.arm{background:#e5557a;color:#fff}
+.onebox.is b{font-family:var(--nmf);font-size:calc(22px*var(--tx,1))}
+.bub.one{outline:4px solid #ffd56b;outline-offset:3px}
+.bub .oneb{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:#fff7dc;color:#7a5410;font:800 11px/1 "Hanken Grotesk",system-ui,sans-serif;padding:4px 8px;border-radius:99px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15);pointer-events:none}
+#parade{position:absolute;left:0;right:0;top:38%;height:150px;pointer-events:none;z-index:30;overflow:hidden}
+#parade .pw{position:absolute;left:0;top:0;width:330px;height:150px;animation:parx 7s linear forwards}
+@keyframes parx{from{transform:translateX(-340px)}to{transform:translateX(calc(100vw + 20px))}}
+#parade .pban{position:absolute;left:30px;top:6px;width:270px;text-align:center;font:700 30px/1.1 var(--nmf);color:#6b2f44;background:#fff7dc;border-radius:16px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.18);animation:pbob 1.2s ease-in-out infinite alternate}
+#parade svg{position:absolute;left:0;bottom:0}
+#parade .ph{position:absolute;bottom:40px;font-size:22px;opacity:0;animation:phup 2.4s ease-out infinite}
+@keyframes pbob{to{transform:translateY(5px) rotate(-1deg)}}
+@keyframes phup{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-90px) scale(1.1)}}
+.onecard{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(20,30,28,.55);padding:16px}
+.onecard[hidden]{display:none}
+.onecard .ocbox{position:relative;background:var(--sheet);border-radius:26px;padding:16px;max-width:440px;width:100%;max-height:calc(var(--appH,100vh) - 32px);overflow:auto;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);animation:ocin .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes ocin{from{transform:scale(.85);opacity:0}}
+.onecard .ocimg{display:block;width:100%;height:auto;border-radius:16px;background:#fff7dc;aspect-ratio:1080/1350}
+.onecard .bugx{position:absolute;right:10px;top:10px;z-index:2}
+.onecard .ocb{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+/* ---------- growing pond ---------- */
+.pondfx .gp{position:absolute;width:calc(40px*var(--z,1));height:calc(26px*var(--z,1));transform:translate(-50%,-50%);overflow:visible}
+.pondfx .gp.new{animation:gpop .9s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gpop{from{transform:translate(-50%,-50%) scale(0)}}
+.season{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.season i{position:absolute;top:-24px;display:block;animation:sfall var(--d,14s) linear infinite;animation-delay:var(--dl,0s)}
+@keyframes sfall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(var(--sx,20px),50vh) rotate(180deg)}100%{transform:translate(0,105vh) rotate(360deg)}}
+.s-winter i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85}
+.s-spring i{width:9px;height:6px;border-radius:60% 10%;background:#ffc4d8;opacity:.9}
+.s-autumn i{width:10px;height:7px;border-radius:70% 0;background:var(--lc,#e98a3c);opacity:.9}
+.s-summer i{width:6px;height:6px;border-radius:50%;background:#fff6a0;box-shadow:0 0 8px 3px rgba(255,240,120,.7);opacity:calc(.1 + .9*var(--night,0));animation-name:ffly;animation-timing-function:ease-in-out;animation-direction:alternate;top:var(--ty,50%)}
+@keyframes ffly{0%{transform:translate(0,0)}50%{transform:translate(var(--sx,20px),-30px)}100%{transform:translate(calc(var(--sx,20px)*-1),20px)}}
+.sgrow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.sgrow input{flex:1;min-height:42px;border-radius:12px;border:1.5px solid #d9cdb5;padding:0 10px;font:inherit;background:#fff}
+/* ---------- trending ---------- */
+.tlist{display:flex;flex-direction:column;gap:6px}
+.trow{display:flex;align-items:center;gap:10px}
+.trow .tr{width:26px;text-align:right;font-weight:800;color:var(--muted)}
+.trow .chip{flex:0 1 auto}
+.trow .tc{margin-left:auto;font-size:calc(13px*var(--tx,1));color:var(--muted);white-space:nowrap}
+.tsrc{font-size:calc(13px*var(--tx,1));color:var(--muted);background:var(--soft);border-radius:14px;padding:10px 12px;margin:0 0 12px}
 </style>
 <link rel="canonical" href="https://tshowersab.github.io/name-pond/">
 <meta property="og:type" content="website"><meta property="og:url" content="https://tshowersab.github.io/name-pond/"><meta property="og:site_name" content="Name Pond">
@@ -781,7 +826,7 @@ button:not(.bub):not(.orb):active{transform:scale(.97)}
 </div>
 </div>
 <main id="stage">
-  <div class="pondfx" aria-hidden="true"><svg class="dockfx" viewBox="0 0 80 66" style="left:calc(56% + 1.2vw)"><rect x="24" y="0" width="22" height="46" fill="#a07448"/><path d="M24 6h22M24 12h22M24 18h22M24 24h22M24 30h22M24 36h22M24 42h22" stroke="#7a5233" stroke-width="1.2"/><rect x="21" y="2" width="4" height="4" rx="1" fill="#6b4330"/><rect x="45" y="2" width="4" height="4" rx="1" fill="#6b4330"/><rect x="21" y="40" width="4" height="4" rx="1" fill="#6b4330"/><rect x="45" y="40" width="4" height="4" rx="1" fill="#6b4330"/><path d="M46 42 C58 42 60 46 60 50" stroke="#e8d7a8" stroke-width="1" fill="none"/><ellipse cx="62" cy="56" rx="9" ry="9.5" fill="#8a5d3a"/><ellipse cx="62" cy="56" rx="6.4" ry="7" fill="#b98a58"/><path d="M56 56h12" stroke="#8a5d3a" stroke-width="1.6"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:23%;top:22.6%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:0s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:77%;top:38.7%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:2.2s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:46%;top:69.4%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:4.4s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:82%;top:87%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:1.1s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:18%;top:75.8%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:3.3s"/></svg><svg class="pad" viewBox="-17 -8 36 16" style="left:77%;top:13.9%"><ellipse cx="0" cy="0" rx="15" ry="6.8" fill="#4f9f5a"/><path d="M0 0 L15 -3" stroke="#2f86ad" stroke-width="2.2"/></svg><svg class="pad" viewBox="-17 -8 36 16" style="left:12.3%;top:9.7%"><ellipse cx="0" cy="0" rx="15" ry="6.8" fill="#4f9f5a"/><path d="M0 0 L15 -3" stroke="#2f86ad" stroke-width="2.2"/></svg><svg class="fx fxl" viewBox="-8 500 72 120"><ellipse cx="36" cy="580" rx="22" ry="9.9" fill="#4f9f5a"/><path d="M36 580 L58 577" stroke="#2f86ad" stroke-width="2.2"/><circle cx="39" cy="577" r="4" fill="#ff9ec7"/><rect x="-4" y="560" width="3" height="60" fill="#3d805f"/><rect x="-6.4" y="542" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="10" y="540" width="3" height="80" fill="#3d805f"/><rect x="7.6" y="522" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="24" y="560" width="3" height="60" fill="#3d805f"/><rect x="21.6" y="542" width="8" height="24" rx="4" fill="#7a4a32"/></svg><svg class="fx fxr" viewBox="330 500 72 120"><ellipse cx="352" cy="596" rx="18" ry="8.1" fill="#4f9f5a"/><path d="M352 596 L370 593" stroke="#2f86ad" stroke-width="2.2"/><rect x="356" y="550" width="3" height="70" fill="#3d805f"/><rect x="353.6" y="532" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="368" y="528" width="3" height="92" fill="#3d805f"/><rect x="365.6" y="510" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="380" y="550" width="3" height="70" fill="#3d805f"/><rect x="377.6" y="532" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="392" y="528" width="3" height="92" fill="#3d805f"/><rect x="389.6" y="510" width="8" height="24" rx="4" fill="#7a4a32"/></svg></div><div class="driftw" aria-hidden="true"><div class="drift"><svg viewBox="0 0 230 60" width="168" height="44"><g transform="translate(22 55)"><use href="#duckling" style="--wc:#357fa4"/></g><g transform="translate(80 53)"><use href="#duckMom" style="--wc:#357fa4"/></g><g transform="translate(152 52) scale(.92)"><use href="#duckDad" style="--wc:#357fa4"/></g></svg></div></div>
+  <div class="pondfx" aria-hidden="true"><svg class="dockfx" viewBox="0 0 80 66" style="left:calc(56% + 1.2vw)"><rect x="24" y="0" width="22" height="46" fill="#a07448"/><path d="M24 6h22M24 12h22M24 18h22M24 24h22M24 30h22M24 36h22M24 42h22" stroke="#7a5233" stroke-width="1.2"/><rect x="21" y="2" width="4" height="4" rx="1" fill="#6b4330"/><rect x="45" y="2" width="4" height="4" rx="1" fill="#6b4330"/><rect x="21" y="40" width="4" height="4" rx="1" fill="#6b4330"/><rect x="45" y="40" width="4" height="4" rx="1" fill="#6b4330"/><path d="M46 42 C58 42 60 46 60 50" stroke="#e8d7a8" stroke-width="1" fill="none"/><ellipse cx="62" cy="56" rx="9" ry="9.5" fill="#8a5d3a"/><ellipse cx="62" cy="56" rx="6.4" ry="7" fill="#b98a58"/><path d="M56 56h12" stroke="#8a5d3a" stroke-width="1.6"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:23%;top:22.6%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:0s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:77%;top:38.7%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:2.2s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:46%;top:69.4%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:4.4s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:82%;top:87%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:1.1s"/></svg><svg class="rip" viewBox="0 0 60 20" style="left:18%;top:75.8%"><ellipse class="ripple" cx="30" cy="10" rx="26" ry="8" fill="none" stroke="#fff" stroke-width="1.6" style="animation-delay:3.3s"/></svg><svg class="pad" viewBox="-17 -8 36 16" style="left:77%;top:13.9%"><ellipse cx="0" cy="0" rx="15" ry="6.8" fill="#4f9f5a"/><path d="M0 0 L15 -3" stroke="#2f86ad" stroke-width="2.2"/></svg><svg class="pad" viewBox="-17 -8 36 16" style="left:12.3%;top:9.7%"><ellipse cx="0" cy="0" rx="15" ry="6.8" fill="#4f9f5a"/><path d="M0 0 L15 -3" stroke="#2f86ad" stroke-width="2.2"/></svg><svg class="fx fxl" viewBox="-8 500 72 120"><ellipse cx="36" cy="580" rx="22" ry="9.9" fill="#4f9f5a"/><path d="M36 580 L58 577" stroke="#2f86ad" stroke-width="2.2"/><circle cx="39" cy="577" r="4" fill="#ff9ec7"/><rect x="-4" y="560" width="3" height="60" fill="#3d805f"/><rect x="-6.4" y="542" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="10" y="540" width="3" height="80" fill="#3d805f"/><rect x="7.6" y="522" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="24" y="560" width="3" height="60" fill="#3d805f"/><rect x="21.6" y="542" width="8" height="24" rx="4" fill="#7a4a32"/></svg><svg class="fx fxr" viewBox="330 500 72 120"><ellipse cx="352" cy="596" rx="18" ry="8.1" fill="#4f9f5a"/><path d="M352 596 L370 593" stroke="#2f86ad" stroke-width="2.2"/><rect x="356" y="550" width="3" height="70" fill="#3d805f"/><rect x="353.6" y="532" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="368" y="528" width="3" height="92" fill="#3d805f"/><rect x="365.6" y="510" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="380" y="550" width="3" height="70" fill="#3d805f"/><rect x="377.6" y="532" width="8" height="24" rx="4" fill="#7a4a32"/><rect x="392" y="528" width="3" height="92" fill="#3d805f"/><rect x="389.6" y="510" width="8" height="24" rx="4" fill="#7a4a32"/></svg></div><div class="driftw" aria-hidden="true"><div class="drift"><svg viewBox="0 0 230 60" width="168" height="44"><g id="kidDuck" transform="translate(22 55)"><use href="#duckling" style="--wc:#357fa4"/></g><g transform="translate(80 53)"><use href="#duckMom" style="--wc:#357fa4"/></g><g transform="translate(152 52) scale(.92)"><use href="#duckDad" style="--wc:#357fa4"/></g></svg></div></div>
   <div class="ev-box ev-water" aria-hidden="true"></div>
   <div id="pond"></div>
   <div id="empty"><b>The pond is empty</b><span id="emptyMsg">Use Add names to fill your pond.</span></div>
@@ -1107,6 +1152,7 @@ function paint(b,n){
   var h='<span class="nm">'+esc(n.name)+'</span>';
   if(n.kept)h+='<span class="heart">&#9829;</span>';else if(n.liked)h+='<span class="heart liked">&#9825;</span>';
   if(isMatch(n))h+='<span class="matchb">&#9733;</span>';
+  if(isOne(n)){el.className+=" one";h+='<span class="oneb">the one &#128155;</span>';}
   try{if(PT.linked()){var pi=esc((PT.name()||"P").charAt(0).toUpperCase());if(PT.likes(n))h+='<span class="pbadge yes" title="'+esc(PT.name())+' '+PT.says(n)+'">'+pi+'&#9829;</span>';else if(PT.passed(n))h+='<span class="pbadge no" title="'+esc(PT.name())+' '+PT.says(n)+'">'+pi+'&#10005;</span>';}}catch(e){}
   n.stickers.forEach(function(s,i){
     var q=POS[i];var st="font-size:"+Math.round(r*.5)+"px;";
@@ -1123,6 +1169,7 @@ function counts(){
   S.names.forEach(function(n){c[n.cat]++;if(n.kept)k++;if(n.liked)lk++;if(isMatch(n))mt++;});
   $("cf").textContent=c.f;$("cm").textContent=c.m;$("cx").textContent=c.x;$("keptN").textContent=k;
   $("vk").textContent=k;$("vl").textContent=lk;$("vm").textContent=mt;
+  try{GROW.update();}catch(e){}
   Array.prototype.forEach.call(document.querySelectorAll("[data-view]"),function(b){b.setAttribute("aria-pressed",String(b.dataset.view===VW()));});
 }
 var last=0;
@@ -1218,6 +1265,7 @@ function renderDetail(keepScroll){
   h+='<div class="seg" role="tablist"><button type="button" role="tab" data-act="dtab" data-v="about" aria-selected="'+(dtab==="about")+'">About</button><button type="button" role="tab" data-act="dtab" data-v="style" aria-selected="'+(dtab==="style")+'">Style</button></div></div>'+whyHtml(n)+'</div>';
   h+='<div class="sbody">';
   if(dtab==="about"){
+    h+=oneHtml(n);
     h+='<h3 aria-level="2">Votes</h3>'+votesHtml(n);
     if(S.fam.last){h+='<h3 aria-level="2">With your last name</h3><p class="big" style="margin-bottom:8px">'+esc(n.name)+' '+esc(S.fam.last)+'</p>'+checkHtml(n.name);}
     else h+='<h3 aria-level="2">With your last name</h3><div class="lastfld"><input type="text" id="lastIn2" data-last="1" placeholder="Your last name" autocomplete="family-name" aria-label="Your last name" maxlength="30"></div><p class="note" style="margin-top:6px">Add it once to see every name as a full name, with a quick check for rhymes and run-ons.</p>';
@@ -1293,6 +1341,9 @@ detail.addEventListener("click",function(e){
   if(act==="keep"){n.kept=!n.kept;save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
   if(act==="like"){n.liked=!n.liked;save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
   if(act==="why"){n.why=n.why||[];var wi=n.why.indexOf(v);if(wi>-1)n.why.splice(wi,1);else n.why.push(v);save();renderDetail(1);refreshSug();return;}
+  if(act==="one"){if(oneArm!==n.id){oneArm=n.id;clearTimeout(oneArmT);oneArmT=setTimeout(function(){oneArm=null;if(sel===n.id)renderDetail(1);},4000);renderDetail(1);return;}oneArm=null;chooseOne(n);return;}
+  if(act==="onecard"){closeDetail();openOneCard();return;}
+  if(act==="unone"){unchoose();renderDetail(1);return;}
   if(act==="remove"){removeName(n);return;}
   if(act==="dtab"){dtab=v;renderDetail(0);return;}
   if(act==="cat"){n.cat=v;save();sync();renderDetail(1);toast(n.name+" is now in "+CATS[v]);return;}
@@ -1601,7 +1652,7 @@ function randHtml(){
   return h;
 }
 function updRand(){var t=randCountText(),a=$("rcount"),b=$("rgo");if(a)a.textContent=t.count;if(b)b.textContent=t.btn;}
-var DISC={browse:1,rand:1,foryou:1};
+var DISC={browse:1,rand:1,foryou:1,trend:1};
 function discMode(){return S.ui.dm&&DISC[S.ui.dm]?S.ui.dm:"foryou";}
 function famHtml(){
   var h='<details id="famBox"'+(S.ui.famopen?" open":"")+'><summary>Last name, partner and sharing</summary><p style="margin:8px 0 0"><button type="button" class="link" data-m="redoonb">Redo the setup questions</button></p>';
@@ -1659,7 +1710,7 @@ function renderMenu(){
     h+='<div class="dsub" role="tablist">'+[["kept","Kept ("+keptList().length+")"],["removed","Removed ("+S.removed.length+")"]].map(function(t){return '<button type="button" role="tab" data-m="mtab" data-v="'+t[0]+'" aria-selected="'+(mtab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>';
   }
   if(top==="disc"){
-    h+='<div class="dsub" role="tablist">'+[["foryou","For you"],["browse","Browse"],["rand","Random"]].map(function(t){return '<button type="button" role="tab" data-m="mtab" data-v="'+t[0]+'" aria-selected="'+(mtab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>';
+    h+='<div class="dsub" role="tablist">'+[["foryou","For you"],["trend","Trending"],["browse","Browse"],["rand","Random"]].map(function(t){return '<button type="button" role="tab" data-m="mtab" data-v="'+t[0]+'" aria-selected="'+(mtab===t[0])+'">'+t[1]+'</button>';}).join("")+'</div>';
   }
   if(top!=="kept"){
     var gopts=[["all","Any"],["f","Feminine"],["m","Masculine"],["x","Either"]];
@@ -1681,6 +1732,7 @@ function renderMenu(){
   }
   if(mtab==="foryou"){h+='<div id="sug">'+sugHtml()+'</div>';}
   if(mtab==="rand"){h+=randHtml();}
+  if(mtab==="trend"){h+='<div id="trend">'+TREND.html()+'</div>';}
   if(mtab==="kept"){h+=keptHtml();}
   if(mtab==="removed"){h+=removedHtml();}
   h+='<p style="margin-top:18px"><button type="button" class="link" data-m="settings">Settings, privacy and data</button></p>';
@@ -1718,7 +1770,7 @@ menu.addEventListener("click",function(e){
   if(a==="more"){blimit+=60;refreshRes();return;}
   if(a==="pick"){
     if(hasName(v)){var ex=S.names.filter(function(n){return lc(n.name)===lc(v);})[0];closeMenu();select(ex.id);return;}
-    var r=addNames([v]);refreshRes();toast(v+" added to the pond");return;
+    var r=addNames([v]);refreshRes();var tdv=$("trend");if(tdv)tdv.innerHTML=TREND.html();toast(v+" added to the pond");return;
   }
   if(a==="fset"){FL()[t.dataset.k]=v;S.ui.fopen=1;blimit=60;save();renderMenu();return;}
   if(a==="rset"){RS()[t.dataset.k]=v;save();renderMenu();return;}
@@ -1927,7 +1979,7 @@ var MEANPIC=[[/\b(bear)\b/i,"🐻"],[/\b(fox)\b/i,"🦊"],[/\b(rabbit|hare)\b/i,
 var DEFPALS={girl:[1,4,0],boy:[2,5,6],either:[0,3,4]};
 function profDefaults(){return {gender:"either",neutral:1,vibes:[],pop:"any",roots:[],pals:[],stk:[],loved:[],avoid:[],first:"",due:""};}
 function weeksTo(d){if(!d)return null;var t=new Date(d+"T12:00:00").getTime()-Date.now();return t>0?Math.ceil(t/6048e5):null;}
-function updSub(){var w=weeksTo(S.fam.due),el=$("sub");if(el)el.textContent=(w?w+(w===1?" week":" weeks")+" to go. ":"")+TAPW+" a name to open it";}
+function updSub(){var w=weeksTo(S.fam.due),el=$("sub");if(el)el.textContent=((S.chosen&&S.chosen.name?"You chose "+S.chosen.name+" \uD83D\uDC9B ":"")+(w?w+(w===1?" week":" weeks")+" to go. ":"")+(S.chosen&&S.chosen.name?"":TAPW+" a name to open it")).trim();}
 function openOnb(){
   ONB=JSON.parse(JSON.stringify(S.prof||profDefaults()));
   ONB.last=S.fam.last||"";ONB.me=S.fam.a&&S.fam.a!=="Me"?S.fam.a:"";ONB.partner=S.fam.b&&S.fam.b!=="Partner"?S.fam.b:"";ONB.due=S.fam.due||"";
@@ -2477,6 +2529,7 @@ var ACCT=(function(){
     var res=r;res.names=out;res.removed=Object.keys(rem);
     res.fam=res.fam||{};["last","a","b","due"].forEach(function(k){if(!res.fam[k]&&S.fam&&S.fam[k])res.fam[k]=S.fam[k];});
     if(!res.prof&&S.prof)res.prof=S.prof;
+    if(!res.chosen&&S.chosen)res.chosen=S.chosen;
     res.onb=res.onb||S.onb;res.ui=S.ui;res.order=(res.order||[]).concat((S.order||[]).filter(function(x){return (res.order||[]).indexOf(x)<0;}));
     return res;
   }
@@ -2612,7 +2665,7 @@ var ADS=(function(){
   function uiBusy(){
     var it=document.getElementById("intro");if(document.hidden||(it&&it.style.display!=="none"&&it.childNodes.length))return true;
     var onb=document.getElementById("onb");if(onb&&onb.classList.contains("open"))return true;
-    if(document.querySelector(".sheet.open,#bug.open,#acct.open,#consent.open,#mark.open"))return true;
+    if(document.querySelector(".sheet.open,#bug.open,#acct.open,#consent.open,#mark.open,#oneCard:not([hidden]),#parade"))return true;
     var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return true;
     return false;
   }
@@ -2753,6 +2806,205 @@ var ADS=(function(){
   sh.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();var p=sh.querySelector(".primary");if(p)p.click();}});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&sh.classList.contains("open")){e.stopPropagation();close();}},true);
 })();
+/* ---------- decision day: "this is the one", duck parade, announcement card ---------- */
+var oneArm=null,oneArmT=null,oneBlob=null;
+function isOne(n){return !!(S.chosen&&S.chosen.name&&n&&lc(n.name)===lc(S.chosen.name));}
+function oneHtml(n){
+  if(isOne(n))return '<div class="onebox is"><b>&#128155; You chose '+esc(n.name)+'</b><button type="button" class="pill" data-act="onecard">Show the card</button><button type="button" class="link" data-act="unone">Change my mind</button></div>';
+  if(!n.kept&&!n.liked)return '';
+  var arm=oneArm===n.id,other=S.chosen&&S.chosen.name;
+  return '<div class="onebox"><button type="button" class="pill one'+(arm?" arm":"")+'" data-act="one">'+(arm?"Tap again to choose "+esc(n.name):(other?"&#128155; Choose this one instead":"&#128155; This is the one"))+'</button><small>'+(arm?"This marks "+esc(n.name)+" as your name. You can change your mind later.":(other?"You picked "+esc(S.chosen.name)+" before.":"Decided? Mark it and celebrate."))+'</small></div>';
+}
+function chooseOne(n){
+  S.chosen={name:n.name,at:Date.now()};
+  if(!n.kept)n.kept=true;
+  save();sync();updSub();try{AN.feature("chosen");}catch(e){}
+  haptic("success");setTimeout(function(){haptic("success");},180);
+  closeDetail();
+  parade(n.name,function(){openOneCard();});
+}
+function unchoose(){
+  var nm=S.chosen&&S.chosen.name;S.chosen=null;save();sync();updSub();
+  if(nm)toast("Okay, "+nm+" is back to being one of the options.");
+}
+function parade(name,done){
+  var old=$("parade");if(old)old.remove();
+  if(reduce){done();return;}
+  var st=$("stage");if(!st){done();return;}
+  var el=document.createElement("div");el.id="parade";el.setAttribute("aria-hidden","true");
+  var hearts="";for(var i=0;i<6;i++)hearts+='<span class="ph" style="left:'+(40+i*42)+'px;animation-delay:'+(i*.35).toFixed(2)+'s">'+["&#128155;","&#10084;&#65039;","&#10024;"][i%3]+'</span>';
+  el.innerHTML='<div class="pw"><span class="pban">Welcome, '+esc(name)+'!</span>'+hearts+
+    '<svg viewBox="0 0 330 70" width="330" height="70"><g transform="translate(22 60)"><use href="#duckling" style="--wc:#357fa4"/></g><g transform="translate(58 60)"><use href="#duckling" style="--wc:#357fa4"/></g><g transform="translate(94 60)"><use href="#duckling" style="--wc:#357fa4"/></g><g transform="translate(160 58)"><use href="#duckMom" style="--wc:#357fa4"/></g><g transform="translate(250 57)"><use href="#duckDad" style="--wc:#357fa4"/></g>'+
+    '<path d="M70 20 L60 -40 M262 20 L272 -40" stroke="#fff" stroke-width="1.5" opacity=".6"/></svg></div>';
+  st.appendChild(el);
+  var fin=false;function end(){if(fin)return;fin=true;el.remove();done();}
+  el.querySelector(".pw").addEventListener("animationend",function(e){if(e.target.classList&&e.target.classList.contains("pw"))end();});
+  setTimeout(end,7600);
+  el.addEventListener("click",end);
+}
+function cardPal(n){
+  if(n&&n.pal!=null&&PAL[n.pal])return PAL[n.pal];
+  var c=n?n.cat:"x";
+  return c==="f"?{bg:"#fde4e8",a:"#f4a3b5",b:"#ffe6a8",ink:"#6b2f44"}:c==="m"?{bg:"#fff1cf",a:"#f3c14f",b:"#bfe3f2",ink:"#5a3a12"}:{bg:"#e6f3d5",a:"#9bd18c",b:"#f6d86b",ink:"#2f4a2a"};
+}
+function duckImg(){
+  return new Promise(function(res){
+    try{
+      var defs=["duckDad","duckMom","duckling"].map(function(id){var g=document.getElementById(id);return g?g.outerHTML:"";}).join("");
+      var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 70" width="600" height="140"><defs>'+defs+'</defs><g transform="translate(24 60)"><use href="#duckling" style="--wc:#2a7396"/></g><g transform="translate(62 60)"><use href="#duckling" style="--wc:#2a7396"/></g><g transform="translate(130 58)"><use href="#duckMom" style="--wc:#2a7396"/></g><g transform="translate(220 57)"><use href="#duckDad" style="--wc:#2a7396"/></g></svg>';
+      var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};
+      im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+      setTimeout(function(){res(null);},2500);
+    }catch(e){res(null);}
+  });
+}
+function wrapLines(x,text,maxW){
+  var words=text.split(/\s+/),lines=[],cur="";
+  words.forEach(function(w){var t=cur?cur+" "+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;});
+  if(cur)lines.push(cur);return lines;
+}
+function drawOneCard(){
+  var nm=S.chosen&&S.chosen.name;if(!nm)return Promise.resolve(null);
+  var n=S.names.filter(function(z){return lc(z.name)===lc(nm);})[0]||{name:nm,cat:catOf(nm),stickers:[]};
+  var d=info(nm)||{},p=cardPal(n);
+  var fl=document.fonts&&document.fonts.load?Promise.all([document.fonts.load('700 120px Gaegu'),document.fonts.load('400 60px Gaegu'),document.fonts.load('600 40px "Hanken Grotesk"')]).catch(function(){}):Promise.resolve();
+  return Promise.all([fl,duckImg()]).then(function(r){
+    var dk=r[1],W2=1080,H2=1350,c=document.createElement("canvas");c.width=W2;c.height=H2;var x=c.getContext("2d");
+    function rr(x0,y0,w,h,rad){x.beginPath();x.moveTo(x0+rad,y0);x.arcTo(x0+w,y0,x0+w,y0+h,rad);x.arcTo(x0+w,y0+h,x0,y0+h,rad);x.arcTo(x0,y0+h,x0,y0,rad);x.arcTo(x0,y0,x0+w,y0,rad);x.closePath();}
+    x.fillStyle=p.a;x.fillRect(0,0,W2,H2);
+    x.fillStyle="#fbf6ec";rr(48,48,W2-96,H2-96,56);x.fill();
+    var g=x.createLinearGradient(0,48,0,820);g.addColorStop(0,p.bg);g.addColorStop(1,"#fbf6ec");x.fillStyle=g;rr(48,48,W2-96,780,56);x.fill();
+    /* confetti dots */
+    var cs=[p.a,p.b,"#ffd56b","#f6a5b8"];for(var i=0;i<34;i++){var a=(i*137.5)%360,rx=90+((i*263)%900),ry=80+((i*157)%260);x.globalAlpha=.55;x.fillStyle=cs[i%4];x.beginPath();x.arc(rx,ry,6+(i%4)*3,0,6.283);x.fill();}
+    x.globalAlpha=1;x.textAlign="center";x.textBaseline="alphabetic";
+    x.fillStyle=p.ink;x.globalAlpha=.75;x.font='600 40px "Hanken Grotesk",system-ui,sans-serif';x.fillText("Hello, little one",W2/2,250);x.globalAlpha=1;
+    var fs=240;x.font='700 '+fs+'px Gaegu,"Comic Sans MS",cursive';while(x.measureText(nm).width>W2-200&&fs>90){fs-=10;x.font='700 '+fs+'px Gaegu,"Comic Sans MS",cursive';}
+    x.fillStyle=p.ink;x.fillText(nm,W2/2,250+fs*.95);
+    var y=250+fs*.95;
+    if(S.fam.last){x.font='400 84px Gaegu,"Comic Sans MS",cursive';x.fillText(S.fam.last,W2/2,y+96);y+=96;}
+    var say=d.pron||"";if(say&&say!==nm){x.font='italic 500 38px "Hanken Grotesk",system-ui,sans-serif';x.globalAlpha=.7;x.fillText("("+say+")",W2/2,y+66);x.globalAlpha=1;y+=66;}
+    if(d.meaning){x.font='500 40px "Hanken Grotesk",system-ui,sans-serif';var ls=wrapLines(x,/^[\u201C"]/.test(d.meaning)?"Means "+d.meaning.replace(/\.$/,""):"Means \u201C"+d.meaning.replace(/\.$/,"")+"\u201D",W2-260).slice(0,3);ls.forEach(function(l,i){x.fillText(l,W2/2,y+84+i*52);});y+=84+(ls.length-1)*52;}
+    var stk=(n.stickers||[]).slice(0,4).join("  ");if(stk){x.font='72px serif';x.fillText(stk,W2/2,y+110);}
+    /* pond */
+    x.fillStyle="#3f9bc2";x.beginPath();x.ellipse(W2/2,1080,440,130,0,0,6.283);x.fill();
+    x.fillStyle="#2a7396";x.beginPath();x.ellipse(W2/2,1100,400,100,0,0,6.283);x.fill();
+    [[230,1050],[850,1060],[330,1140],[760,1130]].forEach(function(pd,i){x.fillStyle="#4f9f5a";x.beginPath();x.ellipse(pd[0],pd[1],46,18,0,0,6.283);x.fill();if(i%2===0){x.fillStyle="#ff9ec7";for(var k=0;k<5;k++){x.beginPath();x.arc(pd[0]+Math.cos(k*1.256)*11,pd[1]-8+Math.sin(k*1.256)*7,8,0,6.283);x.fill();}x.fillStyle="#ffd23f";x.beginPath();x.arc(pd[0],pd[1]-8,5,0,6.283);x.fill();}});
+    if(dk)x.drawImage(dk,W2/2-300,985,600,140);
+    x.fillStyle=p.ink;x.font='700 40px "Hanken Grotesk",system-ui,sans-serif';
+    var due=S.fam.due&&weeksTo(S.fam.due)?new Date(S.fam.due+"T12:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"}):"";
+    x.fillText(due?"Arriving "+due:"Chosen "+new Date(S.chosen.at||Date.now()).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"}),W2/2,1238);
+    x.globalAlpha=.6;x.font='600 28px "Hanken Grotesk",system-ui,sans-serif';x.fillText("Chosen on Name Pond",W2/2,1282);x.globalAlpha=1;
+    return new Promise(function(res){c.toBlob(function(b){res({blob:b,url:c.toDataURL("image/png")});},"image/png");});
+  });
+}
+function openOneCard(){
+  if(!S.chosen||!S.chosen.name)return;
+  var el=$("oneCard");
+  if(!el){
+    el=document.createElement("div");el.id="oneCard";el.className="onecard";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.hidden=true;
+    el.innerHTML='<div class="ocbox"><button class="bugx" type="button" data-oc="close" aria-label="Close">&#10005;</button><img class="ocimg" alt=""><div class="ocb"><button type="button" class="primary" data-oc="share">Share the news</button><button type="button" class="link" data-oc="close">Back to the pond</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener("click",function(e){var b=e.target.closest("[data-oc]");if(e.target===el){closeOneCard();return;}if(!b)return;if(b.dataset.oc==="close")closeOneCard();if(b.dataset.oc==="share"&&oneBlob)shareBlob(oneBlob,"its-"+lc(S.chosen.name).replace(/[^a-z0-9]+/g,"-")+".png","It’s "+S.chosen.name+"!");});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!el.hidden){e.stopPropagation();closeOneCard();}},true);
+  }
+  var img=el.querySelector(".ocimg");img.removeAttribute("src");img.alt="Announcement card: "+S.chosen.name+(S.fam.last?" "+S.fam.last:"");
+  el.setAttribute("aria-label","Your name announcement for "+S.chosen.name);
+  el.hidden=false;oneBlob=null;
+  drawOneCard().then(function(r){if(r){oneBlob=r.blob;img.src=r.url;}});
+  setTimeout(function(){var b=el.querySelector('[data-oc="share"]');if(b)try{b.focus({preventScroll:true});}catch(e){}},60);
+}
+function closeOneCard(){var el=$("oneCard");if(el)el.hidden=true;}
+function shareBlob(blob,fname,title){
+  if(NATIVE){
+    var FS=plug("Filesystem"),SH=plug("Share");
+    if(FS&&SH){var rd=new FileReader();rd.onloadend=function(){FS.writeFile({path:fname,data:String(rd.result).split(",")[1],directory:"CACHE"}).then(function(r){return SH.share({title:title,files:[r.uri]});}).catch(function(){});};rd.readAsDataURL(blob);return;}
+  }
+  try{var f=new File([blob],fname,{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:title}).catch(function(){});return;}}catch(er){}
+  try{var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();}catch(e2){toast("Press and hold the picture to save it.");}
+}
+
+/* ---------- a pond that grows: lilies bloom for kept names, pads and the duckling grow toward the due date, seasonal touches ---------- */
+var GROW=(function(){
+  var SPOTS=[[8,30],[92,26],[15,55],[86,60],[6,82],[94,86],[30,93],[68,95],[24,16],[60,8],[40,5],[79,74],[50,97],[3,64]];
+  var sig="",lastBlooms=null,box=null;
+  function prog(){var w=weeksTo(S.fam.due);return w==null?null:Math.max(0,Math.min(1,(40-w)/40));}
+  function counts(){
+    var kept=S.names.filter(function(n){return n.kept;}).length,p=prog();
+    var pads=p!=null?Math.round(2+p*10):Math.min(12,2+kept);
+    return {kept:kept,p:p,pads:pads,blooms:Math.min(kept,pads+2)};
+  }
+  function padSvg(bloom){
+    var f=bloom?'<g transform="translate(-1 -6)">'+[0,1,2,3,4].map(function(k){return '<ellipse cx="'+(Math.cos(k*1.2566)*5.5).toFixed(1)+'" cy="'+(Math.sin(k*1.2566)*3.5).toFixed(1)+'" rx="4.6" ry="3.6" fill="#ff9ec7"/>';}).join("")+'<circle r="2.6" fill="#ffd23f"/></g>':'';
+    return '<ellipse cx="0" cy="0" rx="15" ry="6.8" fill="#4f9f5a"/><path d="M0 0 L15 -3" stroke="#2f86ad" stroke-width="2.2"/>'+f;
+  }
+  function season(){
+    var fx=document.querySelector(".pondfx");if(!fx||reduce||document.querySelector(".season"))return;
+    var m=new Date().getMonth(),k=m===11||m<2?"winter":m<5?"spring":m<8?"summer":"autumn";
+    var el=document.createElement("div");el.className="season s-"+k;el.setAttribute("aria-hidden","true");
+    var n=k==="summer"?10:14,h="";
+    for(var i=0;i<n;i++){
+      var l=(i*71+13)%100,d=(10+((i*37)%9)).toFixed(0),dl=(-((i*53)%17)).toFixed(0),sx=(((i*29)%40)-20);
+      h+='<i style="left:'+l+'%;--d:'+(k==="summer"?(3+i%4)+"s":d+"s")+';--dl:'+dl+'s;--sx:'+sx+'px'+(k==="summer"?";--ty:"+(15+(i*47)%70)+"%":"")+(k==="autumn"?";--lc:"+["#e98a3c","#d9572b","#f2b33d","#b5652a"][i%4]:"")+'"></i>';
+    }
+    el.innerHTML=h;fx.insertBefore(el,fx.firstChild);
+  }
+  function update(force){
+    var c=counts(),k=c.pads+"/"+c.blooms+"/"+(c.p==null?"-":c.p.toFixed(2));
+    var dk=document.getElementById("kidDuck");
+    if(dk){var sc=c.p==null?1:(.7+.5*c.p);dk.setAttribute("transform","translate(22 55) scale("+sc.toFixed(2)+")");}
+    if(k===sig&&!force)return;
+    var prevB=lastBlooms;sig=k;lastBlooms=c.blooms;
+    var fx=document.querySelector(".pondfx");if(!fx)return;
+    if(!box){box=document.createElement("div");box.className="growpads";fx.appendChild(box);}
+    var h="";
+    for(var i=0;i<c.pads;i++){
+      var sp=SPOTS[i%SPOTS.length],bl=i<c.blooms,isNew=prevB!=null&&bl&&i>=prevB;
+      h+='<svg class="gp'+(isNew?" new":"")+(bl?" bloom":"")+'" viewBox="-17 -14 36 22" style="left:'+sp[0]+'%;top:'+sp[1]+'%">'+padSvg(bl)+'</svg>';
+    }
+    box.innerHTML=h;
+    if(prevB!=null&&c.blooms>prevB)toast("A lily bloomed in your pond \uD83C\uDF38");
+  }
+  function status(){
+    var c=counts(),w=weeksTo(S.fam.due);
+    var a=w!=null?"Week "+Math.max(1,40-w)+" of about 40. The pads and the duckling grow as your due date gets closer.":"Add your due date and the pads and the duckling will grow as it gets closer.";
+    return a+" "+(c.blooms?c.blooms+(c.blooms===1?" lily is":" lilies are")+" blooming, one for each name you keep.":"A lily blooms for each name you keep.");
+  }
+  setTimeout(season,400);
+  return {update:update,status:status,counts:counts};
+})();
+try{GROW.update();}catch(e){}
+
+/* ---------- trending: what Name Pond families like this week, or rising US names until there are enough of them ---------- */
+try{window.__np=window.__np||{};window.__np.M={get S(){return S;},select:function(i){select(i);},save:function(){save();sync();updSub();},openMenu:function(t){openMenu(t);},closeMenu:function(){closeMenu();},openSettings:function(){openSettings();},closeOneCard:closeOneCard,openOneCard:openOneCard,GROW:GROW,get TREND(){return TREND;}};}catch(e){}
+var TREND=(function(){
+  var cfg=window.NP_CFG||NP_CFG0,rows=null,at=0,busy=false,MIN=8;
+  function load(){
+    if(busy||Date.now()-at<6e5||!cfg.url||!cfg.key)return;busy=true;
+    var h={"Content-Type":"application/json",apikey:cfg.key};if(/^eyJ/.test(cfg.key))h.Authorization="Bearer "+cfg.key;
+    fetch(cfg.url+"/rest/v1/rpc/np_trending",{method:"POST",headers:h,body:"{}"}).then(function(r){return r.ok?r.json():[];}).catch(function(){return [];}).then(function(j){
+      busy=false;at=Date.now();rows=Array.isArray(j)?j.filter(function(x){return x&&x.name;}):[];
+      var el=$("trend");if(el)el.innerHTML=html(true);
+    });
+  }
+  function real(){return rows&&rows.length>=MIN?rows:null;}
+  function rowHtml(p,i,right){return '<div class="trow"><span class="tr">'+(i+1)+'</span>'+chipHtml(p)+'<span class="tc">'+right+'</span></div>';}
+  function html(noLoad){
+    if(!noLoad)load();
+    var r=real(),h='';
+    if(r){
+      var list=r.map(function(x){var p=POOLMAP[lc(x.name)];return {p:p||{name:x.name,cat:x.cat||"x"},n:x.families||0};}).filter(function(o){return grpOK(o.p,mcat);}).slice(0,25);
+      h+='<p class="tsrc"><b>Loved in Name Pond this week.</b> Names liked or kept most by families who share anonymous usage. A name only shows once at least 3 families picked it.</p>';
+      h+=list.length?'<div class="tlist">'+list.map(function(o,i){return rowHtml(o.p,i,"&#9829; "+o.n+" famil"+(o.n===1?"y":"ies"));}).join("")+'</div>':'<p class="note">No trending names in this group yet.</p>';
+      return h;
+    }
+    if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
+    var ris=POOL.filter(function(p){return p.v&&p.v.indexOf("rising")>-1&&p.rank&&grpOK(p,mcat);}).sort(function(a,b){return a.rank-b.rank;}).slice(0,25);
+    h+='<p class="tsrc"><b>Rising across the US.</b> Name Pond is still new, so there aren’t enough families sharing yet to show what’s popular here. Until there are, these are names climbing in recent US births. Name Pond favorites will appear here on their own.</p>';
+    h+='<div class="tlist">'+ris.map(function(p,i){return rowHtml(p,i,"#"+p.rank.toLocaleString()+" in the US");}).join("")+'</div>';
+    return h;
+  }
+  return {html:html,real:real,load:load};
+})();
 /* ---------- settings sheet ---------- */
 (function(){
   var sh=document.getElementById("settings");if(!sh)return;
@@ -2787,10 +3039,13 @@ var ADS=(function(){
       var shared=AN.consent();
       h+=row("Share anonymous usage","Helps improve name suggestions. Never your name, notes or anything you type.",tog("ana",shared,"Share anonymous usage"));
       if(shared)h+='<p class="sline"><button type="button" class="link" data-s="anaDelete">Delete my shared usage data</button></p>';
-      h+='<p class="src">If you share, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. Turning it off deletes what was shared.</p>';
+      h+='<p class="src">If you share, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. Names many families like can show up, without anyone’s details, in the Trending list. Turning it off deletes what was shared.</p>';
     }else h+='<p class="src">Your names, votes and notes stay on this device. Name Pond has no ads and no analytics.</p>';
     if(ACCT.on())h+='<p class="src">Signing in is optional. If you sign in, your pond (names, votes, notes, last name and due date) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
+    h+='<h3 aria-level="2">Your pond</h3>';
+    h+='<div class="sblock"><b>Growing pond</b><small style="display:block;color:var(--muted);margin-top:2px">'+esc(GROW.status())+'</small><div class="sgrow"><label for="dueIn" style="font-weight:700">Due date</label><input type="date" id="dueIn" value="'+esc(S.fam.due||"")+'"></div></div>';
     h+='<h3 aria-level="2">Your names</h3>';
+    if(S.chosen&&S.chosen.name){h+=row("You chose "+esc(S.chosen.name)+" &#128155;","Decided "+esc(new Date(S.chosen.at||Date.now()).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})),'<button type="button" class="chip" data-s="oneCard">Show card</button>');h+='<p class="sline"><button type="button" class="link" data-s="unone">Change my mind</button></p>';}
     h+='<p class="sline"><button type="button" class="link" data-s="removed">Removed names ('+S.removed.length+')</button></p>';
     h+='<p class="sline"><button type="button" class="link warn" data-s="reset">'+(armReset?"Select again to erase everything on this device":"Reset everything")+'</button></p>';
     h+='<h3 aria-level="2">Help</h3>';
@@ -2818,6 +3073,8 @@ var ADS=(function(){
     if(a==="pAdd"){addNames([v]);render();return;}
     if(a==="pUnlink"){if(!armUnlink){armUnlink=true;render();setTimeout(function(){armUnlink=false;render();},4000);return;}armUnlink=false;PT.unlink().then(render);return;}
     if(a==="tod"){TOD.setMode(v);render();return;}
+    if(a==="oneCard"){close();openOneCard();return;}
+    if(a==="unone"){unchoose();render();return;}
     if(a==="calm"){S.ui.calm=!S.ui.calm;save();applyCalm();if(S.ui.calm)try{window.__np.evOff();}catch(x){}else try{startEvents();}catch(x){}render();return;}
     if(a==="ana"){var was=AN.consent();AN.setConsent(was?"no":"yes");render();toast(was?"Sharing is off. Your shared data was deleted.":"Thanks. Sharing is on.");return;}
     if(a==="anaDelete"){AN.forget();toast("Your shared usage data was deleted.");return;}
@@ -2833,6 +3090,7 @@ var ADS=(function(){
     }
   });
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&sh.classList.contains("open")){e.stopPropagation();close();}},true);
+  sh.addEventListener("change",function(e){if(e.target&&e.target.id==="dueIn"){var dv=e.target.value;S.fam.due=/^\d{4}-\d{2}-\d{2}$/.test(dv)?dv:"";save();updSub();try{GROW.update(true);}catch(x){}render();}});
   document.getElementById("setBtn").addEventListener("click",open);
 })();
 /* main-screen "Save your pond" button, shown while signed out */
