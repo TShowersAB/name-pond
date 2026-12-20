@@ -2451,6 +2451,18 @@ function famSvg(kind){
 }
 
 /* ---------- optional usage analytics (off until the person says yes; see supabase/schema.sql) ---------- */
+/* ---------- test site gate: on staging.name-pond.com (or a Vercel preview) the page never talks to the live backend ---------- */
+var NP_STAGE=/(^|\.)staging\.name-pond\.com$|\.vercel\.app$/i.test(location.hostname);
+var NP_CFG_STAGE={url:"",key:""};/* the separate test Supabase project; left empty, accounts, analytics and trending stay off on the test site */
+if(NP_STAGE){
+  window.NP_CFG=NP_CFG_STAGE;
+  (function(){
+    try{var m=document.createElement("meta");m.name="robots";m.content="noindex, nofollow";document.head.appendChild(m);}catch(e){}
+    try{document.title="[TEST] "+document.title;}catch(e){}
+    function badge(){if(!document.body||document.getElementById("npStage"))return;var b=document.createElement("div");b.id="npStage";b.textContent="TEST SITE \u00b7 dummy data";b.setAttribute("aria-hidden","true");b.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483000;pointer-events:none;font:700 11px/1 system-ui,sans-serif;letter-spacing:.08em;color:#fff;background:rgba(200,40,40,.85);padding:5px 10px;border-radius:999px";document.body.appendChild(b);}
+    if(document.body)badge();else document.addEventListener("DOMContentLoaded",badge);
+  })();
+}
 var NP_CFG0={url:"https://echzokkloujonaredwuv.supabase.co",key:"sb_publishable_n-nmBB_DSuvTI0Gyd_ijQw_ADY7KNII"};
 var AN=(function(){
   var cfg=window.NP_CFG||NP_CFG0,KC="np.consent",KA="np.aid";
@@ -2730,6 +2742,7 @@ var ADS_CFG={
   webClient:"",             /* AdSense publisher id for the Ad Placement API, e.g. ca-pub-XXXX */
   firstActiveMs:5*60e3, gapMs:4.5*60e3, sessionGapMs:30*60e3
 };
+if(NP_STAGE)ADS_CFG.on=false;/* never real ads on the test site; ?adtest=1 still previews */
 var ADS=(function(){
   var K="np.ads",st={s:0,seen:0,n:0},active=0,lastAd=-1e12,showing=false,prepared=false,webReady=false,mock=false,AM=null,attAsked=false;
   try{st=Object.assign(st,JSON.parse(localStorage.getItem(K)||"{}"));}catch(e){}
@@ -3449,7 +3462,7 @@ document.getElementById("bugSend").addEventListener("click",function(){
   var n=1;try{n=(parseInt(localStorage.getItem("np.bugn")||"0",10)||0)+1;}catch(e){}
   if(!BUGKEY){toast("Sending isn't switched on yet. Use Copy report for now.");return;}
   btn.disabled=true;var old=btn.textContent;btn.textContent="Sending\u2026";
-  fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:BUGKEY,subject:"Bug: Report "+n,from_name:"Name Pond",message:report().slice(0,6000),botcheck:""})})
+  fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({access_key:BUGKEY,subject:(NP_STAGE?"[TEST SITE] ":"")+"Bug: Report "+n,from_name:"Name Pond",message:report().slice(0,6000),botcheck:""})})
    .then(function(r){return r.json();}).then(function(j){
     if(!j||!j.success)throw new Error("fail");
     try{localStorage.setItem("np.bugn",String(n));}catch(e){}
