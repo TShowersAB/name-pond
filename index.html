@@ -521,7 +521,7 @@ h1{color:var(--ink)}
 .pondfx{filter:brightness(calc(1 - .32*var(--night)))}
 #intro svg{filter:brightness(calc(1 - .5*var(--night))) saturate(calc(1 - .2*var(--night)))}
 .stars{position:absolute;left:0;right:0;top:0;height:70%;opacity:var(--night);pointer-events:none;background-image:radial-gradient(1.3px 1.3px at 8% 22%,#fff,transparent),radial-gradient(1px 1px at 17% 58%,#fff,transparent),radial-gradient(1.4px 1.4px at 27% 14%,#fff,transparent),radial-gradient(1px 1px at 36% 44%,#fff,transparent),radial-gradient(1.3px 1.3px at 46% 20%,#fff,transparent),radial-gradient(1px 1px at 55% 62%,#fff,transparent),radial-gradient(1.4px 1.4px at 63% 12%,#fff,transparent),radial-gradient(1px 1px at 72% 40%,#fff,transparent),radial-gradient(1.3px 1.3px at 81% 24%,#fff,transparent),radial-gradient(1px 1px at 89% 56%,#fff,transparent),radial-gradient(1.4px 1.4px at 95% 16%,#fff,transparent),radial-gradient(1px 1px at 41% 70%,#fff,transparent)}
-.orb{position:absolute;width:calc(34px*var(--z,1));height:calc(34px*var(--z,1));border:0;padding:0;border-radius:50%;background:none;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;cursor:pointer;z-index:0;pointer-events:auto}
+.orb{position:absolute;width:calc(34px*var(--z,1));height:calc(34px*var(--z,1));border:0;padding:0;border-radius:50%;background:none;left:0!important;top:0!important;transform:translate3d(var(--ox,0px),var(--oy,0px),0) translate(-50%,-50%);will-change:transform;backface-visibility:hidden;cursor:pointer;z-index:0;pointer-events:auto}
 .orb.sun{background:radial-gradient(circle at 40% 40%,#fff6c2,#ffd54a 65%,#f6b93b);box-shadow:0 0 calc(24px*var(--z,1)) rgba(255,214,90,.75);opacity:calc(1 - var(--night))}
 .orb.moon{background:radial-gradient(circle at 38% 38%,#fffdf0,#e6e9f2 70%,#c9cfdf);box-shadow:0 0 calc(18px*var(--z,1)) rgba(220,230,255,.55);opacity:var(--night)}
 .orb.moon::after{content:"";position:absolute;inset:18% 0 0 22%;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(150,160,190,.35) 8%,transparent 9%),radial-gradient(circle at 70% 60%,rgba(150,160,190,.3) 10%,transparent 11%)}
@@ -1516,15 +1516,27 @@ function reasons(c,pr,likedNames){
 function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var q=[i];for(j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q;}return p[b.length];}
 var NEARK=[];
 function nearPond(k){if(k.length<4)return false;for(var i=0;i<NEARK.length;i++){var o=NEARK[i];if(o!==k&&o.length>=4&&lev(k,o)<=(Math.min(k.length,o.length)>=6?2:1))return true;}return false;}
+/* a name you passed on also hides its other spellings and sound-alikes (Sophia → Sofia) */
+function blockSet(){
+  var k={},pr={};
+  function add(key){var q=POOLMAP[key];k[key]=1;if(q){if(q.pron)pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){k[lc(v)]=1;});}}
+  S.removed.forEach(add);S.names.forEach(function(n){add(lc(n.name));});
+  return {k:k,pr:pr};
+}
+function blocked(c,bs){
+  if(bs.k[c.key])return true;
+  if(c.pron&&bs.pr[lc(c.pron)])return true;
+  return !!(c.av&&c.av.some(function(v){return bs.k[lc(v)];}));
+}
 function suggest(limit,grp){
   NEARK=S.names.map(function(n){return lc(n.name);}).concat(S.removed);
   var pr=profile(),cold=pr.pos<1;
   var liked=S.names.map(function(n){return {n:n.name,tri:triOf(lc(n.name))};});
-  var scored=[];
+  var scored=[],bs=blockSet();
   POOL.forEach(function(c){
     if(!grpOK(c,grp))return;
     if(!passFlt(c))return;
-    if(hasName(c.name)||isRemoved(c.name))return;
+    if(hasName(c.name)||isRemoved(c.name)||blocked(c,bs))return;
     if(c.av&&c.av.length&&c.av.some(function(v){return hasName(v);}))return;
     if(nearPond(c.key))return;
     var pop=1-Math.min(c.rank,6000)/6000,s;
@@ -1678,9 +1690,9 @@ function sugHtml(){
 S.ui.rand=S.ui.rand||{n:5,start:"",len:"any",pop:"any",org:"any"};
 function RS(){return S.ui.rand;}
 function randPool(){
-  var r=RS(),st=lc((r.start||"").trim());
+  var r=RS(),st=lc((r.start||"").trim()),bs=blockSet();
   return results("",mcat,1).filter(function(p){
-    if(hasName(p.name)||isRemoved(p.name))return false;
+    if(hasName(p.name)||isRemoved(p.name)||blocked(p,bs))return false;
     if(st&&p.key.indexOf(st)!==0)return false;
     var L=p.key.length;
     if(r.len==="short"&&L>4)return false;
@@ -3055,13 +3067,15 @@ var TREND=(function(){
     if(!noLoad)load();
     var r=real(),h='';
     if(r){
-      var list=r.map(function(x){var p=POOLMAP[lc(x.name)];return {p:p||{name:x.name,cat:x.cat||"x"},n:x.families||0};}).filter(function(o){return grpOK(o.p,mcat);}).slice(0,25);
+      var bsr={k:{},pr:{}};S.removed.forEach(function(k){var q=POOLMAP[k];bsr.k[k]=1;if(q){if(q.pron)bsr.pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){bsr.k[lc(v)]=1;});}});
+      var list=r.map(function(x){var p=POOLMAP[lc(x.name)];return {p:p||{name:x.name,key:lc(x.name),cat:x.cat||"x"},n:x.families||0};}).filter(function(o){return grpOK(o.p,mcat)&&!blocked(o.p,bsr);}).slice(0,25);
       h+='<p class="tsrc"><b>Loved in Name Pond this week.</b> Names liked or kept most by families who share anonymous usage. A name only shows once at least 3 families picked it.</p>';
       h+=list.length?'<div class="tlist">'+list.map(function(o,i){return rowHtml(o.p,i,"&#9829; "+o.n+" famil"+(o.n===1?"y":"ies"));}).join("")+'</div>':'<p class="note">No trending names in this group yet.</p>';
       return h;
     }
     if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
-    var ris=POOL.filter(function(p){return p.v&&p.v.indexOf("rising")>-1&&p.rank&&grpOK(p,mcat);}).sort(function(a,b){return a.rank-b.rank;}).slice(0,25);
+    var bsr2={k:{},pr:{}};S.removed.forEach(function(k){var q=POOLMAP[k];bsr2.k[k]=1;if(q){if(q.pron)bsr2.pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){bsr2.k[lc(v)]=1;});}});
+    var ris=POOL.filter(function(p){return p.v&&p.v.indexOf("rising")>-1&&p.rank&&grpOK(p,mcat)&&!blocked(p,bsr2);}).sort(function(a,b){return a.rank-b.rank;}).slice(0,25);
     h+='<p class="tsrc"><b>Rising across the US.</b> Name Pond is still new, so there aren’t enough families sharing yet to show what’s popular here. Until there are, these are names climbing in recent US births. Name Pond favorites will appear here on their own.</p>';
     h+='<div class="tlist">'+ris.map(function(p,i){return rowHtml(p,i,"#"+p.rank.toLocaleString()+" in the US");}).join("")+'</div>';
     return h;
@@ -3177,21 +3191,33 @@ var TOD=(function(){
   var CYC=600000,acc=0,mode="auto",root=document.documentElement,tc=document.querySelector("meta[name=theme-color]"),sun=document.getElementById("sunB"),moon=document.getElementById("moonB"),LBL={auto:"Day and night cycle",day:"Always day",night:"Always night"};
   try{var m=localStorage.getItem("np.tod");if(m==="day"||m==="night"||m==="auto")mode=m;}catch(e){}
   function nightAt(p){return p<.42?0:p<.52?(p-.42)/.10:p<.9?1:1-(p-.9)/.10;}
-  function place(el,prog){var pr=Math.max(0,Math.min(1,prog));el.style.left=((innerWidth>=700?34:62)+(innerWidth>=700?62:32)*pr).toFixed(1)+"%";el.style.top=(44-32*Math.sin(Math.PI*pr)).toFixed(1)+"%";}
-  function apply(){
-    var p=(acc%CYC)/CYC,n=mode==="day"?0:mode==="night"?1:nightAt(p);
+  /* moved with a GPU transform every frame (not left/top once a second), so the sun and moon glide instead of stepping and wobbling in size */
+  function place(el,prog){
+    var pr=Math.max(0,Math.min(1,prog)),box=el.offsetParent||el.parentNode,w=box.clientWidth||innerWidth,h=box.clientHeight||200;
+    var x=((innerWidth>=700?34:62)+(innerWidth>=700?62:32)*pr)/100*w,y=(44-32*Math.sin(Math.PI*pr))/100*h;
+    el.style.setProperty("--ox",x.toFixed(2)+"px");el.style.setProperty("--oy",y.toFixed(2)+"px");
+  }
+  var tickAt=Date.now();
+  function apply(light){
+    var live=mode==="auto"&&!document.hidden&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?Math.min(1000,Date.now()-tickAt):0;
+    var p=((acc+live)%CYC)/CYC,n=mode==="day"?0:mode==="night"?1:nightAt(p);
     root.style.setProperty("--night",n.toFixed(3));
     root.classList.toggle("nt",n>.5);
     place(sun,mode==="night"?.5:p/.52);
     place(moon,mode==="day"?.5:(p<.5?0:(p-.5)/.45));
+    if(light===true)return;
     sun.tabIndex=n<.5?0:-1;moon.tabIndex=n<.5?-1:0;sun.setAttribute("aria-hidden",n<.5?"false":"true");moon.setAttribute("aria-hidden",n<.5?"true":"false");
     sun.style.pointerEvents=n<.5?"auto":"none";moon.style.pointerEvents=n<.5?"none":"auto";
     if(tc)tc.setAttribute("content",n>.5?"#0f3049":"#2a7396");
     var l=LBL[mode]+". Tap to change";sun.setAttribute("aria-label",l);moon.setAttribute("aria-label",l);sun.title=moon.title=l;
   }
-  function tick(){if(!document.hidden){acc+=1000;}apply();}
+  function tick(){if(!document.hidden){acc+=1000;}tickAt=Date.now();apply();}
   apply();
-  if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))setInterval(tick,1000);
+  if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    setInterval(tick,1000);
+    var lastF=0;(function frame(t){requestAnimationFrame(frame);if(t-lastF<48||document.hidden||mode!=="auto")return;lastF=t;apply(true);})(0);
+  }
+  addEventListener("resize",function(){apply();});
   function cycleMode(){
     mode=mode==="auto"?"day":mode==="day"?"night":"auto";
     try{localStorage.setItem("np.tod",mode);}catch(e){}
