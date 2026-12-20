@@ -747,6 +747,7 @@ html.nt #hint{color:#eef0ea}
 .srow .sl{flex:1;min-width:0}.srow b{display:block;font-size:calc(15px*var(--tx,1))}.srow small{display:block;color:var(--muted);font-size:calc(13px*var(--tx,1));line-height:1.35;margin-top:2px}
 .srow .chip{flex:none}.schip{background:var(--pine)!important;color:#fff}
 .sblock{padding:6px 0 10px;border-bottom:1px solid rgba(37,48,44,.1)}.sblock b{display:block;margin-bottom:8px;font-size:calc(15px*var(--tx,1))}
+.sibchips{margin-top:2px}.sibchips .chip{min-height:38px;padding:0 12px;font-size:calc(14px*var(--tx,1))}
 .sseg button{flex:1;min-height:40px;border:0;background:none;border-radius:20px;font-weight:700;font-size:calc(13.5px*var(--tx,1));color:var(--ink)}
 .sseg button[aria-checked=true]{background:var(--ink);color:#fff}
 .stog{flex:none;width:52px;height:32px;border-radius:16px;border:0;background:rgba(37,48,44,.22);position:relative;padding:0;cursor:pointer;transition:background .2s}
@@ -1104,6 +1105,75 @@ function checkHtml(first){
   var c=nameCheck(first,S.fam.last||"");
   return c.map(function(x){return '<div class="chk"><i>'+(x[0]==="!"?"&#9888;&#65039;":x[0]==="ok"?"&#10003;":"&bull;")+'</i><span>'+esc(x[1])+'</span></div>';}).join("");
 }
+/* ---------- brothers and sisters: how a name sits beside the kids a family already has ---------- */
+var SIBMAX=6;
+function sibs(){var a=S.fam&&Array.isArray(S.fam.sibs)?S.fam.sibs:[];return a.filter(function(x){return typeof x==="string"&&/[a-z]/i.test(x);});}
+function sibClean(nm){return cap(String(nm||"").replace(/[^A-Za-z\u00C0-\u024F' -]/g,"").trim().replace(/\s+/g," ").slice(0,20).toLowerCase());}
+function sibAdd(nm){
+  nm=sibClean(nm);if(!nm||!/[a-z]/i.test(nm))return "";
+  var l=sibs();if(l.some(function(x){return lc(x)===lc(nm);}))return "";if(l.length>=SIBMAX)return "";
+  l.push(nm);S.fam.sibs=l;delete S.fam.nosibs;save();return nm;
+}
+function sibDel(nm){S.fam.sibs=sibs().filter(function(x){return lc(x)!==lc(nm);});save();}
+function sibList(l){return l.length<2?l.join(""):l.slice(0,-1).join(", ")+" and "+l[l.length-1];}
+function sibKey(s){return lc(s).replace(/[^a-z]/g,"");}
+/* era family: vintage and 1950s-90s names sit oddly beside very modern ones; classics go with anything */
+function sibEra(k){var p=POOLMAP[k],v=p&&p.v;if(!v||!v.length)return "";if(v.indexOf("classic")>-1)return "classic";if(v.indexOf("vintage")>-1||v.indexOf("revival")>-1)return "vintage";if(v.indexOf("dated")>-1)return "dated";if(v.indexOf("rising")>-1)return "rising";if(v.indexOf("modern")>-1)return "modern";return "";}
+var SIBERA={classic:"timeless classics",vintage:"vintage",dated:"from the 1950s to 90s",modern:"modern",rising:"on the rise"};
+var SIBERA1={classic:"timeless",vintage:"vintage",dated:"like a 1950s to 90s name",modern:"modern",rising:"modern"};
+function sibEraGrp(e){return e==="rising"?"modern":e;}
+function sibEraClash(a,b){a=sibEraGrp(a);b=sibEraGrp(b);return !!a&&!!b&&a!=="classic"&&b!=="classic"&&a!==b&&(a==="modern"||b==="modern");}
+function sibStyles(k){var p=POOLMAP[k];return ((p&&p.v)||[]).filter(function(t){return STYLE[t];});}
+function sibSyl(k){var p=POOLMAP[k];return (p&&p.sy)||syl(k);}
+function sibTier(k){var p=POOLMAP[k];if(!p||!(p.rank<9000))return 0;return p.rank<=100?1:p.rank>2500?3:2;}
+function sibClose(f,s){
+  if(f===s)return true;
+  var pf=POOLMAP[f],ps=POOLMAP[s];
+  if(pf&&ps&&pf.pron&&ps.pron&&lc(pf.pron)===lc(ps.pron))return true;
+  if(pf&&(pf.av||[]).some(function(v){return sibKey(v)===s;}))return true;
+  if(ps&&(ps.av||[]).some(function(v){return sibKey(v)===f;}))return true;
+  return Math.min(f.length,s.length)>=4&&lev(f,s)<=1;
+}
+/* one candidate against one sibling: [kind, text] rows like nameCheck, plus a score nudge for suggestions */
+function sibPair(first,sib){
+  var f=sibKey(first),s=sibKey(sib),out=[],d=0,good=false;
+  if(!f||!s)return {rows:out,d:0,close:false,good:false};
+  if(sibClose(f,s)){out.push(["!",f===s?"Same name as "+sib+".":"Sounds very close to "+sib+", which could get confusing at home."]);return {rows:out,d:-9,close:true,good:false};}
+  var rhyme=f.length>=4&&s.length>=4&&f.slice(-3)===s.slice(-3);
+  if(rhyme){out.push(["!","Rhymes with "+sib+". Some families love that, but it can sound matchy when you call them."]);d-=.15;}
+  if(f[0]===s[0]){out.push(["!","Starts with "+s[0].toUpperCase()+", like "+sib+". Cute for some families, easy to mix up for others."]);d-=.06;}
+  var ef=sibEra(f),es=sibEra(s);
+  if(sibEraClash(ef,es)){out.push(["i",sib+" feels "+SIBERA1[es]+" and "+first+" feels "+SIBERA1[ef]+", so the styles differ."]);d-=.06;}
+  var yf=sibSyl(f),ys=sibSyl(s);
+  if(Math.abs(yf-ys)>=2){out.push(["i",first+" has "+yf+(yf===1?" syllable":" syllables")+" and "+sib+" has "+ys+", so the pair may sound uneven."]);d-=.03;}
+  var tf=sibTier(f),ts=sibTier(s);
+  if(tf&&ts&&Math.abs(tf-ts)>=2){out.push(["i",(tf===1?first:sib)+" is very common and "+(tf===1?sib:first)+" is rare, so one may stand out more."]);d-=.03;}
+  if(!rhyme&&f[0]!==s[0]&&ef&&sibEraGrp(ef)===sibEraGrp(es)){
+    /* almost every recent name reads "modern", so a modern pair only counts as a real match when it shares a style too */
+    var g=sibEraGrp(ef);good=g!=="modern"||sibStyles(f).some(function(t){return sibStyles(s).indexOf(t)>-1;});d+=good?.06:.02;if(!out.length)out.push(["ok","Same feel as "+sib+": both "+SIBERA[sibEraGrp(ef)]+"."]);}
+  else if(!out.length)out.push(["ok","Sits nicely next to "+sib+"."]);
+  return {rows:out,d:d,close:false,good:good};
+}
+function sibCheck(first){
+  var all=[],l=sibs();
+  l.forEach(function(s){if(sibKey(s)===sibKey(first))return;all=all.concat(sibPair(first,s).rows);});
+  var rank={"!":0,"i":1,"ok":2};all.sort(function(a,b){return rank[a[0]]-rank[b[0]];});
+  return all.slice(0,5);
+}
+/* suggestion nudge: average over siblings; a near-duplicate of a sibling is never suggested */
+function sibAdjust(c,l){
+  var d=0,good="",i,r;
+  for(i=0;i<l.length;i++){r=sibPair(c.name,l[i]);if(r.close)return {d:-9,good:""};d+=r.d;if(r.good&&!good)good=l[i];}
+  return {d:d/l.length,good:good};
+}
+function sibHtml(first){
+  var l=sibs().filter(function(s){return sibKey(s)!==sibKey(first);});
+  if(!l.length){
+    if(S.fam.nosibs||sibs().length)return "";
+    return '<h3 aria-level="2">With brothers and sisters</h3><div class="lastfld"><input type="text" id="sibIn2" data-sib="1" placeholder="An older sibling’s name" autocomplete="off" aria-label="An older sibling’s first name" maxlength="20"><button type="button" class="pill" data-act="sibadd">Add</button></div><p class="note" style="margin-top:6px">Have other kids? Add their names to see how each name sounds beside theirs, and suggestions will lean toward names that pair well. <button type="button" class="link" data-act="nosibs">Not for us</button></p>';
+  }
+  return '<h3 aria-level="2">With brothers and sisters</h3><p class="big" style="margin-bottom:8px">'+esc(sibList(l.concat([first])))+'</p>'+sibCheck(first).map(function(x){return '<div class="chk"><i>'+(x[0]==="!"?"&#9888;&#65039;":x[0]==="ok"?"&#10003;":"&bull;")+'</i><span>'+esc(x[1])+'</span></div>';}).join("");
+}
 function votesHtml(n){
   function row(w){var v=vote(n,w);return '<div class="vrow"><span class="vwho">'+esc(S.fam[w]||(w==="a"?"Me":"Partner"))+'</span><div class="vbtns">'+[["love","&#9829; Love"],["maybe","Maybe"],["no","&#10005; No"]].map(function(o){return '<button type="button" class="vb v-'+o[0]+'" data-act="vote" data-w="'+w+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+'</button>';}).join("")+'</div></div>';}
   var linkedP=false;try{linkedP=PT.linked();}catch(e){}
@@ -1439,6 +1509,7 @@ function renderDetail(keepScroll){
     h+='<h3 aria-level="2">Votes</h3>'+votesHtml(n);
     if(S.fam.last){h+='<h3 aria-level="2">With your last name</h3><p class="big" style="margin-bottom:8px">'+esc(n.name)+' '+esc(S.fam.last)+'</p>'+checkHtml(n.name);}
     else h+='<h3 aria-level="2">With your last name</h3><div class="lastfld"><input type="text" id="lastIn2" data-last="1" placeholder="Your last name" autocomplete="family-name" aria-label="Your last name" maxlength="30"></div><p class="note" style="margin-top:6px">Add it once to see every name as a full name, with a quick check for rhymes and run-ons.</p>';
+    h+=sibHtml(n.name);
     if(d){
       h+='<h3 aria-level="2">Meaning</h3><p class="big">'+(d.meaning?esc(d.meaning):'<span class="note">No meaning recorded for this name.</span>')+'</p>';
       if(d.nick&&d.nick.length||d.sf&&d.sf.length){
@@ -1498,6 +1569,8 @@ detail.addEventListener("click",function(e){
   var act=t.dataset.act,v=t.dataset.v;
   haptic(act==="keep"||(act==="vote"&&v==="love")?"success":"light");
   if(act==="close"){closeDetail();return;}
+  if(act==="sibadd"){var si=$("sibIn2"),sv=si&&si.value;if(!sv||!sv.trim()){if(si)si.focus();return;}var sa=sibAdd(sv);if(sa)toast("Added "+sa+". Each name now shows how it sounds beside theirs.");renderDetail(1);return;}
+  if(act==="nosibs"){S.fam.nosibs=1;save();renderDetail(1);return;}
   if(act==="hear"){
     var slow=hearT&&Date.now()-hearT<9000;hearT=Date.now();
     var dd=info(n.name);speak(n.name,slow,dd&&dd.pron);
@@ -1531,6 +1604,9 @@ detail.addEventListener("click",function(e){
 });
 detail.addEventListener("change",function(e){
   if(e.target.dataset&&e.target.dataset.last){S.fam.last=e.target.value.trim().replace(/\s+/g," ");save();sync();renderDetail(1);}
+});
+detail.addEventListener("keydown",function(e){
+  if(e.key==="Enter"&&e.target&&e.target.id==="sibIn2"){e.preventDefault();var b=detail.querySelector("[data-act=sibadd]");if(b)b.click();}
 });
 detail.addEventListener("input",function(e){
   if(e.target.dataset&&e.target.dataset.notes){var n=byId(sel);if(n){n.notes=e.target.value;save();}}
@@ -1646,7 +1722,7 @@ function suggest(limit,grp){
   NEARK=S.names.map(function(n){return lc(n.name);}).concat(S.removed);
   var pr=profile(),cold=pr.pos<1;
   var liked=S.names.map(function(n){return {n:n.name,tri:triOf(lc(n.name))};});
-  var scored=[],bs=blockSet();
+  var scored=[],bs=blockSet(),sl=sibs();
   POOL.forEach(function(c){
     if(!grpOK(c,grp))return;
     if(!passFlt(c))return;
@@ -1657,7 +1733,8 @@ function suggest(limit,grp){
     var prior=S.prof?seedScore(c,S.prof).s:0;
     if(cold)s=(S.prof?.2*Math.random()+.8*prior:.55*Math.random()+.45*pop);else s=score(c,pr)+.05*pop+.05*Math.random()+(S.prof?.35*prior:0);
     if(c.av&&c.av.length&&c.av.some(function(v){var q=POOLMAP[lc(v)];return q&&q.rank*3<c.rank;}))s-=.15;
-    scored.push({c:c,s:s});
+    var sa=null;if(sl.length){sa=sibAdjust(c,sl);if(sa.d<-5)return;s+=sa.d;}
+    scored.push({c:c,s:s,sib:sa&&sa.good});
   });
   scored.sort(function(a,b){return b.s-a.s;});
   var top=scored.slice(0,cold?300:150),out=[];
@@ -1669,11 +1746,12 @@ function suggest(limit,grp){
     }
     out.push(top.splice(bi,1)[0]);
   }
-  out.forEach(function(o){o.why=cold?[o.c.rank<=300?"a popular pick":"a fresh idea"]:reasons(o.c,pr,liked);});
+  out.forEach(function(o){o.why=cold?[o.c.rank<=300?"a popular pick":"a fresh idea"]:reasons(o.c,pr,liked);if(o.sib){o.why.unshift("goes with "+o.sib);o.why=o.why.slice(0,3);}});
   return {items:out,pr:pr,cold:cold};
 }
+function sibLine(){var l=sibs();return l.length?" Picking names that go with <b>"+esc(sibList(l))+"</b>.":"";}
 function tasteLine(pr){
-  if(pr.pos<1)return "Add or keep a few names and these suggestions will adapt to your taste. Names you remove teach it what to avoid.";
+  if(pr.pos<1)return "Add or keep a few names and these suggestions will adapt to your taste. Names you remove teach it what to avoid."+sibLine();
   var picks=[],seen={};
   Object.keys(pr.P).forEach(function(k){
     var p=k.split(":")[0];if(p==="g"||p==="L"||p==="t"||p==="s2"||p==="e1"||p==="i1"&&0)return;
@@ -1691,7 +1769,7 @@ function tasteLine(pr){
   else if(S.names.length===1)line="Starting from <b>"+esc(S.names[0].name)+"</b>.";
   else line="Still learning your taste. Keep a few favorites to sharpen it.";
   if(avoid.length)line+=" Steering away from "+esc(avoid[0])+".";
-  return line;
+  return line+sibLine();
 }
 
 /* ---------- menu ---------- */
@@ -1750,7 +1828,7 @@ function sylGuess(k){
   return Math.max(1,n);
 }
 /* Most names carry an IPA pronunciation, which counts syllables better than spelling, so try it first. */
-var IPAV="aeiouyɑæɐɒɔəɘɚɛɜɝɪʊʌøœɨʉɯɤʏ",IPAD={"eɪ":1,"aɪ":1,"ɔɪ":1,"oʊ":1,"aʊ":1,"əʊ":1,"ɑɪ":1,"ɑʊ":1,"ɛə":1,"eə":1,"ɪə":1,"ʊə":1};
+var IPAVOW="aeiouyɑæɐɒɔəɘɚɛɜɝɪʊʌøœɨʉɯɤʏ",IPAD={"eɪ":1,"aɪ":1,"ɔɪ":1,"oʊ":1,"aʊ":1,"əʊ":1,"ɑɪ":1,"ɑʊ":1,"ɛə":1,"eə":1,"ɪə":1,"ʊə":1};
 function sylIpa(pr){
   pr=(pr||"").split(/[,;\/]/)[0];
   if(!/[ˈˌɑæɐɒɔəɛɜɪʊʌθðʃʒŋ]/.test(pr)||/[A-Z]/.test(pr))return 0;
@@ -1758,7 +1836,7 @@ function sylIpa(pr){
   for(var i=0;i<s.length;i++){
     var c=s[i];
     if(c==="\u0329"){n++;prev="";continue;}
-    if(IPAV.indexOf(c)>-1){var dp=prev&&IPAD[prev+c];if(!dp)n++;prev=dp?"":c;}else prev="";
+    if(IPAVOW.indexOf(c)>-1){var dp=prev&&IPAD[prev+c];if(!dp)n++;prev=dp?"":c;}else prev="";
   }
   if(n&&/[^aeiouyɑæɐɒɔəɘɚɛɜɝɪʊʌ][nlm]$/.test(s)&&!/[rɹ][nlm]$/.test(s))n++;
   return n;
@@ -1932,7 +2010,7 @@ function keptHtml(){
     r("Peak",function(n,d){return d.peak?d.peak+"s":"-";});
     r("Rank",function(n,d){return d.rank&&d.rank<9000?"#"+d.rank.toLocaleString():"-";});
     r("Votes",function(n){return esc(S.fam.a)+": "+(vote(n,"a")||"-")+"<br>"+esc(S.fam.b)+": "+(vote(n,"b")||"-");});
-    r("Flags",function(n){var c=S.fam.last?nameCheck(n.name,S.fam.last).filter(function(x){return x[0]==="!";}).length:0;return S.fam.last?(c?c+" to check":"None"):"-";});
+    r("Flags",function(n){var c=S.fam.last?nameCheck(n.name,S.fam.last).filter(function(x){return x[0]==="!";}).length:0;c+=sibCheck(n.name).filter(function(x){return x[0]==="!";}).length;return S.fam.last||sibs().length?(c?c+" to check":"None"):"-";});
     h+='</tbody></table></div>';
   }else if(cmp.length===1)h+='<p class="note" style="margin-bottom:10px">Pick one more name with &#8853; to compare.</p>';
   h+='<h3 aria-level="2">Shortlist ranking</h3><p class="note" style="margin-bottom:10px">Drag &#10303; or use the arrows to rank. &#8853; adds a name to compare (up to 3).</p><div class="klist" id="klist">';
@@ -2005,7 +2083,7 @@ function importRaw(raw){
   toast("Imported "+cnt+(cnt===1?" vote":" votes")+(added?" and added "+added+" names":"")+".");
 }
 window.__importRaw=importRaw;
-window.__np={suggest:function(a,b){return suggest(a,b);},mk:function(a,b){return mk(a,b);},catOf:function(a,b){return catOf(a,b);},get ds(){return dsState;},get TOD(){return TOD;},get EVS(){return EVS;},get EVS2(){return EVS2;},famSvg:function(k){return famSvg(k);},evRun:evRun,evReset:function(){evLanes.sky=evLanes.bank=evLanes.water=0;},evOff:function(){evOn=false;clearTimeout(evTimer);},respell:respell,info:info,nickSplit:nickSplit,get POOL(){return POOL;},passFlt:passFlt,sylOf:sylOf,trendOf:trendOf,FL:FL,get S(){return S;}};
+window.__np={suggest:function(a,b){return suggest(a,b);},mk:function(a,b){return mk(a,b);},catOf:function(a,b){return catOf(a,b);},get ds(){return dsState;},get TOD(){return TOD;},get EVS(){return EVS;},get EVS2(){return EVS2;},famSvg:function(k){return famSvg(k);},evRun:evRun,evReset:function(){evLanes.sky=evLanes.bank=evLanes.water=0;},evOff:function(){evOn=false;clearTimeout(evTimer);},respell:respell,info:info,nickSplit:nickSplit,get POOL(){return POOL;},passFlt:passFlt,sylOf:sylOf,trendOf:trendOf,FL:FL,get S(){return S;},sibPair:sibPair,sibCheck:sibCheck,sibAdd:sibAdd,sibDel:sibDel};
 menu.addEventListener("click",function(e){
   var t=e.target.closest("[data-m]");if(!t)return;
   var a=t.dataset.m,v=t.dataset.v;
@@ -2885,7 +2963,8 @@ var ACCT=(function(){
     out.forEach(function(n){if(n.kept||n.liked)delete rem[key(n)];});
     out=out.filter(function(n){return !rem[key(n)];});
     var res=r;res.names=out;res.removed=Object.keys(rem);
-    res.fam=res.fam||{};["last","a","b","due"].forEach(function(k){if(!res.fam[k]&&S.fam&&S.fam[k])res.fam[k]=S.fam[k];});
+    res.fam=res.fam||{};["last","a","b","due","nosibs"].forEach(function(k){if(!res.fam[k]&&S.fam&&S.fam[k])res.fam[k]=S.fam[k];});
+    var sbm=Array.isArray(res.fam.sibs)?res.fam.sibs.slice():[];sibs().forEach(function(x){if(sbm.length<SIBMAX&&!sbm.some(function(y){return lc(y)===lc(x);}))sbm.push(x);});if(sbm.length)res.fam.sibs=sbm;
     if(!res.prof&&S.prof)res.prof=S.prof;
     if(!res.chosen&&S.chosen)res.chosen=S.chosen;
     res.onb=res.onb||S.onb;res.ui=S.ui;res.order=(res.order||[]).concat((S.order||[]).filter(function(x){return (res.order||[]).indexOf(x)<0;}));
@@ -3701,9 +3780,11 @@ var TREND=(function(){
       if(shared)h+='<p class="sline"><button type="button" class="link" data-s="anaDelete">Delete my shared usage data</button></p>';
       h+='<p class="src">If you share, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. Names many families like can show up, without anyone’s details, in the Trending list. Turning it off deletes what was shared.</p>';
     }else h+='<p class="src">Your names, votes and notes stay on this device. Name Pond has no ads and no analytics.</p>';
-    if(ACCT.on())h+='<p class="src">Signing in is optional. If you sign in, your pond (names, votes, notes, last name and due date) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
+    if(ACCT.on())h+='<p class="src">Signing in is optional. If you sign in, your pond (names, votes, notes, last name, due date and your other children’s names) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
     h+='<h3 aria-level="2">Your pond</h3>';
     h+='<div class="sblock"><b>Growing pond</b><small style="display:block;color:var(--muted);margin-top:2px">'+esc(GROW.status())+'</small><div class="sgrow"><label for="dueIn" style="font-weight:700">Due date</label><input type="date" id="dueIn" value="'+esc(S.fam.due||"")+'"></div></div>';
+    var sbl=sibs();
+    h+='<div class="sblock" id="sibBlock"><b>Brothers and sisters</b><small style="display:block;color:var(--muted);margin-top:2px">Optional. Add your other children’s first names and each name will show how it sounds beside theirs. Suggestions lean toward names that pair well.</small>'+(sbl.length?'<div class="chips sibchips">'+sbl.map(function(x){return '<button type="button" class="chip" data-s="sibDel" data-v="'+esc(x)+'" aria-label="Remove '+esc(x)+'">'+esc(x)+' &#10005;</button>';}).join("")+'</div>':'')+(sbl.length<SIBMAX?'<div class="lastfld" style="margin-top:8px"><input type="text" id="sibIn" placeholder="First name" autocomplete="off" maxlength="20" aria-label="Another child’s first name"><button type="button" class="chip" data-s="sibAdd">Add</button></div>':'')+'</div>';
     h+='<h3 aria-level="2">Your names</h3>';
     if(S.chosen&&S.chosen.name){h+=row("You chose "+esc(S.chosen.name)+" &#128155;","Decided "+esc(new Date(S.chosen.at||Date.now()).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})),'<button type="button" class="chip" data-s="oneCard">Show card</button>');h+='<p class="sline"><button type="button" class="link" data-s="unone">Change my mind</button></p>';}
     h+='<p class="sline"><button type="button" class="link" data-s="removed">Removed names ('+S.removed.length+')</button></p>';
@@ -3728,6 +3809,8 @@ var TREND=(function(){
   sh.addEventListener("click",function(e){
     var b=e.target.closest("[data-s]");if(!b)return;var a=b.getAttribute("data-s"),v=b.getAttribute("data-v");
     if(a==="close"){close();return;}
+    if(a==="sibAdd"){var si=$("sibIn"),sv=si&&si.value;if(!sv||!sv.trim()){if(si)si.focus();return;}if(sibAdd(sv)){render();var s2=$("sibIn");if(s2)s2.focus();}return;}
+    if(a==="sibDel"){sibDel(v);render();return;}
     if(a==="acct"){close();openAcct();return;}
     if(a==="pInvite"){if(!ACCT.user())close();PT.invite();return;}
     if(a==="pRefresh"){PT.refresh().then(function(){toast("Up to date with "+PT.name()+".");});return;}
@@ -3755,6 +3838,7 @@ var TREND=(function(){
     }
   });
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&sh.classList.contains("open")){e.stopPropagation();close();}},true);
+  sh.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="sibIn"){e.preventDefault();var b=sh.querySelector("[data-s=sibAdd]");if(b)b.click();}});
   sh.addEventListener("input",function(e){var id=e.target&&e.target.id;if(id==="mvolIn")SND.set({mvol:e.target.value/100});if(id==="svolIn")SND.set({svol:e.target.value/100});});
   sh.addEventListener("change",function(e){if(e.target&&e.target.id==="svolIn")SND.fx("test");if(e.target&&e.target.id==="dueIn"){var dv=e.target.value;S.fam.due=/^\d{4}-\d{2}-\d{2}$/.test(dv)?dv:"";save();updSub();try{GROW.update(true);}catch(x){}render();}});
   document.getElementById("setBtn").addEventListener("click",open);
