@@ -12,19 +12,22 @@
 (function(){
   "use strict";
   var KEY="namepond.sound";
-  var DEF={music:true,mvol:.4,sfx:true,svol:.6};
+  /* music default is 35% on the slider. The slider is squared, so that plays at about 75%
+     of the first release's 40% (Trae's ask, 2026-12-20) */
+  var DEF={music:true,mvol:.35,sfx:true,svol:.6};
   var cfg=load();
   function load(){
     var o={};try{o=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){o={};}
     return {
       music:typeof o.music==="boolean"?o.music:DEF.music,
-      mvol:num(o.mvol,DEF.mvol),
+      // anyone still on the first release's untouched default moves to the new, quieter one
+      mvol:num(!o.v&&o.mvol===.4?DEF.mvol:o.mvol,DEF.mvol),
       sfx:typeof o.sfx==="boolean"?o.sfx:DEF.sfx,
       svol:num(o.svol,DEF.svol)
     };
   }
   function num(v,d){v=+v;return isFinite(v)?Math.max(0,Math.min(1,v)):d;}
-  function store(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(e){}}
+  function store(){try{localStorage.setItem(KEY,JSON.stringify({v:2,music:cfg.music,mvol:cfg.mvol,sfx:cfg.sfx,svol:cfg.svol}));}catch(e){}}
 
   /* ---------- music theory helpers ---------- */
   var NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
@@ -174,7 +177,7 @@
     var OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return Promise.reject(new Error("no OfflineAudioContext"));
     var saved=[ctx,master,musicBus,sfxBus,verb,verbIn,noise,duckG];
     var oc=new OAC(2,Math.ceil(44100*secs),44100);
-    build(oc);vol=vol==null?DEF.mvol:vol;musicBus.gain.value=vol*vol*.9;sfxBus.gain.value=vol*vol*1.1;
+    build(oc);vol=vol==null?.4:vol;musicBus.gain.value=vol*vol*.9;sfxBus.gain.value=vol*vol*1.1;
     try{
       if(TUNES[what]){
         var c=compile(TUNES[what]),sec=60/TUNES[what].bpm/2,g=oc.createGain();g.connect(musicBus);
