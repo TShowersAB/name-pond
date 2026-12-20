@@ -521,7 +521,7 @@ h1{color:var(--ink)}
 .pondfx{filter:brightness(calc(1 - .32*var(--night)))}
 #intro svg{filter:brightness(calc(1 - .5*var(--night))) saturate(calc(1 - .2*var(--night)))}
 .stars{position:absolute;left:0;right:0;top:0;height:70%;opacity:var(--night);pointer-events:none;background-image:radial-gradient(1.3px 1.3px at 8% 22%,#fff,transparent),radial-gradient(1px 1px at 17% 58%,#fff,transparent),radial-gradient(1.4px 1.4px at 27% 14%,#fff,transparent),radial-gradient(1px 1px at 36% 44%,#fff,transparent),radial-gradient(1.3px 1.3px at 46% 20%,#fff,transparent),radial-gradient(1px 1px at 55% 62%,#fff,transparent),radial-gradient(1.4px 1.4px at 63% 12%,#fff,transparent),radial-gradient(1px 1px at 72% 40%,#fff,transparent),radial-gradient(1.3px 1.3px at 81% 24%,#fff,transparent),radial-gradient(1px 1px at 89% 56%,#fff,transparent),radial-gradient(1.4px 1.4px at 95% 16%,#fff,transparent),radial-gradient(1px 1px at 41% 70%,#fff,transparent)}
-.orb{position:absolute;width:calc(34px*var(--z,1));height:calc(34px*var(--z,1));border:0;padding:0;border-radius:50%;background:none;transform:translate(-50%,-50%);transition:left 1s linear,top 1s linear;cursor:pointer;z-index:0;pointer-events:auto}
+.orb{position:absolute;width:calc(34px*var(--z,1));height:calc(34px*var(--z,1));border:0;padding:0;border-radius:50%;background:none;left:0!important;top:0!important;transform:translate3d(var(--ox,0px),var(--oy,0px),0) translate(-50%,-50%);will-change:transform;backface-visibility:hidden;cursor:pointer;z-index:0;pointer-events:auto}
 .orb.sun{background:radial-gradient(circle at 40% 40%,#fff6c2,#ffd54a 65%,#f6b93b);box-shadow:0 0 calc(24px*var(--z,1)) rgba(255,214,90,.75);opacity:calc(1 - var(--night))}
 .orb.moon{background:radial-gradient(circle at 38% 38%,#fffdf0,#e6e9f2 70%,#c9cfdf);box-shadow:0 0 calc(18px*var(--z,1)) rgba(220,230,255,.55);opacity:var(--night)}
 .orb.moon::after{content:"";position:absolute;inset:18% 0 0 22%;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(150,160,190,.35) 8%,transparent 9%),radial-gradient(circle at 70% 60%,rgba(150,160,190,.3) 10%,transparent 11%)}
@@ -3128,21 +3128,33 @@ var TOD=(function(){
   var CYC=600000,acc=0,mode="auto",root=document.documentElement,tc=document.querySelector("meta[name=theme-color]"),sun=document.getElementById("sunB"),moon=document.getElementById("moonB"),LBL={auto:"Day and night cycle",day:"Always day",night:"Always night"};
   try{var m=localStorage.getItem("np.tod");if(m==="day"||m==="night"||m==="auto")mode=m;}catch(e){}
   function nightAt(p){return p<.42?0:p<.52?(p-.42)/.10:p<.9?1:1-(p-.9)/.10;}
-  function place(el,prog){var pr=Math.max(0,Math.min(1,prog));el.style.left=((innerWidth>=700?34:62)+(innerWidth>=700?62:32)*pr).toFixed(1)+"%";el.style.top=(44-32*Math.sin(Math.PI*pr)).toFixed(1)+"%";}
-  function apply(){
-    var p=(acc%CYC)/CYC,n=mode==="day"?0:mode==="night"?1:nightAt(p);
+  /* moved with a GPU transform every frame (not left/top once a second), so the sun and moon glide instead of stepping and wobbling in size */
+  function place(el,prog){
+    var pr=Math.max(0,Math.min(1,prog)),box=el.offsetParent||el.parentNode,w=box.clientWidth||innerWidth,h=box.clientHeight||200;
+    var x=((innerWidth>=700?34:62)+(innerWidth>=700?62:32)*pr)/100*w,y=(44-32*Math.sin(Math.PI*pr))/100*h;
+    el.style.setProperty("--ox",x.toFixed(2)+"px");el.style.setProperty("--oy",y.toFixed(2)+"px");
+  }
+  var tickAt=Date.now();
+  function apply(light){
+    var live=mode==="auto"&&!document.hidden&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?Math.min(1000,Date.now()-tickAt):0;
+    var p=((acc+live)%CYC)/CYC,n=mode==="day"?0:mode==="night"?1:nightAt(p);
     root.style.setProperty("--night",n.toFixed(3));
     root.classList.toggle("nt",n>.5);
     place(sun,mode==="night"?.5:p/.52);
     place(moon,mode==="day"?.5:(p<.5?0:(p-.5)/.45));
+    if(light===true)return;
     sun.tabIndex=n<.5?0:-1;moon.tabIndex=n<.5?-1:0;sun.setAttribute("aria-hidden",n<.5?"false":"true");moon.setAttribute("aria-hidden",n<.5?"true":"false");
     sun.style.pointerEvents=n<.5?"auto":"none";moon.style.pointerEvents=n<.5?"none":"auto";
     if(tc)tc.setAttribute("content",n>.5?"#0f3049":"#2a7396");
     var l=LBL[mode]+". Tap to change";sun.setAttribute("aria-label",l);moon.setAttribute("aria-label",l);sun.title=moon.title=l;
   }
-  function tick(){if(!document.hidden){acc+=1000;}apply();}
+  function tick(){if(!document.hidden){acc+=1000;}tickAt=Date.now();apply();}
   apply();
-  if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))setInterval(tick,1000);
+  if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    setInterval(tick,1000);
+    var lastF=0;(function frame(t){requestAnimationFrame(frame);if(t-lastF<48||document.hidden||mode!=="auto")return;lastF=t;apply(true);})(0);
+  }
+  addEventListener("resize",function(){apply();});
   function cycleMode(){
     mode=mode==="auto"?"day":mode==="day"?"night":"auto";
     try{localStorage.setItem("np.tod",mode);}catch(e){}
