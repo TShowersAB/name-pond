@@ -892,6 +892,8 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 .sky header,.sky .legend,.sky .view{z-index:10}
 /* shore visitors can rise above their lane (a kite on its string, a hop, a speech bubble) without being sliced off; the sides still clip */
 .ev-bank{overflow:visible;clip-path:inset(-240px 0 0 0)}
+/* phones: ground animals and people are drawn smaller so they sit in scale with the cottage (about its height, not taller) */
+@media (max-width:699px){.ev-bank .ev:not(.fam)>.critter{zoom:.66}.ev.fam .critter{zoom:calc(var(--z,1)*.66)}}
 /* close the hairline gaps between repeated mountain tiles */
 .skyart svg{margin-right:-1px}
 </style>
