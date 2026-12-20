@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tshowersab.github.io/name-pond/sitemap.xml
+Sitemap: https://name-pond.com/sitemap.xml

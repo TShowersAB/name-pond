@@ -44,7 +44,7 @@ Also check the features added since the first plan:
 ## 4. App Store Connect
 1. https://appstoreconnect.apple.com, My Apps, + New App (iOS, your bundle ID, SKU anything).
 2. Paste listing text from `store/listing.md`. Upload `store/screenshots/` (6.9" set; 6.5" if asked).
-3. Privacy policy URL: `https://tshowersab.github.io/name-pond/docs/privacy-policy.html`. Support URL: `https://tshowersab.github.io/name-pond/docs/support.html`.
+3. Privacy policy URL: `https://name-pond.com/docs/privacy-policy.html`. Support URL: `https://name-pond.com/docs/support.html`.
 4. App Privacy: answer as listed under "App Privacy" in `store/listing.md` (email and saved pond for accounts; device ID, usage and country for opt-in analytics; no tracking). Age rating: all "None" (4+). Export compliance is pre-answered by `ITSAppUsesNonExemptEncryption=false`.
 5. In Xcode: set destination "Any iOS Device (arm64)", **Product, Archive**, then **Distribute App, App Store Connect, Upload**.
 6. Back in App Store Connect: TestFlight (test with friends and your partner), then attach the build to version 1.0 and **Submit for Review**. Paste the review notes from the listing file.
