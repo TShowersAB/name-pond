@@ -747,6 +747,23 @@ body.calm .pondfx *{animation-play-state:paused!important}
 #consent .primary{background:var(--pine);color:#fff}
 #consent .ghostb{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(37,48,44,.3)}
 @media (min-width:700px){#consent{right:auto;left:18px;bottom:18px}}
+/* ---- taste check-in card ---- */
+#nudge{position:absolute;z-index:80;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top,0px));max-width:420px;margin:0 auto;background:var(--sheet);color:var(--ink);border-radius:24px;padding:18px 18px 10px;box-shadow:0 16px 44px rgba(0,0,0,.38);opacity:0;transform:translateY(-14px);transition:opacity .25s,transform .25s;max-height:calc(100% - 24px);overflow:auto}
+#nudge.in{opacity:1;transform:none}
+#nudge:focus{outline:none}
+#nudge[hidden]{display:none}
+#nudge h2{margin:0 34px 6px 0;font-family:var(--display);font-size:calc(21px*var(--tx,1));font-weight:400;line-height:1.2}
+#nudge p{margin:0 0 12px;font-size:calc(14px*var(--tx,1));line-height:1.45;color:var(--muted)}
+#nudge .nbtn{display:flex;flex-direction:column;gap:8px}
+#nudge .nbtn button{min-height:46px;border-radius:23px;border:0;font:700 calc(15px*var(--tx,1))/1.2 var(--body);cursor:pointer;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(37,48,44,.3);padding:8px 16px}
+#nudge .nbtn button.primary{background:var(--pine);color:#fff;box-shadow:none}
+#nudge .nx{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:20px;border:0;background:var(--soft);color:var(--ink);font-size:15px;cursor:pointer}
+#nudge .nlater{display:block;margin:6px auto 0;min-height:40px;background:none;border:0;color:var(--muted);font:600 calc(14px*var(--tx,1))/1 var(--body);text-decoration:underline;cursor:pointer}
+#nudge .nchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+#nudge .nchips button{min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--soft);color:var(--ink);font:700 calc(14px*var(--tx,1))/1 var(--body);cursor:pointer}
+#nudge input{width:100%;min-height:46px;border-radius:14px;border:1.5px solid rgba(37,48,44,.25);background:#fff;color:var(--ink);padding:0 14px;font:600 16px var(--body);margin:0 0 12px}
+@media (prefers-color-scheme:dark){#nudge{--sheet:#1d2830;--soft:#2a3843;--ink:#eef0ea;--muted:#aab6b0}#nudge .nbtn button{box-shadow:inset 0 0 0 1.5px rgba(238,240,234,.35)}#nudge input{background:#2a3843;border-color:#3b4d59}}
+@media (prefers-reduced-motion:reduce){#nudge{transition:none}}
 /* ---- small screens: give the pond room ---- */
 @media (max-width:340px){#hint{display:none}header h1{font-size:calc(27px*var(--tx,1));white-space:nowrap}.legend{gap:10px;padding:8px 16px 4px}.view{padding:0 16px 6px}header{padding-left:16px;padding-right:16px}}
 @media (max-height:640px){.sub{display:none}.legend{padding-top:6px;padding-bottom:4px}}
@@ -885,6 +902,7 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
   <p class="bugnote">Sends your description, the spot you marked and your screen size. Nothing else leaves your device.</p>
 </div></section>
 <div id="consent" role="dialog" aria-labelledby="cTitle" aria-describedby="cBody" hidden><h2 id="cTitle">Help improve Name Pond?</h2><p id="cBody">Share anonymous usage: which names people like, keep or remove, which features get used, how long, your device type and your country. It is tied to a random ID, never to your name, last name, notes or anything you type. Change it any time.</p><div class="cbtn"><button type="button" id="cYes" class="primary">Share anonymously</button><button type="button" id="cNo" class="ghostb">No thanks</button></div></div>
+<div id="nudge" role="dialog" aria-labelledby="nTitle" tabindex="-1" hidden></div>
 <section id="settings" class="sheet" role="dialog" aria-label="Settings" aria-hidden="true"><div class="sbody"></div></section>
 <section id="acct" class="sheet" role="dialog" aria-label="Account" aria-hidden="true"><div class="sbody"></div></section>
 <section id="detail" class="sheet" role="dialog" aria-label="Name details" aria-hidden="true"></section>
@@ -1302,7 +1320,7 @@ function select(id){haptic("light");
 }
 function closeDetail(fromPop){
   if(sel==null)return;
-  try{ADS.pause("name");}catch(e){}
+  try{ADS.pause("name");}catch(e){}try{NUDGE.pause();}catch(e){}
   sel=null;pond.classList.remove("focus");fab.classList.remove("hide");
   detail.classList.remove("open");detail.setAttribute("aria-hidden","true");
   sync();
@@ -1398,12 +1416,14 @@ detail.addEventListener("click",function(e){
     t.innerHTML=slow?"&#128266; Hear it again":"&#128034; Slower";return;
   }
   if(act==="vote"){
-    var w=t.dataset.w;n.votes=n.votes||{};n.votes[w]=n.votes[w]===v?"":v;save();sync();renderDetail(1);
+    var w=t.dataset.w;n.votes=n.votes||{};n.votes[w]=n.votes[w]===v?"":v;
+    if(w==="a"&&n.votes.a===v){try{if(v==="no")NUDGE.rej(n.name);else if(v==="love")NUDGE.pos(n.name);}catch(e){}}
+    save();sync();renderDetail(1);
     if(isMatch(n)&&v==="love"){haptic("success");setTimeout(function(){haptic("success");},160);}
     if(isMatch(n)&&v==="love")toast("It’s a match! You both love "+n.name+".");return;
   }
-  if(act==="keep"){n.kept=!n.kept;save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
-  if(act==="like"){n.liked=!n.liked;save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
+  if(act==="keep"){n.kept=!n.kept;if(n.kept)try{NUDGE.pos(n.name);}catch(e){}save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
+  if(act==="like"){n.liked=!n.liked;if(n.liked)try{NUDGE.pos(n.name);}catch(e){}save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
   if(act==="why"){n.why=n.why||[];var wi=n.why.indexOf(v);if(wi>-1)n.why.splice(wi,1);else n.why.push(v);save();renderDetail(1);refreshSug();return;}
   if(act==="one"){if(oneArm!==n.id){oneArm=n.id;clearTimeout(oneArmT);oneArmT=setTimeout(function(){oneArm=null;if(sel===n.id)renderDetail(1);},4000);renderDetail(1);return;}oneArm=null;chooseOne(n);return;}
   if(act==="onecard"){closeDetail();openOneCard();return;}
@@ -1455,7 +1475,9 @@ function removeName(n){
   S.names=S.names.filter(function(x){return x.id!==n.id;});
   if(S.removed.indexOf(key)<0)S.removed.push(key);
   save();closeDetail();
+  try{NUDGE.rej(n.name);}catch(e){}
   toast(n.name+" removed. Find it under Shortlist, Removed.","Undo",function(){
+    try{NUDGE.unrej(snap.name);}catch(e){}
     S.removed=S.removed.filter(function(k){return k!==key;});
     S.names.push(snap);save();sync();
   });
@@ -1602,7 +1624,7 @@ function openMenu(tab){
 function closeMenu(fromPop){
   var was=menu.classList.contains("open");
   menu.classList.remove("open");scrim.classList.remove("open");menu.setAttribute("aria-hidden","true");
-  if(was){giveBack("menu");if(fromPop!==true)histPop();try{ADS.pause("menu");}catch(e){}}
+  if(was){giveBack("menu");if(fromPop!==true)histPop();try{ADS.pause("menu");}catch(e){}try{NUDGE.pause();}catch(e){}}
 }
 function addNames(list){
   var added=[],dup=[];
@@ -1846,7 +1868,7 @@ menu.addEventListener("click",function(e){
   if(a==="more"){blimit+=60;refreshRes();return;}
   if(a==="pick"){
     if(hasName(v)){var ex=S.names.filter(function(n){return lc(n.name)===lc(v);})[0];closeMenu();select(ex.id);return;}
-    var r=addNames([v]);refreshRes();var tdv=$("trend");if(tdv)tdv.innerHTML=TREND.html();toast(v+" added to the pond");return;
+    var r=addNames([v]);try{NUDGE.pos(v);}catch(er){}refreshRes();var tdv=$("trend");if(tdv)tdv.innerHTML=TREND.html();toast(v+" added to the pond");return;
   }
   if(a==="fset"){FL()[t.dataset.k]=v;S.ui.fopen=1;blimit=60;save();renderMenu();return;}
   if(a==="rset"){RS()[t.dataset.k]=v;save();renderMenu();return;}
@@ -1858,10 +1880,10 @@ menu.addEventListener("click",function(e){
     var pick=pool.slice(0,Math.min(RS().n,pool.length)).map(function(d){return d.name;});
     addNames(pick);renderMenu();toast("Added "+pick.join(", "));return;
   }
-  if(a==="sgadd"){haptic("success");addNames([v]);refreshSug();toast(v+" added. Suggestions updated.");return;}
+  if(a==="sgadd"){haptic("success");addNames([v]);try{NUDGE.pos(v);}catch(er){}refreshSug();toast(v+" added. Suggestions updated.");return;}
   if(a==="sgpass"){haptic("light");
     var key=lc(v);if(S.removed.indexOf(key)<0)S.removed.push(key);save();refreshSug();
-    toast("Skipped "+v+". We’ll steer away from names like it.","Undo",function(){S.removed=S.removed.filter(function(k){return k!==key;});save();if(menu.classList.contains("open"))renderMenu();});return;
+    toast("Skipped "+v+". We’ll steer away from names like it.","Undo",function(){S.removed=S.removed.filter(function(k){return k!==key;});try{NUDGE.unrej(v);}catch(er){}save();if(menu.classList.contains("open"))renderMenu();});try{NUDGE.rej(v);}catch(er){}return;
   }
   if(a==="sgrefresh"){refreshSug();return;}
   if(a==="kup"||a==="kdn"){
@@ -2167,6 +2189,14 @@ function popFit(r,pref){
   if(pref==="rare")return r>=1500?Math.min(1,(r-800)/2200):0;
   return .5;
 }
+/* does name p fall in a taste category: "v:<vibe>", "r:<root>" or "p:<popularity>" */
+function catHit(p,id){
+  var k=id.charAt(0),v=id.slice(2);
+  if(k==="v")return vibeHit(p,v);
+  if(k==="r")return p.orgs.some(function(o){return lc(o)===v;});
+  if(k==="p")return popFit(p.rank,v)>=.9;
+  return false;
+}
 function seedScore(p,pf){
   var hits=pf.vibes.filter(function(v){return vibeHit(p,v);});
   var s=0;
@@ -2174,6 +2204,8 @@ function seedScore(p,pf){
   s+=.25*popFit(p.rank,pf.pop);
   if(pf.roots.length){var ro=p.orgs.some(function(o){return pf.roots.indexOf(lc(o))>-1;});s+=ro?.2:0;}
   var g=pf.gender;s+=.1*((g==="girl"&&p.cat==="f")||(g==="boy"&&p.cat==="m")?1:.6);
+  /* styles or roots they told a taste check-in to drop */
+  if(pf.less&&pf.less.length){var lh=0;for(var i=0;i<pf.less.length&&lh<2;i++)if(catHit(p,pf.less[i]))lh++;s-=.15*lh;}
   return {s:s,hits:hits};
 }
 function onbGenderOK(p,pf){
@@ -2224,8 +2256,8 @@ function buildPicks(n,exclude){
 }
 function finishOnb(skip){haptic("success");
   if(skip){S.onb="skip";save();closeOnb();return;}
-  var pf=ONB;
-  S.prof={gender:pf.gender,neutral:pf.neutral===0?0:1,vibes:pf.vibes.slice(),pop:pf.pop,roots:pf.roots.slice(),pals:pf.pals.slice(),stk:pf.stk.slice(),loved:pf.loved.slice(),avoid:pf.avoid.slice()};
+  var pf=ONB,less=((S.prof&&S.prof.less)||[]).filter(function(id){var v=id.slice(2);return pf.vibes.indexOf(v)<0&&pf.roots.indexOf(v)<0;});
+  S.prof={less:less,gender:pf.gender,neutral:pf.neutral===0?0:1,vibes:pf.vibes.slice(),pop:pf.pop,roots:pf.roots.slice(),pals:pf.pals.slice(),stk:pf.stk.slice(),loved:pf.loved.slice(),avoid:pf.avoid.slice()};
   S.fam.last=pf.last||"";S.fam.a=pf.me||"Me";S.fam.b=pf.partner||"Partner";S.fam.due=pf.due||"";
   // remove untouched starter names
   var starters={olivia:1,ada:1,clara:1,henry:1,felix:1,theodore:1,rowan:1,jules:1,remy:1};
@@ -2818,8 +2850,269 @@ var ADS=(function(){
     if(st.s<=1&&!mock)return;
     if(NATIVE)amInit().then(function(a){if(a)prep();});else webInit();
   },4000);
-  var api={pause:pause,why:why,state:function(){return {session:st.s,active:active,shown:st.n,provider:provider()};},_t:function(o){if(o.active!=null)active=o.active;if(o.session!=null)st.s=o.session;if(o.mock!=null)mock=o.mock;}};
+  var api={pause:pause,why:why,state:function(){return {session:st.s,active:active,shown:st.n,provider:provider(),showing:showing};},_t:function(o){if(o.active!=null)active=o.active;if(o.session!=null)st.s=o.session;if(o.mock!=null)mock=o.mock;}};
   try{window.__np=window.__np||{};window.__np.ADS=api;}catch(e){}
+  return api;
+})();
+
+/* ---------- taste check-ins ----------
+   Small questions that tune the setup answers (S.prof) from what someone actually does:
+   passing on lots of names from one of their styles, roots or popularity picks, keeping
+   lots of names from a style they never picked, keeping names of another gender, keeping
+   rarer or more popular names than they asked for, passing on everything, coming back
+   after a long break, and keeping names without a last name to check them against.
+   Rules: never in someone's first session or a session's first 2 active minutes, at most
+   one per session and 20 hours apart, every card can be dismissed, "Not now" waits a week,
+   an answered question waits a month or never comes back, and Settings can turn them off. */
+var NUDGE=(function(){
+  var CFG={minRej:6,rejShare:.75,firstMs:2*60e3,gapMs:20*36e5,laterMs:7*864e5,keepMs:30*864e5,awayMs:14*864e5,streak:12,stuckMs:3*864e5,maxLog:200};
+  var once=false,cur=null,box=document.getElementById("nudge"),opener=null,prevSeen=0,step="",ovr=null;
+  function B(){S.beh=S.beh||{};var b=S.beh;if(!Array.isArray(b.rj))b.rj=[];if(!Array.isArray(b.ad))b.ad=[];b.q=b.q||{};return b;}
+  prevSeen=B().seen||0;B().seen=Date.now();
+  setInterval(function(){if(!document.hidden)B().seen=Date.now();},60e3);
+  function now(){return Date.now();}
+  function log(arr,name){var k=lc(name);for(var i=arr.length-1;i>=0;i--)if(arr[i][0]===k)arr.splice(i,1);arr.push([k,now()]);if(arr.length>CFG.maxLog)arr.splice(0,arr.length-CFG.maxLog);}
+  function rej(name){if(!name)return;log(B().rj,name);save();soon(true);}
+  function unrej(name){var k=lc(name||"");B().rj=B().rj.filter(function(x){return x[0]!==k;});save();}
+  function pos(name){if(!name)return;var k=lc(name);B().rj=B().rj.filter(function(x){return x[0]!==k;});log(B().ad,name);save();}
+  function askable(id){var q=B().q[id];if(!q)return true;if(q.a==="never")return false;return now()-q.t>(q.a==="later"?CFG.laterMs:CFG.keepMs);}
+  function mark(id,a){B().q[id]={a:a,t:now()};}
+  var POPN={popular:"familiar names",balanced:"in-the-middle names",rare:"one-of-a-kind names"};
+  function catLabel(id){var k=id.slice(0,1),v=id.slice(2);if(k==="v")return VIBE_LBL[v]||v;if(k==="r")return cap(v);return POPN[v]||v;}
+  function lower(id){var l=catLabel(id);return id.slice(0,1)==="r"?l:l.toLowerCase();}
+  function catsOf(pf){
+    var out=[];
+    (pf.vibes||[]).forEach(function(v){out.push("v:"+v);});
+    (pf.roots||[]).forEach(function(r){out.push("r:"+r);});
+    if(pf.pop&&pf.pop!=="any")out.push("p:"+pf.pop);
+    return out;
+  }
+  /* names the person has shown they like: kept, liked, loved, or added from suggestions */
+  function posList(){
+    var ad={};B().ad.forEach(function(x){ad[x[0]]=1;});
+    return S.names.filter(function(n){return n.kept||n.liked||vote(n,"a")==="love"||ad[lc(n.name)];}).map(function(n){return POOLMAP[lc(n.name)];}).filter(Boolean);
+  }
+  function rejStats(id,pl){
+    var q=B().q["rej:"+id],t=q&&q.a==="keep"?q.t:0,rj=0,ps=0;
+    B().rj.forEach(function(x){if(x[1]<t||hasName(x[0]))return;var p=POOLMAP[x[0]];if(p&&catHit(p,id))rj++;});
+    pl.forEach(function(p){if(catHit(p,id))ps++;});
+    return {rj:rj,ps:ps};
+  }
+  /* 1. passing on lots of names from one of their own picks */
+  function candRej(){
+    if(!S.prof)return null;var best=null,pl=posList();
+    catsOf(S.prof).forEach(function(id){
+      if(!askable("rej:"+id))return;var st=rejStats(id,pl);
+      if(st.rj>=CFG.minRej&&st.rj>=CFG.rejShare*(st.rj+st.ps)&&(!best||st.rj>best.rj))best={kind:"rej",id:"rej:"+id,cid:id,rj:st.rj,ps:st.ps};
+    });
+    return best;
+  }
+  /* 2. passing on everything, nothing added */
+  function candStuck(){
+    if(!askable("stuck"))return null;var b=B(),last=0;
+    b.ad.forEach(function(x){if(x[1]>last)last=x[1];});
+    var n=b.rj.filter(function(x){return x[1]>last&&now()-x[1]<CFG.stuckMs;}).length;
+    return n>=CFG.streak?{kind:"stuck",id:"stuck",n:n}:null;
+  }
+  /* 3. keeping lots of names from a style or root they never picked */
+  var BASE={};
+  function baseRate(id){
+    if(BASE[id]==null){var n=0,h=0;for(var i=0;i<POOL.length;i++){var p=POOL[i];if(p.rank>3000)continue;n++;if(catHit(p,id))h++;}BASE[id]=n?h/n:0;}
+    return BASE[id];
+  }
+  function candFind(){
+    var pl=posList();if(pl.length<6)return null;
+    var pf=S.prof||profDefaults(),have={},best=null,less={};
+    catsOf(pf).forEach(function(id){have[id]=1;});(pf.less||[]).forEach(function(id){less[id]=1;});
+    VIBES.map(function(v){return "v:"+v[0];}).concat(ROOTS.map(function(r){return "r:"+r[0];})).forEach(function(id){
+      if(have[id]||less[id]||!askable("find:"+id))return;
+      var h=pl.filter(function(p){return catHit(p,id);}).length,sh=h/pl.length,br=baseRate(id);
+      if(h>=4&&sh>=.4&&sh>=2*br&&(!best||sh-br>best.sc))best={kind:"find",id:"find:"+id,cid:id,h:h,n:pl.length,sc:sh-br};
+    });
+    return best;
+  }
+  /* 4. keeping names outside the gender they chose */
+  function candGender(){
+    var pf=S.prof;if(!pf||(pf.gender!=="girl"&&pf.gender!=="boy"))return null;
+    var other=pf.gender==="girl"?"m":"f",pl=posList();
+    var o=pl.filter(function(p){return p.cat===other;}).length;
+    if(o>=3&&askable("gender"))return {kind:"gender",id:"gender",n:o};
+    if(pf.neutral===0){var x=pl.filter(function(p){return p.cat==="x";}).length;if(x>=3&&askable("neutral"))return {kind:"neutral",id:"neutral",n:x};}
+    return null;
+  }
+  /* 5. keeping rarer or more popular names than they asked for */
+  function candPop(){
+    var pf=S.prof;if(!pf||!pf.pop||pf.pop==="any"||!askable("pop"))return null;
+    var pl=posList();if(pl.length<6)return null;
+    var r=pl.map(function(p){return p.rank;}).sort(function(a,b){return a-b;}),med=r[r.length>>1];
+    var to=med<=300?"popular":med>=2000?"rare":(med>=500&&med<=1500?"balanced":"");
+    if(!to||to===pf.pop)return null;
+    var off=pl.filter(function(p){return popFit(p.rank,pf.pop)<.5;}).length;
+    return off>=.6*pl.length?{kind:"pop",id:"pop",to:to}:null;
+  }
+  /* 6. a shortlist with no last name to check it against */
+  function candLast(){if(S.fam.last||!askable("last"))return null;var k=keptList().length;return k>=4?{kind:"last",id:"last",n:k}:null;}
+  /* 7. back after a long break */
+  function candBack(){if(!S.prof||!prevSeen||now()-prevSeen<CFG.awayMs||(S.chosen&&S.chosen.name)||!askable("back"))return null;return {kind:"back",id:"back",d:Math.round((now()-prevSeen)/864e5)};}
+  function gate(){
+    if(B().off)return "off";
+    var st;try{st=ADS.state();}catch(e){st={session:2,active:1e9};}
+    if(st.session<=1)return "first session";
+    if(st.active<CFG.firstMs)return "first minutes";
+    if(once)return "once per session";
+    if(now()-(B().last||0)<CFG.gapMs)return "too soon";
+    if(cur)return "showing";
+    return "";
+  }
+  function busy(overMenu){
+    if(dsState!=="ready"||document.hidden)return true;
+    var it=$("intro");if(it&&it.style.display!=="none"&&it.childNodes.length)return true;
+    var onb=$("onb");if(onb&&onb.classList.contains("open"))return true;
+    var c=$("consent");if(c&&!c.hidden)return true;
+    if(document.querySelector("#adMock,#parade,#mark,#oneCard:not([hidden]),#bug.open,#acct.open,#settings.open,#detail.open"))return true;
+    if(!overMenu&&menu.classList.contains("open"))return true;
+    try{if(ADS.state().showing)return true;}catch(e){}
+    var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return true;
+    return false;
+  }
+  function pick(afterRej){
+    if(afterRej)return candRej()||candStuck();
+    return candBack()||candRej()||candFind()||candGender()||candPop()||candStuck()||candLast();
+  }
+  var tmr;
+  function soon(afterRej){clearTimeout(tmr);tmr=setTimeout(function(){if(gate()||busy(afterRej))return;var c=pick(afterRej);if(c)show(c);},afterRej?900:800);}
+  function pause(){soon(false);}
+  function btn(a,l,cls){return '<button type="button" data-n="'+a+'"'+(cls?' class="'+cls+'"':"")+'>'+l+'</button>';}
+  function babyWord(){var g=S.prof&&S.prof.gender;return g==="girl"?"a girl’s name":g==="boy"?"a boy’s name":"a name";}
+  function html(c){
+    var t="",p="",b=[],x="";
+    if(c.kind==="rej"){
+      var k=c.cid.slice(0,1),L=lower(c.cid);
+      t=k==="v"?"Still into "+esc(L)+" names?":k==="r"?"Still want "+esc(L)+" names?":"Still want "+esc(L)+"?";
+      p="You’ve passed on "+c.rj+" "+(k==="p"?esc(L):esc(L)+" names")+(c.ps?" and kept "+c.ps:"")+" lately. Should we keep suggesting them?";
+      if(step==="swap"){
+        t=k==="v"?"Pick a style to try instead":k==="r"?"Pick roots to try instead":"How common should names be?";p="Your suggestions will lean toward it from now on.";
+        x='<div class="nchips">'+swapOpts(c.cid).map(function(id){return btn("to:"+id,esc(catLabel(id)));}).join("")+'</div>';
+      }else b=[["keep","Keep them coming","primary"],["swap",k==="v"?"Swap for another style":k==="r"?"Swap for other roots":"Change how common"],["drop",k==="p"?"No preference":"Remove "+esc(catLabel(c.cid))]];
+    }
+    if(c.kind==="find"){
+      var r=c.cid.slice(0,1)==="r",L2=lower(c.cid);
+      t=r?"You seem drawn to "+esc(L2)+" names":"You seem to love "+esc(L2)+" names";
+      p=c.h+" of the "+c.n+" names you’ve kept or liked "+(r?"have "+esc(L2)+" roots":"are "+esc(L2))+". Want more like them in your suggestions?";
+      b=[["add","Yes, show me more","primary"],["no","No, it’s a coincidence"]];
+    }
+    if(c.kind==="gender"){
+      var oth=S.prof.gender==="girl"?"boy":"girl";
+      t="Looking at "+oth+" names too?";p="You’ve kept or liked "+c.n+" "+oth+" names. We can show every name instead of "+S.prof.gender+" names first.";
+      b=[["all","Yes, show all names","primary"],["no","No, keep "+S.prof.gender+" names first"]];
+    }
+    if(c.kind==="neutral"){t="Include names for any gender?";p="You’ve kept or liked "+c.n+" names that work for any gender, but your setup leaves them out.";b=[["yes","Yes, include them","primary"],["no","No thanks"]];}
+    if(c.kind==="pop"){
+      t=c.to==="rare"?"Leaning toward rarer names?":c.to==="popular"?"Leaning toward familiar names?":"Leaning toward in-the-middle names?";
+      p="Most names you’ve kept are "+POPN[c.to]+", but your setup asks for "+POPN[S.prof.pop]+".";
+      b=[["switch","Switch to "+POPN[c.to],"primary"],["any","Mix it up"],["keep","Keep "+POPN[S.prof.pop]]];
+    }
+    if(c.kind==="stuck"){t="Nothing clicking yet?";p="You’ve passed on "+c.n+" names in a row. That’s fine, it often takes a while. A fresh start can help.";b=[["redo","Retake the quick setup","primary"],["rand","Try a random handful"],["keep","Keep browsing"]];}
+    if(c.kind==="last"){t="Add your last name?";p="You’ve kept "+c.n+" names. With your last name we can show each full name and flag rhymes or tricky initials.";x='<input type="text" id="nLast" placeholder="Last name" autocomplete="family-name" maxlength="30" aria-label="Last name">';b=[["save","Save","primary"],["no","We’d rather not"]];}
+    if(c.kind==="back"){
+      var pf=S.prof,bits=(pf.vibes||[]).slice(0,2).map(function(v){return (VIBE_LBL[v]||v).toLowerCase();});
+      t="Welcome back!";p="It’s been "+c.d+" days. Still looking for "+babyWord()+(bits.length?" with a "+esc(bits.join(" and "))+" feel":"")+"?";
+      b=[["keep","Yes, that’s right","primary"],["redo","Update my answers"]];
+    }
+    return '<button type="button" class="nx" data-n="later" aria-label="Not now">&#10005;</button><h2 id="nTitle">'+t+'</h2><p>'+p+'</p>'+x+(b.length?'<div class="nbtn">'+b.map(function(o){return btn(o[0],o[1],o[2]);}).join("")+'</div>':"")+'<button type="button" class="nlater" data-n="later">Not now</button>';
+  }
+  function swapOpts(id){
+    var k=id.slice(0,1),pf=S.prof,have={};catsOf(pf).forEach(function(i){have[i]=1;});
+    if(k==="p")return ["p:popular","p:balanced","p:rare"].filter(function(i){return i!==id;});
+    var list=k==="v"?VIBES.map(function(v){return "v:"+v[0];}):ROOTS.map(function(r){return "r:"+r[0];});
+    var pl=posList();
+    return list.filter(function(i){return !have[i];}).map(function(i){return {i:i,h:pl.filter(function(p){return catHit(p,i);}).length};}).sort(function(a,b){return b.h-a.h;}).map(function(o){return o.i;});
+  }
+  function render(){box.innerHTML=html(cur);}
+  function show(c){
+    cur=c;once=true;step="";B().last=now();save();
+    opener=document.activeElement;render();box.hidden=false;
+    requestAnimationFrame(function(){box.classList.add("in");});
+    setTimeout(function(){var f=box.querySelector("input")||box;try{f.focus({preventScroll:true});}catch(e){}},60);
+    try{AN.feature("nudge_"+c.kind);}catch(e){}
+  }
+  function close(){
+    box.classList.remove("in");var b=box;cur=null;step="";
+    setTimeout(function(){if(!cur)b.hidden=true;},260);
+    if(opener&&document.contains(opener)&&opener.focus)try{opener.focus({preventScroll:true});}catch(e){}opener=null;
+  }
+  function prof(){if(!S.prof){var d=profDefaults();S.prof={gender:d.gender,neutral:1,vibes:[],pop:"any",roots:[],pals:[],stk:[],loved:[],avoid:[]};}var p=S.prof;p.vibes=p.vibes||[];p.roots=p.roots||[];p.less=p.less||[];return p;}
+  function drop(id){
+    var p=prof(),k=id.slice(0,1),v=id.slice(2);
+    if(k==="v")p.vibes=p.vibes.filter(function(x){return x!==v;});
+    if(k==="r")p.roots=p.roots.filter(function(x){return x!==v;});
+    if(k==="p")p.pop="any";
+    else if(p.less.indexOf(id)<0)p.less.push(id);
+    mark("find:"+id,"keep");
+  }
+  function add(id){
+    var p=prof(),k=id.slice(0,1),v=id.slice(2);
+    p.less=p.less.filter(function(x){return x!==id;});
+    if(k==="v"&&p.vibes.indexOf(v)<0){p.vibes.push(v);if(p.vibes.length>6)p.vibes.shift();}
+    if(k==="r"&&p.roots.indexOf(v)<0)p.roots.push(v);
+    if(k==="p")p.pop=v;
+  }
+  function done(msg){
+    save();sync();try{refreshSug();}catch(e){}try{if(menu.classList.contains("open"))renderMenu();}catch(e){}
+    close();if(msg)toast(msg);
+  }
+  function answer(a,v){
+    var c=cur;if(!c)return;
+    try{AN.feature("nudge_"+c.kind+"_"+a.split(":")[0]);}catch(e){}
+    if(a==="later"){mark(c.id,"later");save();close();return;}
+    if(c.kind==="rej"){
+      if(a==="keep"){mark(c.id,"keep");done("Got it. "+catLabel(c.cid)+(c.cid.charAt(0)==="p"?"":" names")+" stay in your mix.");return;}
+      if(a==="swap"){step="swap";render();try{box.focus({preventScroll:true});}catch(e){}return;}
+      if(a==="drop"){drop(c.cid);mark(c.id,"keep");done(c.cid.charAt(0)==="p"?"Done. Suggestions now mix popular and rare names.":"Done. Fewer "+lower(c.cid)+" names from now on.");return;}
+      if(a.indexOf("to:")===0){var to=a.slice(3);drop(c.cid);add(to);mark(c.id,"keep");done("Swapped. You’ll see more "+lower(to)+(to.charAt(0)==="p"?"":" names")+" now.");return;}
+    }
+    if(c.kind==="find"){
+      if(a==="add"){add(c.cid);mark(c.id,"never");done("Added. More "+lower(c.cid)+" names are on the way.");return;}
+      if(a==="no"){mark(c.id,"never");save();close();return;}
+    }
+    if(c.kind==="gender"){
+      if(a==="all"){prof().gender="either";if(S.ui.cat==="mine"){S.ui.cat="all";mcat="all";}mark(c.id,"never");done("Done. Suggestions now include every name.");return;}
+      if(a==="no"){mark(c.id,"never");save();close();return;}
+    }
+    if(c.kind==="neutral"){
+      if(a==="yes"){prof().neutral=1;mark(c.id,"never");done("Done. Names for any gender are back in the mix.");return;}
+      if(a==="no"){mark(c.id,"never");save();close();return;}
+    }
+    if(c.kind==="pop"){
+      if(a==="switch"){prof().pop=c.to;mark(c.id,"keep");done("Switched to "+POPN[c.to]+".");return;}
+      if(a==="any"){prof().pop="any";mark(c.id,"keep");done("Done. Suggestions now mix popular and rare names.");return;}
+      if(a==="keep"){mark(c.id,"keep");save();close();return;}
+    }
+    if(c.kind==="stuck"){
+      mark(c.id,"keep");save();close();
+      if(a==="redo"){try{closeMenu();}catch(e){}openOnb();}
+      if(a==="rand")openMenu("rand");
+      return;
+    }
+    if(c.kind==="last"){
+      if(a==="save"){var i=$("nLast"),val=(i&&i.value||"").trim().replace(/\s+/g," ").slice(0,30);if(!val){if(i)i.focus();return;}S.fam.last=val;mark(c.id,"never");done("Saved. Full names now show as "+keptList()[0].name+" "+val+".");return;}
+      if(a==="no"){mark(c.id,"never");save();close();return;}
+    }
+    if(c.kind==="back"){
+      mark(c.id,"keep");save();close();
+      if(a==="redo")openOnb();
+      return;
+    }
+  }
+  if(box){
+    box.addEventListener("click",function(e){var t=e.target.closest("[data-n]");if(!t)return;haptic("light");answer(t.dataset.n);});
+    box.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="nLast"){e.preventDefault();answer("save");}});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&cur){e.stopPropagation();answer("later");}},true);
+  }
+  var api={rej:rej,unrej:unrej,pos:pos,pause:pause,gate:gate,
+    off:function(){return !!B().off;},setOff:function(v){B().off=v?1:0;save();if(v&&cur)close();},
+    _t:{cands:function(){return {rej:candRej(),stuck:candStuck(),find:candFind(),gender:candGender(),pop:candPop(),last:candLast(),back:candBack()};},show:show,reset:function(){once=false;B().last=0;},cur:function(){return cur;},away:function(ms){prevSeen=now()-ms;}}};
+  try{window.__np=window.__np||{};window.__np.NUDGE=api;}catch(e){}
   return api;
 })();
 
@@ -3138,6 +3431,7 @@ var TREND=(function(){
     h+='<h3 aria-level="2">Look and feel</h3>';
     h+='<div class="sblock"><b>Time of day</b>'+seg("tod",TOD.mode(),[["auto","Day and night"],["day","Always day"],["night","Always night"]])+'</div>';
     h+=row("Animals and people","Little scenes around the pond",tog("calm",!S.ui.calm,"Animals and people"));
+    h+=row("Taste check-ins","Now and then, a quick question when your picks hint that your setup answers should change",tog("nudge",!NUDGE.off(),"Taste check-ins"));
     h+='<h3 aria-level="2">Privacy</h3>';
     if(AN.enabled()){
       var shared=AN.consent();
@@ -3180,6 +3474,7 @@ var TREND=(function(){
     if(a==="oneCard"){close();openOneCard();return;}
     if(a==="unone"){unchoose();render();return;}
     if(a==="calm"){S.ui.calm=!S.ui.calm;save();applyCalm();if(S.ui.calm)try{window.__np.evOff();}catch(x){}else try{startEvents();}catch(x){}render();return;}
+    if(a==="nudge"){NUDGE.setOff(!NUDGE.off());render();return;}
     if(a==="ana"){var was=AN.consent();AN.setConsent(was?"no":"yes");render();toast(was?"Sharing is off. Your shared data was deleted.":"Thanks. Sharing is on.");return;}
     if(a==="anaDelete"){AN.forget();toast("Your shared usage data was deleted.");return;}
     if(a==="removed"){close();openMenu("removed");return;}
