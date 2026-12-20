@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Name Pond regression suite. Usage: pip install playwright && playwright install chromium && python3 tests/run.py"""
-import asyncio, json, os, subprocess, sys, time, socket, base64
+import re, asyncio, json, os, subprocess, sys, time, socket, base64
 from playwright.async_api import async_playwright
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 def free_port():
@@ -180,6 +180,39 @@ async def main():
         check('ads: spaced out after one plays',await pg.evaluate("__np.ADS.why()")=='too soon')
         check('no script errors (ads)',not aerr,aerr)
         await ctx.close()
+        # ads (web, standard AdSense unit): script only once on, ad bar at a pause, never before rules allow
+        ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); werr=[]; gs=[]
+        pg.on('pageerror',lambda e:werr.append(str(e)))
+        async def gstub(route):
+            gs.append(route.request.url)
+            await route.fulfill(status=200,content_type='application/javascript',body="window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.push=function(){var l=document.querySelectorAll('ins.adsbygoogle');var i=l[l.length-1];if(i)setTimeout(function(){i.setAttribute('data-ad-status','filled')},300)};")
+        await ctx.route(re.compile(r'googlesyndication\.com'),gstub)
+        await pg.add_init_script("localStorage.setItem('np.ads',JSON.stringify({s:3,seen:Date.now()-864e5}))")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+        await pg.wait_for_timeout(4500)
+        check('ads web: no Google script while ads are off',len(gs)==0,gs)
+        await pg.evaluate("__np.ADS._t({on:true})")
+        check('ads web: provider is the AdSense unit',await pg.evaluate("__np.ADS.state().provider")=='web')
+        await pg.evaluate("document.getElementById('cNo')&&document.getElementById('cNo').click()")
+        await pg.evaluate("__np.ADS._t({active:60000})")
+        check('ads web: not in the first 5 minutes',await pg.evaluate("__np.ADS.why()")=='first minutes')
+        await pg.evaluate("__np.ADS._t({active:6*60000})")
+        await pg.evaluate("__np.ADS._t({init:1})"); await pg.wait_for_timeout(600)
+        check('ads web: Google script loads only once ads are on',len(gs)==1 and 'client=ca-pub-' in gs[0],gs)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1300)
+        await pg.evaluate("document.getElementById('cNo')&&document.getElementById('cNo').click()"); await pg.wait_for_timeout(400)
+        await pg.evaluate("__np.ADS.pause('t')"); await pg.wait_for_timeout(1500)
+        check('ads web: bar shows at a pause with the unit slot',await pg.evaluate("(()=>{var i=document.querySelector('#adBar ins.adsbygoogle');return !!i&&i.getAttribute('data-ad-slot')==='2894215359'})()"))
+        th=await pg.evaluate("(()=>{var e=document.getElementById('adThanks');return e&&e.classList.contains('on')?e.textContent:''})()")
+        check('ads web: sorry message once the ad is filled','Sorry for the ad' in th,th)
+        await pg.evaluate("document.querySelector('#adBar .adx').click()"); await pg.wait_for_timeout(300)
+        check('ads web: Hide closes the bar',await pg.evaluate("!document.getElementById('adBar')"))
+        check('ads web: spaced out after one shows',await pg.evaluate("__np.ADS.why()")=='too soon')
+        await pg.evaluate("document.getElementById('setBtn').click()"); await pg.wait_for_timeout(500)
+        check('ads web: Settings has Ad privacy choices',await pg.evaluate("document.getElementById('settings').innerText.indexOf('Ad privacy choices')>=0"))
+        check('no script errors (ads web)',not werr,werr)
+        await ctx.close()
+
         # 4c decision day, growing pond, trending
         ctx=await b.new_context(viewport={'width':390,'height':780},is_mobile=True,has_touch=True); pg=await ctx.new_page(); merr=[]
         pg.on('pageerror',lambda e:merr.append(str(e)))

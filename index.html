@@ -663,6 +663,11 @@ h1{color:var(--ink)}
 
 #adThanks{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);transform:translate(-50%,-20px);z-index:90;background:var(--sheet,#fbf6ec);color:var(--ink);padding:10px 18px;border-radius:999px;font-weight:700;font-size:calc(14px*var(--tx,1));box-shadow:0 6px 20px rgba(0,0,0,.18);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #adThanks.on{opacity:1;transform:translate(-50%,0)}
+#adBar{position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:30;max-width:728px;margin:0 auto;background:var(--sheet,#fbf6ec);color:var(--muted,#5b6b66);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:6px 10px 8px;animation:adBarIn .3s ease-out}
+#adBar .adl{display:flex;justify-content:space-between;align-items:center;font-size:calc(12px*var(--tx,1));margin:0 2px 6px}
+#adBar .adx{border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;padding:8px 6px;cursor:pointer}
+#adBar ins.adsbygoogle{display:block;width:100%;height:100px;max-height:100px;overflow:hidden;background:rgba(0,0,0,.04);border-radius:10px}
+@keyframes adBarIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #adMock{position:absolute;inset:0;z-index:95;background:rgba(10,20,25,.92);display:grid;place-items:center;color:#fff;text-align:center}
 #adMock b{font-size:28px}#adMock span{display:inline-block;margin-top:10px;font-size:22px;font-weight:800}
 /* linked partner's opinion on a bubble */
@@ -3115,7 +3120,9 @@ var ADS_CFG={
   on:false,                 /* master switch */
   testAds:true,             /* Google test ads until launch */
   iosUnit:"",               /* AdMob interstitial unit id, e.g. ca-app-pub-XXXX/NNNN */
-  webClient:"",             /* AdSense publisher id for the Ad Placement API, e.g. ca-pub-XXXX */
+  webClient:"ca-pub-5133276946949088", /* AdSense publisher id */
+  webSlot:"2894215359",     /* AdSense display unit "Name Pond pause banner" */
+  barMs:20e3,               /* how long the web ad bar stays up */
   firstActiveMs:5*60e3, gapMs:4.5*60e3, sessionGapMs:30*60e3
 };
 if(NP_STAGE)ADS_CFG.on=false;/* never real ads on the test site; ?adtest=1 still previews */
@@ -3126,7 +3133,7 @@ var ADS=(function(){
   function keep(){try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
   var now=Date.now();if(!st.seen||now-st.seen>ADS_CFG.sessionGapMs)st.s++;st.seen=now;keep();
   setInterval(function(){if(document.hidden)return;active+=1000;if(active%10000===0){st.seen=Date.now();keep();}},1000);
-  function provider(){if(mock)return "mock";if(!ADS_CFG.on)return "";if(NATIVE)return plug("AdMob")?"admob":"";return ADS_CFG.webClient?"web":"";}
+  function provider(){if(mock)return "mock";if(!ADS_CFG.on)return "";if(NATIVE)return plug("AdMob")?"admob":"";return ADS_CFG.webClient&&ADS_CFG.webSlot?"web":"";}
   function uiBusy(){
     var it=document.getElementById("intro");if(document.hidden||(it&&it.style.display!=="none"&&it.childNodes.length))return true;
     var onb=document.getElementById("onb");if(onb&&onb.classList.contains("open"))return true;
@@ -3173,13 +3180,30 @@ var ADS=(function(){
     if(attAsked||!AM||!AM.trackingAuthorizationStatus)return Promise.resolve();attAsked=true;
     return AM.trackingAuthorizationStatus().then(function(r){if(r&&r.status==="notDetermined")return AM.requestTrackingAuthorization();}).catch(function(){});
   }
-  /* --- web: Google Ad Placement API (adBreak) --- */
+  /* --- web: standard AdSense display unit. Google's own consent messages (Privacy & messaging: EEA/UK/CH + US states)
+         load with this script and hold back personalized ads until the visitor chooses. --- */
   function webInit(){
-    if(webReady||NATIVE||!ADS_CFG.on||!ADS_CFG.webClient)return;webReady=true;
-    window.adsbygoogle=window.adsbygoogle||[];window.adBreak=window.adConfig=function(o){window.adsbygoogle.push(o);};
+    if(webReady||NATIVE||!ADS_CFG.on||!ADS_CFG.webClient||!ADS_CFG.webSlot)return;webReady=true;
+    window.adsbygoogle=window.adsbygoogle||[];
     var sc=document.createElement("script");sc.async=true;sc.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(ADS_CFG.webClient);
-    sc.setAttribute("data-ad-client",ADS_CFG.webClient);if(ADS_CFG.testAds)sc.setAttribute("data-adbreak-test","on");sc.crossOrigin="anonymous";
-    document.head.appendChild(sc);try{window.adConfig({preloadAdBreaks:"on",sound:"on"});}catch(e){}
+    sc.crossOrigin="anonymous";document.head.appendChild(sc);
+  }
+  function webBar(){
+    var old=document.getElementById("adBar");if(old)old.remove();
+    var bar=document.createElement("div");bar.id="adBar";bar.setAttribute("role","complementary");bar.setAttribute("aria-label","Advertisement");
+    var top=document.createElement("div");top.className="adl";var lab=document.createElement("span");lab.textContent="Advertisement";var hb=document.createElement("button");hb.type="button";hb.className="adx";hb.textContent="Hide";top.appendChild(lab);top.appendChild(hb);
+    var ins=document.createElement("ins");ins.className="adsbygoogle";ins.setAttribute("data-ad-client",ADS_CFG.webClient);ins.setAttribute("data-ad-slot",ADS_CFG.webSlot);ins.setAttribute("data-ad-format","horizontal");ins.setAttribute("data-full-width-responsive","true");if(ADS_CFG.testAds)ins.setAttribute("data-adtest","on");
+    bar.appendChild(top);bar.appendChild(ins);document.getElementById("app").appendChild(bar);
+    var filled=false,over=false,tk=0,t0=Date.now();
+    function end(){if(over)return;over=true;clearInterval(tk);bar.remove();done(filled);}
+    hb.addEventListener("click",end);
+    try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){end();return;}
+    tk=setInterval(function(){
+      var stt=ins.getAttribute("data-ad-status"),age=Date.now()-t0;
+      if(!filled&&stt==="filled"){filled=true;thanks();t0=Date.now();}
+      else if(!filled&&(stt==="unfilled"||age>6000))end();
+      else if(filled&&age>ADS_CFG.barMs)end();
+    },400);
   }
   /* --- preview without an ad account: ?adtest=1 --- */
   function mockAd(){
@@ -3192,7 +3216,8 @@ var ADS=(function(){
     var pv=provider();
     if(pv==="mock"){mockAd();return true;}
     if(pv==="web"){
-      try{window.adBreak({type:"next",name:reason||"pause",beforeAd:function(){try{window.__np.evOff();}catch(e){}},afterAd:function(){try{startEvents();}catch(e){}},adBreakDone:function(i){done(!!(i&&i.breakStatus==="viewed"));}});}catch(e){showing=false;}
+      if(!webReady){showing=false;return false;}
+      try{webBar();}catch(e){showing=false;}
       return true;
     }
     if(pv==="admob"){
@@ -3208,7 +3233,9 @@ var ADS=(function(){
     if(st.s<=1&&!mock)return;
     if(NATIVE)amInit().then(function(a){if(a)prep();});else webInit();
   },4000);
-  var api={pause:pause,why:why,state:function(){return {session:st.s,active:active,shown:st.n,provider:provider(),showing:showing};},_t:function(o){if(o.active!=null)active=o.active;if(o.session!=null)st.s=o.session;if(o.mock!=null)mock=o.mock;}};
+  function choices(){try{window.googlefc=window.googlefc||{};googlefc.callbackQueue=googlefc.callbackQueue||[];googlefc.callbackQueue.push(function(){try{googlefc.showRevocationMessage();}catch(e){}});return true;}catch(e){return false;}}
+  function canChoose(){return !NATIVE&&webReady;}
+  var api={choices:choices,canChoose:canChoose,pause:pause,why:why,state:function(){return {session:st.s,active:active,shown:st.n,provider:provider(),showing:showing};},_t:function(o){if(o.on!=null)ADS_CFG.on=!!o.on;if(o.init)webInit();if(o.active!=null)active=o.active;if(o.session!=null)st.s=o.session;if(o.mock!=null)mock=o.mock;}};
   try{window.__np=window.__np||{};window.__np.ADS=api;}catch(e){}
   return api;
 })();
@@ -3815,6 +3842,7 @@ var TREND=(function(){
       h+='<p class="src">If you share, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. Names many families like can show up, without anyone’s details, in the Trending list. Turning it off deletes what was shared.</p>';
     }else h+='<p class="src">Your names, votes and notes stay on this device. Name Pond sends no analytics unless you opt in. Name Pond is free and may show short ads at natural pauses, never during your first visit. Ads are provided by Google, which can use cookies and device data to show and measure them. <a href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a> and <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google ad settings</a>.</p>';
     if(ACCT.on())h+='<p class="src">Signing in is optional. If you sign in, your pond (names, votes, notes, last name, due date, your other children’s names and your state, if you set one) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
+    try{if(ADS.canChoose())h+='<p class="sline"><button type="button" class="link" data-s="adchoices">Ad privacy choices</button></p>';}catch(e){}
     h+='<h3 aria-level="2">Your pond</h3>';
     h+='<div class="sblock"><b>Growing pond</b><small style="display:block;color:var(--muted);margin-top:2px">'+esc(GROW.status())+'</small><div class="sgrow"><label for="dueIn" style="font-weight:700">Due date</label><input type="date" id="dueIn" value="'+esc(S.fam.due||"")+'"></div></div>';
     var sbl=sibs();
@@ -3861,6 +3889,7 @@ var TREND=(function(){
     if(a==="ana"){var was=AN.consent();AN.setConsent(was?"no":"yes");render();toast(was?"Sharing is off. Your shared data was deleted.":"Thanks. Sharing is on.");return;}
     if(a==="anaDelete"){AN.forget();toast("Your shared usage data was deleted.");return;}
     if(a==="removed"){close();openMenu("removed");return;}
+    if(a==="adchoices"){try{ADS.choices();}catch(e){}return;}
     if(a==="bug"){close();openBug();return;}
     if(a==="replay"){close();playIntro();return;}
     if(a==="tour"){close();setTimeout(function(){TOUR.start();},420);return;}
