@@ -33,4 +33,4 @@ See `ios-app/LAUNCH-GUIDE.md`. In short, on a Mac: `cd ios-app && npm install &&
 
 ## Data
 
-US Social Security Administration birth records (1880 to 2024) via the MIT-licensed `usbabynames` and `dxdc/babynames` projects (see the LICENSE files). Meanings, nicknames and pronunciations are informational and not human-verified.
+US Social Security Administration birth records (1880 to 2024) via the MIT-licensed `usbabynames` and `dxdc/babynames` projects (see the LICENSE files). Meanings, nicknames and pronunciations are informational and not human-verified. Popularity by state comes straight from the SSA's state files (`states.json`, rebuilt with `python3 tools/build_states.py namesbystate.zip`).

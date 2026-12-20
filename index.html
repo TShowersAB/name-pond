@@ -900,6 +900,28 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 .trow .chip{flex:0 1 auto}
 .trow .tc{margin-left:auto;font-size:calc(13px*var(--tx,1));color:var(--muted);white-space:nowrap}
 .tsrc{font-size:calc(13px*var(--tx,1));color:var(--muted);background:var(--soft);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+/* popularity by state (states.js) */
+.obody select.osel,#sWhere,#stPick{width:100%;font:inherit;font-size:calc(16px*var(--tx,1));font-weight:600;border:2px solid transparent;border-radius:18px;padding:12px 14px;min-height:50px;background:var(--soft);color:var(--ink)}
+.obody select.osel{background:#fff;font-size:calc(17px*var(--tx,1))}
+.obody select.osel+.trust{margin-top:12px}
+#sWhere{width:auto;max-width:160px;min-height:44px;padding:8px 12px}
+.stmap{margin:4px 0 6px}
+.stgrid{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;max-width:440px}
+.stt{aspect-ratio:1;min-width:0;border:0;border-radius:7px;padding:0;font:700 calc(9px*var(--tx,1))/1 var(--mono);letter-spacing:0;color:#25302c;background:#eee6d3;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08);cursor:pointer}
+.stt.b1,.stkey .b1{background:#1d5a74}.stt.b2,.stkey .b2{background:#2a7396}.stt.b3,.stkey .b3{background:#3f8bad}.stt.b4,.stkey .b4{background:#5fa3c0}
+.stt.b5,.stkey .b5{background:#86bcd2}.stt.b6,.stkey .b6{background:#acd2e0}.stt.b7,.stkey .b7{background:#cfe5ec}.stt.b8,.stkey .b8{background:#e6efe8}.stkey .b0{background:#eee6d3}
+.stt.b1,.stt.b2,.stt.b3,.stt.b4{color:#fff}
+.stt.me{outline:3px solid var(--heart);outline-offset:-1px}
+.stt.on{outline:3px solid var(--ink);outline-offset:-1px}
+.stkey{display:flex;align-items:center;gap:3px;margin:8px 0 2px;font-size:calc(11px*var(--tx,1));color:var(--muted)}
+.stkey i{width:16px;height:10px;border-radius:4px;display:inline-block}
+.stkey span{margin:0 4px}
+.stcap{margin:6px 0 4px;font-size:calc(15px*var(--tx,1))}
+.stseg{margin:0 0 12px}
+.sth{margin:14px 0 8px;font-size:calc(13px*var(--tx,1));text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.stask{margin-top:16px;background:var(--soft);border-radius:16px;padding:12px 14px}
+.stask label{display:block;margin-bottom:8px}.stask small{display:block;color:var(--muted);font-size:calc(13px*var(--tx,1));margin-top:2px}
+.stask select{background:var(--sheet)}
 /* ---------- scene layering: one fixed order, back to front ----------
    night tint, stars, sun/moon, clouds, mountains, sky visitors (birds, planes, kites),
    shore scenery (trees, cottage, balloon), shore visitors (families, animals),
@@ -1008,6 +1030,7 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 </div>
 
 <script src="sound.js"></script>
+<script src="states.js"></script>
 <script src="curated.js"></script>
 <script>
 (function(){
@@ -1531,6 +1554,7 @@ function renderDetail(keepScroll){
         h+='<div class="sparkx"><span>1880</span><span>1950</span><span>2020s</span></div>';
         h+='<p class="note" style="margin-top:8px">Most popular in the '+d.peak+'s'+(d.rank&&d.rank<9000?', and ranked #'+d.rank.toLocaleString()+' in recent US births':'')+'.</p>';
       }
+      if(window.STPOP)h+='<h3 aria-level="2">Popularity by state</h3>'+STPOP.mapHtml(n.name);
       if(d.figs&&d.figs.length)h+='<h3 aria-level="2">Famous namesakes</h3><ul class="ul">'+d.figs.map(function(f){return "<li>"+esc(f)+"</li>";}).join("")+'</ul>';
       if(d.fact)h+='<h3 aria-level="2">Fun fact</h3><p>'+esc(d.fact)+'</p>';
       if(d.notes)h+='<h3 aria-level="2">Background</h3><p>'+esc(d.notes)+'</p><p class="note" style="margin-top:6px">Background text comes from an open dataset written by an AI model and may contain mistakes.</p>';
@@ -2307,14 +2331,14 @@ function weeksTo(d){if(!d)return null;var t=new Date(d+"T12:00:00").getTime()-Da
 function updSub(){var w=weeksTo(S.fam.due),el=$("sub");if(el)el.textContent=((S.chosen&&S.chosen.name?"You chose "+S.chosen.name+" \uD83D\uDC9B ":"")+(w?w+(w===1?" week":" weeks")+" to go. ":"")+(S.chosen&&S.chosen.name?"":TAPW+" a name to open it")).trim();}
 function openOnb(){
   ONB=JSON.parse(JSON.stringify(S.prof||profDefaults()));
-  ONB.last=S.fam.last||"";ONB.me=S.fam.a&&S.fam.a!=="Me"?S.fam.a:"";ONB.partner=S.fam.b&&S.fam.b!=="Partner"?S.fam.b:"";ONB.due=S.fam.due||"";
+  ONB.last=S.fam.last||"";ONB.me=S.fam.a&&S.fam.a!=="Me"?S.fam.a:"";ONB.partner=S.fam.b&&S.fam.b!=="Partner"?S.fam.b:"";ONB.due=S.fam.due||"";ONB.where=S.where||"";
   STEPS=CORE;onbStep=0;onbPicks=[];onbSeen={};
   $("onb").classList.add("open");renderOnb();
 }
 function closeOnb(){$("onb").classList.remove("open");}
 function tog(arr,v,max){var i=arr.indexOf(v);if(i>-1)arr.splice(i,1);else{if(max&&arr.length>=max)arr.shift();arr.push(v);}}
 function listFrom(txt){return (txt||"").split(/[,\n]+/).map(function(x){return x.trim().replace(/\s+/g," ");}).filter(Boolean).slice(0,12);}
-var CORE=["welcome","baby","vibes","pop","picks"],FULL=["welcome","baby","vibes","pop","roots","colors","stickers","names","picks"],STEPS=CORE;
+var CORE=["welcome","baby","vibes","pop","where","picks"],FULL=["welcome","baby","vibes","pop","roots","colors","stickers","names","where","picks"],STEPS=CORE;
 function oShapes(){
   return '<svg class="oshape" style="right:-52px;top:-34px;opacity:.55" width="130" height="130" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#f6a5b8"/></svg>'+
          '<svg class="oshape" style="left:-58px;bottom:-30px;opacity:.7" width="110" height="110" viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="8" width="84" height="84" rx="32" fill="#f3c14f" transform="rotate(-10 50 50)"/></svg>';
@@ -2349,6 +2373,7 @@ function renderOnb(){
     h+='</div>';
     h+='<p style="margin-top:16px"><button type="button" class="obtn back" data-o="refine" style="width:100%">Fine-tune: roots, colors, stickers, favorite names</button></p><p class="lead" style="margin-top:8px;font-size:14px">Optional. You can also tap Next to see your first picks now.</p>';
   }
+  if(st==="where"){h+=window.STPOP?STPOP.onbHtml(ONB.where):'<h2>Almost there.</h2>';}
   if(st==="roots"){
     h+='<h2>Any family roots to honor?</h2><p class="lead">Optional. Pick any origins you’d like to lean toward.</p><div class="ochips">'+ROOTS.map(function(v){return '<button type="button" class="ochip" data-o="root" data-v="'+v[0]+'" aria-pressed="'+(ONB.roots.indexOf(v[0])>-1)+'">'+v[1]+'</button>';}).join("")+'</div>';
   }
@@ -2485,6 +2510,7 @@ function finishOnb(skip){haptic("success");
   if(skip){S.onb="skip";save();closeOnb();try{TOUR.maybe();}catch(e){}return;}
   var pf=ONB,less=((S.prof&&S.prof.less)||[]).filter(function(id){var v=id.slice(2);return pf.vibes.indexOf(v)<0&&pf.roots.indexOf(v)<0;});
   S.prof={less:less,gender:pf.gender,neutral:pf.neutral===0?0:1,vibes:pf.vibes.slice(),pop:pf.pop,roots:pf.roots.slice(),pals:pf.pals.slice(),stk:pf.stk.slice(),loved:pf.loved.slice(),avoid:pf.avoid.slice()};
+  S.where=pf.where||"";
   S.fam.last=pf.last||"";S.fam.a=pf.me||"Me";S.fam.b=pf.partner||"Partner";S.fam.due=pf.due||"";
   // remove untouched starter names
   var starters={olivia:1,ada:1,clara:1,henry:1,felix:1,theodore:1,rowan:1,jules:1,remy:1};
@@ -2966,6 +2992,7 @@ var ACCT=(function(){
     res.fam=res.fam||{};["last","a","b","due","nosibs"].forEach(function(k){if(!res.fam[k]&&S.fam&&S.fam[k])res.fam[k]=S.fam[k];});
     var sbm=Array.isArray(res.fam.sibs)?res.fam.sibs.slice():[];sibs().forEach(function(x){if(sbm.length<SIBMAX&&!sbm.some(function(y){return lc(y)===lc(x);}))sbm.push(x);});if(sbm.length)res.fam.sibs=sbm;
     if(!res.prof&&S.prof)res.prof=S.prof;
+    if(!res.where&&S.where)res.where=S.where;
     if(!res.chosen&&S.chosen)res.chosen=S.chosen;
     res.onb=res.onb||S.onb;res.ui=S.ui;res.order=(res.order||[]).concat((S.order||[]).filter(function(x){return (res.order||[]).indexOf(x)<0;}));
     return res;
@@ -3714,8 +3741,14 @@ var TREND=(function(){
     });
   }
   function real(){return rows&&rows.length>=MIN?rows:null;}
-  function rowHtml(p,i,right){return '<div class="trow"><span class="tr">'+(i+1)+'</span>'+chipHtml(p)+'<span class="tc">'+right+'</span></div>';}
   function html(noLoad){
+    if(!window.STPOP)return usHtml(noLoad);
+    var seg=STPOP.segHtml();
+    if(STPOP.on()){var bs={k:{},pr:{}};S.removed.forEach(function(k){var q=POOLMAP[k];bs.k[k]=1;if(q){if(q.pron)bs.pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){bs.k[lc(v)]=1;});}});return seg+STPOP.topHtml(grpOK,function(p){return blocked(p,bs);},chipHtml,mcat,POOLMAP);}
+    return seg+usHtml(noLoad)+STPOP.askHtml();
+  }
+  function rowHtml(p,i,right){return '<div class="trow"><span class="tr">'+(i+1)+'</span>'+chipHtml(p)+'<span class="tc">'+right+'</span></div>';}
+  function usHtml(noLoad){
     if(!noLoad)load();
     var r=real(),h='';
     if(r){
@@ -3773,6 +3806,7 @@ var TREND=(function(){
       if(sd.sfx)h+='<div class="svol"><label for="svolIn">Effects volume</label><input type="range" id="svolIn" min="0" max="100" step="5" value="'+Math.round(sd.svol*100)+'"></div>';
       if(NATIVE||/iPhone|iPad|iPod/.test(navigator.userAgent))h+='<p class="src">On iPhone, the silent switch mutes Name Pond’s sounds too.</p>';
     }
+    if(window.STPOP)h+=STPOP.settingsHtml(row);
     h+='<h3 aria-level="2">Privacy</h3>';
     if(AN.enabled()){
       var shared=AN.consent();
@@ -3780,7 +3814,7 @@ var TREND=(function(){
       if(shared)h+='<p class="sline"><button type="button" class="link" data-s="anaDelete">Delete my shared usage data</button></p>';
       h+='<p class="src">If you share, Name Pond sends which names you like, keep or remove, which features you use, how long you use the app, your device type and your country, tied to a random ID. Names many families like can show up, without anyone’s details, in the Trending list. Turning it off deletes what was shared.</p>';
     }else h+='<p class="src">Your names, votes and notes stay on this device. Name Pond has no ads and no analytics.</p>';
-    if(ACCT.on())h+='<p class="src">Signing in is optional. If you sign in, your pond (names, votes, notes, last name, due date and your other children’s names) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
+    if(ACCT.on())h+='<p class="src">Signing in is optional. If you sign in, your pond (names, votes, notes, last name, due date, your other children’s names and your state, if you set one) is saved to your account so it works on any device. Only you can read it, and you can delete your account at any time.</p>';
     h+='<h3 aria-level="2">Your pond</h3>';
     h+='<div class="sblock"><b>Growing pond</b><small style="display:block;color:var(--muted);margin-top:2px">'+esc(GROW.status())+'</small><div class="sgrow"><label for="dueIn" style="font-weight:700">Due date</label><input type="date" id="dueIn" value="'+esc(S.fam.due||"")+'"></div></div>';
     var sbl=sibs();
@@ -3872,7 +3906,7 @@ var TOUR=(function(){
     {id:"kept",t:["#keptBtn"],before:menuShut,title:"Your shortlist",body:"Names you keep gather here. Open it to compare your favorites side by side and try them with your last name."},
     {id:"fab",t:["#fab"],before:menuShut,title:"Add names",body:"Whenever you want more names, start here. Let’s take a peek inside."},
     {id:"add",t:["#menu #nameIn","#menu [data-m=addtyped]"],live:true,before:function(){menuTo("add");},title:"Add your own",body:"Type a name you love, or a few separated by commas, then tap Add to the pond. Go ahead and try one if you like."},
-    {id:"disc",t:["#menu .seg","#menu .dsub"],before:function(){menuTo("foryou");},title:"Discover new names",body:"For you suggests names that fit what you keep. Trending shows what other families like, Browse has the whole list, and Random is a lucky dip."},
+    {id:"disc",t:["#menu .seg","#menu .dsub"],before:function(){menuTo("foryou");},title:"Discover new names",body:"For you suggests names that fit what you keep. Trending shows what other families like and what’s popular in your state, Browse has the whole list, and Random is a lucky dip."},
     {id:"browse",t:["#menu .flt","#menu #q"],live:true,before:function(){menuTo("browse");},title:"Browse every name",body:"Search the full list or narrow it with filters. Tap a name to drop it into your pond. A ✓ means it’s already there."},
     {id:"done",t:["#setBtn"],before:menuShut,title:"You’re all set",body:"Sound, looks and privacy live in Settings. You can replay this tour there any time.",next:"Start picking"}
   ];
