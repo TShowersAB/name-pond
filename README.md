@@ -9,7 +9,7 @@ Live site: https://name-pond.com/
 
 | Path | What it is |
 |---|---|
-| `index.html`, `curated.js`, `names.json`, `fonts/`, icons, `manifest.webmanifest`, `sw.js` | The web app. This is the single source of truth; GitHub Pages serves it from `main`. |
+| `index.html`, `sound.js` (seasonal music and action tones, all synthesized, no audio files), `curated.js`, `names.json`, `fonts/`, icons, `manifest.webmanifest`, `sw.js` | The web app. This is the single source of truth; GitHub Pages serves it from `main`. |
 | `supabase/` | Database schema, reports and setup notes for accounts and opt-in analytics. |
 | `ios-app/` | The iPhone app (Capacitor + Xcode project), App Store listing, screenshots, plan and launch guide. |
 | `docs/` | Privacy policy and support page (served at `/docs/...`), data audit, third-party notices. |

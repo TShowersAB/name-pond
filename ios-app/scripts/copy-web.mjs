@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
 const out = join(here, "..", "www");
 const files = [
-  "index.html", "curated.js", "names.json", "fonts.css", "fonts",
+  "index.html", "sound.js", "curated.js", "names.json", "fonts.css", "fonts",
   "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon-32.png",
   "LICENSE-usbabynames.txt", "LICENSE-dxdc-babynames.txt",
 ];
