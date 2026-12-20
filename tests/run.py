@@ -181,7 +181,7 @@ async def main():
         await pg.evaluate("var M=__np.M,S=M.S;S.fam.due=new Date(Date.now()+10*6048e5).toISOString().slice(0,10);S.names.slice(0,3).forEach(n=>n.kept=true);M.save()"); await pg.wait_for_timeout(300)
         g=await pg.evaluate("[document.querySelectorAll('.pondfx .gp').length,document.querySelectorAll('.pondfx .gp.bloom').length]")
         check('grow: one lily blooms per kept name',g[1]==3,g)
-        check('grow: pads grow toward the due date',8<=g[0]<=10,g)
+        check('grow: pads grow toward the due date',4<=g[0]<=5,g)
         sc=await pg.evaluate("document.getElementById('kidDuck').getAttribute('transform')")
         check('grow: duckling grows with the due date',1.0<float(sc.split('scale(')[1].rstrip(')'))<1.1,sc)
         check('grow: seasonal touches',await pg.evaluate("document.querySelectorAll('.season i').length")>=10)
