@@ -1,7 +1,7 @@
 # Name Pond
 
 A cozy baby name picker. Float names on a pond, hear them spoken, like and vote with a partner, and rank a shortlist.
-Free, no ads, works offline. Everything stays on the device unless someone signs in to sync their pond or opts in to anonymous usage sharing.
+Free, works offline. May show short ads at natural pauses (off until launch). Everything stays on the device unless someone signs in to sync their pond or opts in to anonymous usage sharing.
 
 Live site: https://name-pond.com/
 

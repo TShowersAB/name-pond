@@ -2,12 +2,12 @@
 
 **App name (30 max):** Name Pond: Baby Names
 **Subtitle (30 max):** Cozy baby name picker
-**Promotional text (170 max):** Float your favorite names on a cozy pond, vote with your partner, rank a shortlist and see how each name sounds with your last name. Free, no ads, no account needed.
+**Promotional text (170 max):** Float your favorite names on a cozy pond, vote with your partner, rank a shortlist and see how each name sounds with your last name. Free, no account needed.
 **Keywords (100 max):** baby names,name picker,newborn,pregnancy,nursery,partner,nicknames,meaning,pronunciation,shortlist
 **Category:** Primary Lifestyle. Secondary Reference.
 **Age rating:** 4+ (answer "None" to every content question).
 **Screenshots:** 6 per size (cabin intro, setup, first picks, pond, name detail, night mode).
-**Price:** Free (no in-app purchases, no ads).
+**Price:** Free (no in-app purchases; may show short ads once enabled).
 **Support URL / Privacy Policy URL:** host docs/privacy-policy.html and docs/support.html (GitHub Pages or any static host) and paste the URLs.
 **Copyright:** 2026 <Your name>
 
@@ -33,7 +33,7 @@ WHAT YOU CAN DO
 - Optional daily name idea (a local reminder at 9 am; you choose)
 
 PRIVATE BY DESIGN
-No ads and no tracking. You don't need an account: your names, votes and notes stay on your iPhone, and browsing works offline. If you want, you can save your pond to a free account to sync it, or share anonymous usage to help improve suggestions. Both are off until you turn them on.
+Short ads may appear at natural pauses, never in your first visit. You don't need an account: your names, votes and notes stay on your iPhone, and browsing works offline. If you want, you can save your pond to a free account to sync it, or share anonymous usage to help improve suggestions. Both are off until you turn them on.
 
 Name data is based on U.S. Social Security Administration birth records (1880-2024). Meanings, pronunciations and nicknames are informational and may not be perfect, so double-check anything that matters to you.
 
@@ -47,7 +47,7 @@ Name Pond is a native iPhone app (Capacitor shell with a bundled offline web UI)
 store/screenshots/ has 1320x2868 (6.9") and 1284x2778 (6.5") sets: cabin intro, setup, first picks, pond, name detail. The App Store may ask for other sizes; the 6.9" set can be reused for those.
 
 ## App Privacy ("nutrition label")
-Tracking: **No**. Data collected (none of it used for tracking):
+Ads (once on, Google AdMob): **Tracking: Yes**, only if the user allows the iOS tracking prompt. Declare Device ID and Product Interaction as used for Third-Party Advertising. Re-check Xcode's privacy report after adding the AdMob plugin. Other data collected:
 - **Contact Info, Email Address:** linked to the user, App Functionality (optional account).
 - **User Content, Other User Content:** linked to the user, App Functionality (the saved pond, for accounts only).
 - **Identifiers, Device ID:** not linked, Analytics (random ID, only with opt-in).
