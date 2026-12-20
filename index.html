@@ -1729,9 +1729,62 @@ function addNames(list){
 var POPS=[["any","Any"],["t100","Top 100"],["t500","Top 500"],["t1000","Top 1,000"],["unc","Uncommon"],["rare","Rare"]];
 var ERAS=[["any","Any"],["pre","Before 1950"],["mid","1950 to 1979"],["late","1980 to 1999"],["y2000","2000s"],["y2010","2010s and later"]];
 var NICKS=[["any","Any"],["differ","Kid and grown-up nicknames differ"]];
-function FL(){S.ui.flt=S.ui.flt||{pop:"any",era:"any"};S.ui.flt.nick=S.ui.flt.nick||"any";return S.ui.flt;}
+var LENS=[["any","Any"],["short","Short (4 or less)"],["medium","Medium (5-6)"],["long","Long (7+)"]];
+var SYLS=[["any","Any"],["1","1"],["2","2"],["3","3"],["4","4 or more"]];
+var TRENDS=[["any","Any"],["rising","Rising"],["steady","Steady"],["falling","Falling"]];
+var FDEF={pop:"any",era:"any",nick:"any",start:"",len:"any",syl:"any",org:"any",trend:"any"};
+function FL(){
+  var f=S.ui.flt=S.ui.flt||{};
+  for(var k in FDEF)if(f[k]==null)f[k]=FDEF[k];
+  /* Random used to keep its own starts-with, length and origin. Move them to the shared filters once. */
+  var r=S.ui.rand;
+  if(r&&!f.mig){f.mig=1;if(r.start&&!f.start)f.start=r.start;if(r.len&&r.len!=="any"&&f.len==="any")f.len=r.len;if(r.org&&r.org!=="any"&&f.org==="any")f.org=r.org;}
+  return f;
+}
+/* Syllables: the data has a count for most names; guess the rest from vowel groups. */
+function sylGuess(k){
+  var w=lc(k).replace(/[^a-z]/g,"");if(!w)return 0;
+  var g=w.replace(/(?:[^laeiouy]e)$/,function(m){return m[0];}).replace(/^y/,"").match(/[aeiouy]+/g);
+  var n=g?g.length:1;
+  if(/[^aeiou]le$/.test(w))n++;
+  return Math.max(1,n);
+}
+/* Most names carry an IPA pronunciation, which counts syllables better than spelling, so try it first. */
+var IPAV="aeiouyɑæɐɒɔəɘɚɛɜɝɪʊʌøœɨʉɯɤʏ",IPAD={"eɪ":1,"aɪ":1,"ɔɪ":1,"oʊ":1,"aʊ":1,"əʊ":1,"ɑɪ":1,"ɑʊ":1,"ɛə":1,"eə":1,"ɪə":1,"ʊə":1};
+function sylIpa(pr){
+  pr=(pr||"").split(/[,;\/]/)[0];
+  if(!/[ˈˌɑæɐɒɔəɛɜɪʊʌθðʃʒŋ]/.test(pr)||/[A-Z]/.test(pr))return 0;
+  var s=pr.replace(/[ˈˌ.ːˑ\s()\-]/g,""),n=0,prev="";
+  for(var i=0;i<s.length;i++){
+    var c=s[i];
+    if(c==="\u0329"){n++;prev="";continue;}
+    if(IPAV.indexOf(c)>-1){var dp=prev&&IPAD[prev+c];if(!dp)n++;prev=dp?"":c;}else prev="";
+  }
+  if(n&&/[^aeiouyɑæɐɒɔəɘɚɛɜɝɪʊʌ][nlm]$/.test(s)&&!/[rɹ][nlm]$/.test(s))n++;
+  return n;
+}
+function sylOf(p){if(p.syl==null)p.syl=sylIpa(p.pron)||p.sy||sylGuess(p.key);return p.syl;}
+/* Trend: births per year in 2020-2024 against the 2010s, from the by-decade history. The last digit covers 5 years, so it is doubled. */
+function trendOf(p){
+  if(p.trd!=null)return p.trd;
+  var t="",h=p.hist||"";
+  if(p.v&&p.v.indexOf("rising")>-1)t="rising";
+  else if(h.length===15){
+    var a=+h[13],b=+h[14]*2;
+    if(a||b)t=(b>=a+2&&b>=a*1.4)?"rising":(b<=a-2&&b<=a*.7)?"falling":"steady";
+  }
+  return (p.trd=t);
+}
 function passFlt(p){
   var f=FL();
+  if(f.start&&p.key.indexOf(lc(f.start))!==0)return false;
+  if(f.len!=="any"){var L=p.key.replace(/[^a-z]/g,"").length;
+    if(f.len==="short"&&L>4)return false;
+    if(f.len==="medium"&&(L<5||L>6))return false;
+    if(f.len==="long"&&L<7)return false;}
+  if(f.syl!=="any"){var sy=sylOf(p);if(f.syl==="4"?sy<4:sy!==+f.syl)return false;}
+  if(f.org!=="any"&&!p.orgs.some(function(o){return lc(o)===f.org;}))return false;
+  if(f.trend!=="any"&&trendOf(p)!==f.trend)return false;
   if(f.nick==='differ'&&!nickSplit(p.nick).differ)return false;
   if(f.pop==="t100"&&p.rank>100)return false;
   if(f.pop==="t500"&&p.rank>500)return false;
@@ -1749,16 +1802,35 @@ function passFlt(p){
   return true;
 }
 function lbl(list,v){for(var i=0;i<list.length;i++)if(list[i][0]===v)return list[i][1];return "";}
-function fltActive(){var f=FL();return (f.pop!=="any"?1:0)+(f.era!=="any"?1:0)+(f.nick!=="any"?1:0);}
+function fltParts(){
+  var f=FL();
+  return [f.start?"Starts with "+cap(lc(f.start)):"",f.len!=="any"?lbl(LENS,f.len).replace(/ \(.*/,""):"",f.syl!=="any"?(f.syl==="4"?"4+ syllables":f.syl+(f.syl==="1"?" syllable":" syllables")):"",
+    f.org!=="any"?cap(f.org):"",f.trend!=="any"?lbl(TRENDS,f.trend):"",
+    f.pop!=="any"?lbl(POPS,f.pop):"",f.era!=="any"?lbl(ERAS,f.era):"",f.nick!=="any"?"Nicknames":""].filter(Boolean);
+}
+function fltActive(){return fltParts().length;}
+function fltSum(){var p=fltParts();return p.length?p.join(" · "):"none";}
 function fltHtml(){
   var f=FL(),n=fltActive();
   function row(k,list){return '<div class="chips">'+list.map(function(o){return '<button type="button" class="chip" data-m="fset" data-k="'+k+'" data-v="'+o[0]+'" aria-pressed="'+(f[k]===o[0])+'">'+o[1]+'</button>';}).join("")+'</div>';}
-  var sum=n?'<em>'+[f.pop!=="any"?esc(lbl(POPS,f.pop)):"",f.era!=="any"?esc(lbl(ERAS,f.era)):"",f.nick!=="any"?"Nicknames":""].filter(Boolean).join(" · ")+'</em>':'<em>none</em>';
-  return '<details class="flt" id="flt"'+(S.ui.fopen?" open":"")+'><summary>Filters '+sum+'</summary>'+
+  var orgs=topOrigins();if(f.org!=="any"&&orgs.indexOf(f.org)<0)orgs.push(f.org);
+  return '<details class="flt" id="flt"'+(S.ui.fopen?" open":"")+'><summary>Filters <em id="fltSum">'+esc(fltSum())+'</em></summary>'+
+    '<div class="fld"><span class="l2">Starts with</span><input type="text" id="fst" maxlength="3" placeholder="Any letters, like A or Mar" autocomplete="off" autocapitalize="characters" value="'+esc(f.start)+'" aria-label="Starts with"></div>'+
+    '<div class="fld"><span class="l2">Length</span>'+row("len",LENS)+'</div>'+
+    '<div class="fld"><span class="l2">Syllables</span>'+row("syl",SYLS)+'</div>'+
+    '<div class="fld"><span class="l2">Origin</span><select id="forg" aria-label="Origin"><option value="any">Any origin</option>'+orgs.map(function(o){return '<option value="'+esc(o)+'"'+(f.org===o?" selected":"")+'>'+esc(cap(o))+'</option>';}).join("")+'</select></div>'+
     '<div class="fld"><span class="l2">Popularity</span>'+row("pop",POPS)+'</div>'+
+    '<div class="fld"><span class="l2">Trend</span>'+row("trend",TRENDS)+'</div>'+
     '<div class="fld"><span class="l2">Peak era</span>'+row("era",ERAS)+'</div>'+
     '<div class="fld"><span class="l2">Nicknames</span>'+row("nick",NICKS)+'</div>'+
-    '<p class="note" style="margin:0 0 12px">Popularity is rank among US births from 1995 to 2024. Peak era is the decade a name was given most since 1880.</p></details>';
+    (n?'<p style="margin:0 0 10px"><button type="button" class="link" data-m="fclr">Clear all filters</button></p>':'')+
+    '<p class="note" style="margin:0 0 12px">Popularity is rank among US births from 1995 to 2024. Trend compares US births per year since 2020 with the 2010s. Peak era is the decade a name was given most since 1880.</p></details>';
+}
+/* After a filter changes without a full redraw (typing, the origin list), refresh whatever list is showing. */
+function fltChanged(){
+  blimit=60;save();
+  var s=$("fltSum");if(s)s.textContent=fltSum();
+  refreshRes();refreshSug();updRand();
 }
 function results(q,grp,flt){
   q=lc((q||"").trim());var a=[],b=[];
@@ -1804,16 +1876,9 @@ function sugHtml(){
 S.ui.rand=S.ui.rand||{n:5,start:"",len:"any",pop:"any",org:"any"};
 function RS(){return S.ui.rand;}
 function randPool(){
-  var r=RS(),st=lc((r.start||"").trim()),bs=blockSet();
+  var bs=blockSet();
   return results("",mcat,1).filter(function(p){
-    if(hasName(p.name)||isRemoved(p.name)||blocked(p,bs))return false;
-    if(st&&p.key.indexOf(st)!==0)return false;
-    var L=p.key.length;
-    if(r.len==="short"&&L>4)return false;
-    if(r.len==="medium"&&(L<5||L>6))return false;
-    if(r.len==="long"&&L<7)return false;
-    if(r.org!=="any"&&!p.orgs.some(function(o){return lc(o)===r.org;}))return false;
-    return true;
+    return !(hasName(p.name)||isRemoved(p.name)||blocked(p,bs));
   });
 }
 function topOrigins(){
@@ -1824,16 +1889,10 @@ function randCountText(){
   var r=RS(),m=randPool().length,n=Math.min(r.n,m);
   return {count:m.toLocaleString()+(m===1?" name matches":" names match"),btn:m?"Add "+n+" random "+(n===1?"name":"names"):"No names match these filters"};
 }
-function optChips(key,opts){
-  return '<div class="chips">'+opts.map(function(o){return '<button type="button" class="chip" data-m="rset" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(RS()[key]===o[0])+'">'+o[1]+'</button>';}).join("")+'</div>';
-}
 function randHtml(){
   var r=RS(),t=randCountText();
   if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
   var h=fltHtml()+'<div class="fld"><span class="l2">How many</span><div class="amt"><button type="button" data-m="rstep" data-v="-1" aria-label="Fewer">&minus;</button><input type="number" id="rn" inputmode="numeric" min="1" max="30" value="'+r.n+'" aria-label="Number of names to add"><button type="button" data-m="rstep" data-v="1" aria-label="More">+</button></div></div>';
-  h+='<div class="fld"><span class="l2">Starts with</span><input type="text" id="rs" maxlength="3" placeholder="Any letters, like A or Mar" autocomplete="off" value="'+esc(r.start)+'" aria-label="Starts with"></div>';
-  h+='<div class="fld"><span class="l2">Length</span>'+optChips("len",[["any","Any"],["short","Short (4 or less)"],["medium","Medium (5-6)"],["long","Long (7+)"]])+'</div>';
-  h+='<div class="fld"><span class="l2">Origin</span><select id="ro" aria-label="Origin"><option value="any">Any origin</option>'+topOrigins().map(function(o){return '<option value="'+esc(o)+'"'+(r.org===o?" selected":"")+'>'+esc(cap(o))+'</option>';}).join("")+'</select></div>';
   h+='<p class="rcount" id="rcount">'+t.count+'</p><p><button type="button" class="primary" id="rgo" data-m="rgo">'+t.btn+'</button></p>';
   h+='<p class="note" style="margin-top:8px">The group and filters above apply too. Names you already have or removed are skipped.</p>';
   return h;
@@ -1946,7 +2005,7 @@ function importRaw(raw){
   toast("Imported "+cnt+(cnt===1?" vote":" votes")+(added?" and added "+added+" names":"")+".");
 }
 window.__importRaw=importRaw;
-window.__np={suggest:function(a,b){return suggest(a,b);},mk:function(a,b){return mk(a,b);},catOf:function(a,b){return catOf(a,b);},get ds(){return dsState;},get TOD(){return TOD;},get EVS(){return EVS;},get EVS2(){return EVS2;},famSvg:function(k){return famSvg(k);},evRun:evRun,evReset:function(){evLanes.sky=evLanes.bank=evLanes.water=0;},evOff:function(){evOn=false;clearTimeout(evTimer);},respell:respell,info:info,nickSplit:nickSplit,get POOL(){return POOL;},passFlt:passFlt,get S(){return S;}};
+window.__np={suggest:function(a,b){return suggest(a,b);},mk:function(a,b){return mk(a,b);},catOf:function(a,b){return catOf(a,b);},get ds(){return dsState;},get TOD(){return TOD;},get EVS(){return EVS;},get EVS2(){return EVS2;},famSvg:function(k){return famSvg(k);},evRun:evRun,evReset:function(){evLanes.sky=evLanes.bank=evLanes.water=0;},evOff:function(){evOn=false;clearTimeout(evTimer);},respell:respell,info:info,nickSplit:nickSplit,get POOL(){return POOL;},passFlt:passFlt,sylOf:sylOf,trendOf:trendOf,FL:FL,get S(){return S;}};
 menu.addEventListener("click",function(e){
   var t=e.target.closest("[data-m]");if(!t)return;
   var a=t.dataset.m,v=t.dataset.v;
@@ -1960,6 +2019,7 @@ menu.addEventListener("click",function(e){
     var r=addNames([v]);try{NUDGE.pos(v);}catch(er){}refreshRes();var tdv=$("trend");if(tdv)tdv.innerHTML=TREND.html();toast(v+" added to the pond");return;
   }
   if(a==="fset"){FL()[t.dataset.k]=v;S.ui.fopen=1;blimit=60;save();renderMenu();return;}
+  if(a==="fclr"){var fk=FL();for(var dk in FDEF)fk[dk]=FDEF[dk];S.ui.fopen=1;blimit=60;save();renderMenu();return;}
   if(a==="rset"){RS()[t.dataset.k]=v;save();renderMenu();return;}
   if(a==="rstep"){var inp=$("rn");var nv=Math.max(1,Math.min(30,(parseInt(inp.value,10)||RS().n)+parseInt(v,10)));RS().n=nv;inp.value=nv;save();updRand();return;}
   if(a==="rgo"){
@@ -2036,10 +2096,10 @@ menu.addEventListener("input",function(e){
   if(t.id==="q"){bq=t.value;blimit=60;var el=$("res");if(el)el.innerHTML=browseHtml();}
   if(t.id==="nameIn"){var ac=$("ac");if(ac)ac.innerHTML=acHtml(t.value);}
   if(t.id==="rn"){var v=parseInt(t.value,10);if(v>=1){RS().n=Math.min(30,v);save();updRand();}}
-  if(t.id==="rs"){RS().start=t.value.replace(/[^a-zA-Z]/g,"");save();updRand();}
+  if(t.id==="fst"){FL().start=t.value.replace(/[^a-zA-Z]/g,"").slice(0,3);fltChanged();}
 });
 menu.addEventListener("change",function(e){
-  if(e.target.id==="ro"){RS().org=e.target.value;save();updRand();}
+  if(e.target.id==="forg"){FL().org=e.target.value;fltChanged();}
   if(e.target.id==="rn"){var v=Math.max(1,Math.min(30,parseInt(e.target.value,10)||5));RS().n=v;e.target.value=v;save();updRand();}
 });
 menu.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="nameIn"){e.preventDefault();submitTyped();}});
