@@ -23,6 +23,7 @@ WHAT YOU CAN DO
 - Swipe right to add a suggestion and left to pass. Suggestions improve as you add and remove names
 - Stick little animals, plants and kid-friendly stickers on names and try color schemes for a nursery
 - Add your last name to check the full name for rhymes, run-ons and awkward initials
+- Add your other kids' names to see how each name sounds beside theirs, with gentle flags for matching first letters, rhymes and mismatched styles
 - Vote Love / Maybe / No with your partner and see your matches
 - Rank a shortlist by dragging, compare up to three names and share it as a picture
 - Like a name and say why (the sound, the nickname, the letters) to steer suggestions
