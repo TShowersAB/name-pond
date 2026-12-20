@@ -794,6 +794,25 @@ body.calm .pondfx *{animation-play-state:paused!important}
 #nudge input{width:100%;min-height:46px;border-radius:14px;border:1.5px solid rgba(37,48,44,.25);background:#fff;color:var(--ink);padding:0 14px;font:600 16px var(--body);margin:0 0 12px}
 @media (prefers-color-scheme:dark){#nudge{--sheet:#1d2830;--soft:#2a3843;--ink:#eef0ea;--muted:#aab6b0}#nudge .nbtn button{box-shadow:inset 0 0 0 1.5px rgba(238,240,234,.35)}#nudge input{background:#2a3843;border-color:#3b4d59}}
 @media (prefers-reduced-motion:reduce){#nudge{transition:none}}
+/* ---- first-session guided tour ---- */
+#tour{position:absolute;inset:0;z-index:360;pointer-events:none}
+#tour[hidden]{display:none}
+#tour .tblk{position:absolute;pointer-events:auto;background:transparent}
+#tour .tdim{position:absolute;inset:0;background:rgba(12,26,30,.55);pointer-events:auto}
+#tour .tring{position:absolute;border-radius:18px;box-shadow:0 0 0 3px rgba(255,236,170,.95),0 0 0 200vmax rgba(12,26,30,.55);pointer-events:none}
+#tour .tcard{position:absolute;pointer-events:auto;width:min(340px,calc(100% - 24px));background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px 18px 14px;box-shadow:0 16px 44px rgba(0,0,0,.35);transition:opacity .25s;opacity:0}
+#tour.in .tcard{opacity:1}
+#tour .tcard:focus{outline:none}
+#tour .tstep{display:block;font:700 calc(12px*var(--tx,1))/1 var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+#tour h2{margin:0 0 6px;font-family:var(--display);font-size:calc(21px*var(--tx,1));font-weight:400;line-height:1.2}
+#tour p{margin:0 0 12px;font-size:calc(14.5px*var(--tx,1));line-height:1.45;color:var(--ink)}
+#tour .tbtns{display:flex;gap:8px;align-items:center}
+#tour .tbtns button{min-height:44px;border-radius:22px;border:0;font:700 calc(15px*var(--tx,1))/1.2 var(--body);cursor:pointer;padding:8px 18px}
+#tour .tnext{background:var(--pine);color:#fff;margin-left:auto}
+#tour .tback{background:var(--soft);color:var(--ink)}
+#tour .tskip{background:none!important;color:var(--muted);text-decoration:underline;padding:8px 4px!important;font-weight:600!important}
+@media (prefers-color-scheme:dark){#tour .tcard{--sheet:#1d2830;--soft:#2a3843;--ink:#eef0ea;--muted:#aab6b0}}
+@media (prefers-reduced-motion:reduce){#tour .tring,#tour .tcard{transition:none}}
 /* ---- small screens: give the pond room ---- */
 @media (max-width:340px){#hint{display:none}header h1{font-size:calc(27px*var(--tx,1));white-space:nowrap}.legend{gap:10px;padding:8px 16px 4px}.view{padding:0 16px 6px}header{padding-left:16px;padding-right:16px}}
 @media (max-height:640px){.sub{display:none}.legend{padding-top:6px;padding-bottom:4px}}
@@ -951,6 +970,7 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 </div></section>
 <div id="consent" role="dialog" aria-labelledby="cTitle" aria-describedby="cBody" hidden><h2 id="cTitle">Help improve Name Pond?</h2><p id="cBody">Share anonymous usage: which names people like, keep or remove, which features get used, how long, your device type and your country. It is tied to a random ID, never to your name, last name, notes or anything you type. Change it any time.</p><div class="cbtn"><button type="button" id="cYes" class="primary">Share anonymously</button><button type="button" id="cNo" class="ghostb">No thanks</button></div></div>
 <div id="nudge" role="dialog" aria-labelledby="nTitle" tabindex="-1" hidden></div>
+<div id="tour" hidden></div>
 <section id="settings" class="sheet" role="dialog" aria-label="Settings" aria-hidden="true"><div class="sbody"></div></section>
 <section id="acct" class="sheet" role="dialog" aria-label="Account" aria-hidden="true"><div class="sbody"></div></section>
 <section id="detail" class="sheet" role="dialog" aria-label="Name details" aria-hidden="true"></section>
@@ -2324,7 +2344,7 @@ function buildPicks(n,exclude){
   });
 }
 function finishOnb(skip){haptic("success");
-  if(skip){S.onb="skip";save();closeOnb();return;}
+  if(skip){S.onb="skip";save();closeOnb();try{TOUR.maybe();}catch(e){}return;}
   var pf=ONB,less=((S.prof&&S.prof.less)||[]).filter(function(id){var v=id.slice(2);return pf.vibes.indexOf(v)<0&&pf.roots.indexOf(v)<0;});
   S.prof={less:less,gender:pf.gender,neutral:pf.neutral===0?0:1,vibes:pf.vibes.slice(),pop:pf.pop,roots:pf.roots.slice(),pals:pf.pals.slice(),stk:pf.stk.slice(),loved:pf.loved.slice(),avoid:pf.avoid.slice()};
   S.fam.last=pf.last||"";S.fam.a=pf.me||"Me";S.fam.b=pf.partner||"Partner";S.fam.due=pf.due||"";
@@ -2350,6 +2370,7 @@ function finishOnb(skip){haptic("success");
   S.ui.view="all";S.ui.dm="foryou";S.hintSeen=false;$("hint").style.opacity=1;
   save();closeOnb();updSub();sync();
   toast("Your pond is ready with "+addedN+" names.");
+  try{TOUR.maybe();}catch(e){}
 }
 $("onb").addEventListener("click",function(e){
   var t=e.target.closest("[data-o]");if(!t)return;
@@ -2742,6 +2763,7 @@ var AN=(function(){
     if(!enabled()||lsGet(KC)!==null||!S.onb)return false;
     var intro=document.getElementById("intro");if(intro&&getComputedStyle(intro).display!=="none")return false;
     if(document.querySelector("#onb.open,#menu.open,#detail.open,#bug.open"))return false;
+    try{if(TOUR.open())return false;}catch(e){}
     return true;
   }
   function show(){
@@ -2943,6 +2965,7 @@ var ADS=(function(){
     var it=document.getElementById("intro");if(document.hidden||(it&&it.style.display!=="none"&&it.childNodes.length))return true;
     var onb=document.getElementById("onb");if(onb&&onb.classList.contains("open"))return true;
     if(document.querySelector(".sheet.open,#bug.open,#acct.open,#consent.open,#mark.open,#oneCard:not([hidden]),#parade"))return true;
+    try{if(TOUR.open())return true;}catch(e){}
     var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return true;
     return false;
   }
@@ -3140,6 +3163,7 @@ var NUDGE=(function(){
     var c=$("consent");if(c&&!c.hidden)return true;
     if(document.querySelector("#adMock,#parade,#mark,#oneCard:not([hidden]),#bug.open,#acct.open,#settings.open,#detail.open"))return true;
     if(!overMenu&&menu.classList.contains("open"))return true;
+    try{if(TOUR.open())return true;}catch(e){}
     try{if(ADS.state().showing)return true;}catch(e){}
     var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return true;
     return false;
@@ -3626,6 +3650,7 @@ var TREND=(function(){
     h+='<p class="sline"><button type="button" class="link warn" data-s="reset">'+(armReset?"Select again to erase everything on this device":"Reset everything")+'</button></p>';
     h+='<h3 aria-level="2">Help</h3>';
     h+='<p class="sline"><button type="button" class="link" data-s="bug">Report a bug</button></p>';
+    h+='<p class="sline"><button type="button" class="link" data-s="tour">Take the app tour again</button></p>';
     h+='<p class="sline"><button type="button" class="link" data-s="replay">Replay the cabin intro</button></p>';
     if(NATIVE)h+='<p class="sline"><button type="button" class="link" data-s="notif">'+(S.ui.notif?"Turn off the daily name idea":"Send me a daily name idea (9 am)")+'</button></p>';
     if(NATIVE&&APPSTORE_ID)h+='<p class="sline"><button type="button" class="link" data-s="rate">Rate Name Pond</button></p>';
@@ -3660,6 +3685,7 @@ var TREND=(function(){
     if(a==="removed"){close();openMenu("removed");return;}
     if(a==="bug"){close();openBug();return;}
     if(a==="replay"){close();playIntro();return;}
+    if(a==="tour"){close();setTimeout(function(){TOUR.start();},420);return;}
     if(a==="notif"){toggleNotif();render();return;}
     if(a==="rate"){try{window.open("https://apps.apple.com/app/id"+APPSTORE_ID+"?action=write-review","_system");}catch(er){}return;}
     if(a==="reset"){
@@ -3673,6 +3699,155 @@ var TREND=(function(){
   sh.addEventListener("change",function(e){if(e.target&&e.target.id==="svolIn")SND.fx("test");if(e.target&&e.target.id==="dueIn"){var dv=e.target.value;S.fam.due=/^\d{4}-\d{2}-\d{2}$/.test(dv)?dv:"";save();updSub();try{GROW.update(true);}catch(x){}render();}});
   document.getElementById("setBtn").addEventListener("click",open);
 })();
+/* ---------- first-session guided tour ----------
+   A short, skippable walk through the pond, adding names and browsing them. It starts once,
+   right after setup in someone's first session, and Settings > Help can replay it.
+   Each step lights up one part of the screen with a small card that says what it is and how
+   to use it. "Skip tour", the Escape key or Done ends it, and it never comes back on its own. Ads, taste check-ins and the sharing question wait while it is open. */
+var TOUR=(function(){
+  var K="np.tour",box=document.getElementById("tour"),on=false,pending=false,i=0,list=[],raf=0,ownMenu=false,prevTab=null,lastKey="",focusBack=null;
+  function seen(){try{return !!localStorage.getItem(K);}catch(e){return true;}}
+  function mark(v){try{localStorage.setItem(K,v);}catch(e){}}
+  function menuTo(tab){if(!menu.classList.contains("open")){ownMenu=true;openMenu(tab);}else if(mtab!==tab){mtab=tab;renderMenu();}}
+  function menuShut(){if(menu.classList.contains("open"))closeMenu();}
+  var STEPS=[
+    {id:"hello",title:"Welcome to your pond",body:"Here’s a quick look around so you know where everything is. It takes about a minute.",next:"Show me around"},
+    {id:"pond",t:["#stage"],pad:-4,before:menuShut,title:"Your pond",body:"Every floating bubble is a name you’re thinking about. Tap one to see what it means, hear it said, and like it, keep it or pass on it."},
+    {id:"legend",t:[".legend"],before:menuShut,title:"Bubble colors",body:"Colors show each name’s group: feminine, masculine or either. The numbers count how many of each are in your pond."},
+    {id:"view",t:[".view"],before:menuShut,title:"What’s showing",body:"Switch the pond between every name, just the ones you liked or kept, and Matches: names you and your partner both love."},
+    {id:"kept",t:["#keptBtn"],before:menuShut,title:"Your shortlist",body:"Names you keep gather here. Open it to compare your favorites side by side and try them with your last name."},
+    {id:"fab",t:["#fab"],before:menuShut,title:"Add names",body:"Whenever you want more names, start here. Let’s take a peek inside."},
+    {id:"add",t:["#menu #nameIn","#menu [data-m=addtyped]"],live:true,before:function(){menuTo("add");},title:"Add your own",body:"Type a name you love, or a few separated by commas, then tap Add to the pond. Go ahead and try one if you like."},
+    {id:"disc",t:["#menu .seg","#menu .dsub"],before:function(){menuTo("foryou");},title:"Discover new names",body:"For you suggests names that fit what you keep. Trending shows what other families like, Browse has the whole list, and Random is a lucky dip."},
+    {id:"browse",t:["#menu .flt","#menu #q"],live:true,before:function(){menuTo("browse");},title:"Browse every name",body:"Search the full list or narrow it with filters. Tap a name to drop it into your pond. A ✓ means it’s already there."},
+    {id:"done",t:["#setBtn"],before:menuShut,title:"You’re all set",body:"Sound, looks and privacy live in Settings. You can replay this tour there any time.",next:"Start picking"}
+  ];
+  function els(st){return (st.t||[]).map(function(q){return document.querySelector(q);}).filter(function(e){if(!e)return false;var r=e.getBoundingClientRect();return r.width>2&&r.height>2&&getComputedStyle(e).visibility!=="hidden";});}
+  function rectOf(st){
+    var es=els(st);if(!es.length)return null;
+    var ar=box.getBoundingClientRect(),l=1e9,t=1e9,r=-1e9,b=-1e9,p=st.pad==null?6:st.pad;
+    es.forEach(function(e){var q=e.getBoundingClientRect();l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);b=Math.max(b,q.bottom);});
+    l=Math.max(0,l-ar.left-p);t=Math.max(0,t-ar.top-p);r=Math.min(ar.width,r-ar.left+p);b=Math.min(ar.height,b-ar.top+p);
+    return r-l>4&&b-t>4?{l:l,t:t,w:r-l,h:b-t}:null;
+  }
+  function q(s){return box.querySelector(s);}
+  /* "tap" on phones, "click" with a mouse, like the rest of the app */
+  function tap(t){return COARSE?t:t.replace(/\bTap\b/g,"Click").replace(/\btap\b/g,"click");}
+  function render(){
+    var st=list[i],n=list.length,first=st.id==="hello";
+    var h='<div class="tdim" hidden></div><div class="tring" hidden></div><div class="tblk"></div><div class="tblk"></div><div class="tblk"></div><div class="tblk"></div><div class="tblk thole"></div>';
+    h+='<div class="tcard" role="dialog" aria-modal="false" aria-labelledby="tTitle" aria-describedby="tBody" tabindex="-1">';
+    if(!first)h+='<span class="tstep">'+(list[0].id==="hello"?i:i+1)+' of '+(list[0].id==="hello"?n-1:n)+'</span>';
+    h+='<h2 id="tTitle">'+esc(st.title)+'</h2><p id="tBody">'+esc(tap(st.body))+'</p><div class="tbtns">';
+    if(i<n-1)h+='<button type="button" class="tskip" data-t="skip">Skip tour</button>';
+    if(i>0&&list[i-1].id!=="hello")h+='<button type="button" class="tback" data-t="back">Back</button>';
+    h+='<button type="button" class="tnext" data-t="next">'+esc(st.next||(i===n-1?"Done":"Next"))+'</button></div></div>';
+    box.innerHTML=h;lastKey="";place();
+    setTimeout(function(){var b=q(".tnext");if(b&&on&&!COARSE)try{b.focus({preventScroll:true});}catch(e){}},150);
+  }
+  function setBox(e,x,y,w,hh){e.style.left=x+"px";e.style.top=y+"px";e.style.width=Math.max(0,w)+"px";e.style.height=Math.max(0,hh)+"px";}
+  function place(){
+    if(!on)return;var st=list[i],R=rectOf(st),W=box.clientWidth,H=box.clientHeight,card=q(".tcard");if(!card)return;
+    var key=R?[R.l,R.t,R.w,R.h].map(Math.round).join(","):"none";key+="|"+W+"x"+H;
+    if(key===lastKey)return;lastKey=key;
+    var dim=q(".tdim"),ring=q(".tring"),bk=box.querySelectorAll(".tblk");
+    if(!R){
+      dim.hidden=false;ring.hidden=true;for(var k=0;k<bk.length;k++)setBox(bk[k],0,0,0,0);
+      card.style.left=Math.round((W-card.offsetWidth)/2)+"px";card.style.top=Math.round(Math.max(16,(H-card.offsetHeight)/2))+"px";return;
+    }
+    dim.hidden=true;ring.hidden=false;setBox(ring,R.l,R.t,R.w,R.h);
+    /* four walls around the lit-up spot catch stray taps; the spot itself only takes taps on "live" steps */
+    setBox(bk[0],0,0,W,R.t);setBox(bk[1],0,R.t+R.h,W,H-R.t-R.h);setBox(bk[2],0,R.t,R.l,R.h);setBox(bk[3],R.l+R.w,R.t,W-R.l-R.w,R.h);
+    if(st.live)setBox(bk[4],0,0,0,0);else setBox(bk[4],R.l,R.t,R.w,R.h);
+    var cw=card.offsetWidth,ch=card.offsetHeight,m=12,safeT=16,safeB=16;
+    var x=Math.round(Math.min(Math.max(m,R.l+R.w/2-cw/2),W-cw-m)),y;
+    if(R.t+R.h+m+ch<=H-safeB)y=R.t+R.h+m;
+    else if(R.t-m-ch>=safeT)y=R.t-m-ch;
+    else{
+      /* no room above or below (a big target like the pond, or the open names sheet): sit beside it on wide screens, else at the bottom */
+      if(R.l-m-cw>=m){x=R.l-m-cw;y=Math.round(Math.min(Math.max(safeT,R.t),H-ch-safeB));}
+      else if(W-(R.l+R.w)-m-cw>=m){x=R.l+R.w+m;y=Math.round(Math.min(Math.max(safeT,R.t),H-ch-safeB));}
+      else y=Math.max(safeT,H-ch-safeB-(st.id==="pond"?70:0));
+    }
+    card.style.left=x+"px";card.style.top=Math.round(y)+"px";
+  }
+  function loop(){if(!on)return;place();raf=requestAnimationFrame(loop);}
+  function go(to,dir){
+    dir=dir||1;
+    while(to>=0&&to<list.length){
+      var st=list[to];i=to;
+      try{if(st.before)st.before();}catch(e){}
+      if(!st.t||els(st).length||st.live)break;
+      /* that part isn't on screen (a very short window hides the color key): skip past it */
+      to+=dir;
+    }
+    if(to<0)to=0;if(to>=list.length){finish("done");return;}
+    i=to;var es=els(list[i]);if(es[0]&&es[0].scrollIntoView)try{es[0].scrollIntoView({block:"nearest"});}catch(e){}
+    render();
+    try{if(window.SND)SND.fx("tap");}catch(e){}
+  }
+  function start(replay){
+    if(on)return;pending=false;
+    try{if(sel!=null)closeDetail();}catch(e){}
+    try{var ss=document.getElementById("settings");if(ss&&ss.classList.contains("open")){ss.classList.remove("open");ss.setAttribute("aria-hidden","true");}}catch(e){}
+    list=replay?STEPS.slice(1):STEPS.slice();ownMenu=false;prevTab=S.ui.tab||null;focusBack=document.activeElement;
+    on=true;box.hidden=false;box.classList.remove("in");
+    document.addEventListener("keydown",keys,true);
+    go(0,1);requestAnimationFrame(function(){box.classList.add("in");});
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+    try{AN.feature(replay?"tour_replay":"tour_start");}catch(e){}
+  }
+  function finish(how){
+    if(!on)return;on=false;cancelAnimationFrame(raf);
+    document.removeEventListener("keydown",keys,true);
+    mark(how==="done"?"done":"skipped");
+    box.classList.remove("in");box.hidden=true;box.innerHTML="";
+    if(ownMenu)menuShut();ownMenu=false;
+    if(prevTab){mtab=prevTab;S.ui.tab=prevTab;}else if(mtab!=="add"){mtab="add";S.ui.tab="add";}save();
+    try{AN.feature(how==="done"?"tour_done":"tour_skip");}catch(e){}
+    if(how!=="done")toast("No problem. You can replay the tour from Settings.");
+    if(focusBack&&document.contains(focusBack)&&focusBack.focus)try{focusBack.focus({preventScroll:true});}catch(e){}
+  }
+  function keys(e){
+    if(!on)return;
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();finish("skip");return;}
+    var t=e.target,typing=t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA");
+    if(typing)return;
+    if(e.key==="ArrowRight"){e.preventDefault();e.stopPropagation();go(i+1,1);return;}
+    if(e.key==="ArrowLeft"&&i>0){e.preventDefault();e.stopPropagation();go(i-1,-1);return;}
+    /* other shortcuts (L, K, /, ?) wait until the tour is over */
+    if(!e.metaKey&&!e.ctrlKey&&e.key.length===1&&!(t&&box.contains(t)))e.stopPropagation();
+  }
+  box.addEventListener("click",function(e){
+    var b=e.target.closest("[data-t]");if(!b)return;var a=b.getAttribute("data-t");
+    if(a==="skip"){finish("skip");return;}
+    if(a==="next"){if(i>=list.length-1)finish("done");else go(i+1,1);return;}
+    if(a==="back"){go(i-1,-1);return;}
+  });
+  window.addEventListener("resize",function(){lastKey="";});
+  /* after setup in the first session: wait for a calm screen, then begin */
+  function busy(){
+    if(document.hidden)return true;
+    var it=document.getElementById("intro");if(it&&it.style.display!=="none"&&it.childNodes.length)return true;
+    if(document.querySelector("#onb.open,.sheet.open,#bug.open,#mark,#oneCard:not([hidden]),#parade,#adMock"))return true;
+    var c=document.getElementById("consent");if(c&&!c.hidden)return true;
+    var nd=document.getElementById("nudge");if(nd&&!nd.hidden)return true;
+    return false;
+  }
+  function firstSession(){try{return ADS.state().session<=1;}catch(e){return false;}}
+  function maybe(){
+    if(on||pending||seen()||!firstSession())return;pending=true;var tries=0;
+    (function wait(){
+      if(!pending)return;
+      if(seen()){pending=false;return;}
+      if(!busy()){start(false);return;}
+      if(++tries>90){pending=false;return;}
+      setTimeout(wait,700);
+    })();
+  }
+  return {maybe:function(){setTimeout(maybe,1400);},start:function(){start(true);},stop:function(){finish("skip");},open:function(){return on||pending;},step:function(){return on?list[i].id:"";},seen:seen};
+})();
+try{window.TOUR=TOUR;}catch(e){}
 /* main-screen "Save your pond" button, shown while signed out */
 function updSave(){try{if(typeof PT!=="undefined"){if(ACCT.user())PT.refresh();else PT.clear();}}catch(e){}var b=document.getElementById("savePill");if(!b)return;var show=ACCT.on()&&!ACCT.user();b.hidden=!show;document.getElementById("stage").classList.toggle("hassave",show);try{renderSettings();}catch(e){}}
 document.getElementById("savePill").addEventListener("click",function(){openAcct();});
