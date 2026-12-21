@@ -952,6 +952,7 @@ html[data-wx=rain] .shore .cloud,html[data-wx=snow] .shore .cloud{filter:brightn
 <meta property="og:image" content="https://name-pond.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Baby names floating on a pond beside a cabin">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Name Pond: A free, cozy baby name picker for new parents"><meta name="twitter:description" content="Float names on a pond, hear them spoken, vote with your partner and rank a shortlist. No account needed, works offline."><meta name="twitter:image" content="https://name-pond.com/og-image.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Name Pond","url":"https://name-pond.com/","description":"A free, private baby name picker for couples. Float names on a pond, hear them spoken, vote with a partner and rank a shortlist. No account needed, works offline.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Meanings, origins and nicknames","Hear how a name is pronounced","Partner voting and matches","Ranked shortlist with full-name checks","Suggestions that learn why you like a name","Works offline, no account"]}</script>
+<script>/* collects script errors that happen before analytics starts; nothing leaves the device unless the person opted in (see AN) */window.__npE=[];(function(){function add(o){if(window.__npE.length<10)window.__npE.push(o);}window.addEventListener("error",function(e){add({r:0,n:e&&e.error&&e.error.name,f:e&&e.filename,l:e&&e.lineno,c:e&&e.colno});});window.addEventListener("unhandledrejection",function(e){var x=e&&e.reason;add({r:1,n:x&&x.name,s:x&&x.stack});});})();</script>
 </head>
 <body>
 <noscript><p style="padding:24px;font-family:system-ui,sans-serif">Name Pond is a free baby name picker for couples. Turn on JavaScript to float names on the pond, hear them spoken, vote with a partner and build a ranked shortlist.</p><p style="padding:0 24px"><a href="docs/about.html">About</a> &middot; <a href="docs/how-it-works.html">How it works</a> &middot; <a href="docs/guides.html">Guides</a> &middot; <a href="docs/faq.html">FAQ</a> &middot; <a href="docs/privacy-policy.html">Privacy policy</a></p></noscript>
@@ -2515,7 +2516,7 @@ function buildPicks(n,exclude){
   });
 }
 function finishOnb(skip){haptic("success");
-  if(skip){S.onb="skip";save();closeOnb();try{TOUR.maybe();}catch(e){}return;}
+  if(skip){try{AN.funnel("setup_skip");}catch(e){}S.onb="skip";save();closeOnb();try{TOUR.maybe();}catch(e){}return;}
   var pf=ONB,less=((S.prof&&S.prof.less)||[]).filter(function(id){var v=id.slice(2);return pf.vibes.indexOf(v)<0&&pf.roots.indexOf(v)<0;});
   S.prof={less:less,gender:pf.gender,neutral:pf.neutral===0?0:1,vibes:pf.vibes.slice(),pop:pf.pop,roots:pf.roots.slice(),pals:pf.pals.slice(),stk:pf.stk.slice(),loved:pf.loved.slice(),avoid:pf.avoid.slice()};
   S.where=pf.where||"";
@@ -2538,6 +2539,7 @@ function finishOnb(skip){haptic("success");
     if(!o.on||hasName(o.c.name))return;
     var n=mk(o.c.name,o.c.cat);n.pal=o.pal;n.stickers=o.stickers.slice();S.names.push(n);addedN++;
   });
+  try{AN.funnel("setup_done");}catch(e){}
   S.onb=1;S.ui.cat=(pf.gender==="girl"||pf.gender==="boy")?"mine":"all";mcat=S.ui.cat;
   S.ui.view="all";S.ui.dm="foryou";S.hintSeen=false;$("hint").style.opacity=1;
   save();closeOnb();updSub();sync();
@@ -2852,7 +2854,7 @@ var AN=(function(){
   function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
   function dnt(){return navigator.doNotTrack==="1"||window.doNotTrack==="1"||navigator.globalPrivacyControl===true;}
   function uuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();var b=new Uint8Array(16);crypto.getRandomValues(b);b[6]=b[6]&15|64;b[8]=b[8]&63|128;var h=[].map.call(b,function(x){return("0"+x.toString(16)).slice(-2);}).join("");return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);}
-  var configured=!!(cfg.url&&cfg.key),q=[],sid=uuid(),active=0,sentActive=0,lastInput=Date.now(),lastTick=Date.now(),timer=null,running=false,snap=null,remLen=null;
+  var configured=!!(cfg.url&&cfg.key),pre=[],nerr=0,errSeen={},q=[],sid=uuid(),active=0,sentActive=0,lastInput=Date.now(),lastTick=Date.now(),timer=null,running=false,snap=null,remLen=null;
   function enabled(){return configured&&!dnt();}
   function consent(){return enabled()&&lsGet(KC)==="yes";}
   function aid(){var a=lsGet(KA);if(!a){a=uuid();lsSet(KA,a);}return a;}
@@ -2875,6 +2877,56 @@ var AN=(function(){
     var body={aid:aid(),sid:sid,device:device(),session:{active:act},events:evs};
     post("np_track",body,final).then(function(r){if(!r.ok)throw 0;sentActive=act;}).catch(function(){q=evs.concat(q).slice(-200);});
   }
+  /* funnel steps, utm tags and script errors. Held in memory until the person says yes, dropped if they say no. Never names, state or typed text. */
+  var KF="np.fun",KU="np.utm",KFIRST="np.first";
+  function utmNow(){
+    var o={},m=(location.search||"").replace(/^\?/,"").split("&"),map={utm_source:"us",utm_medium:"um",utm_campaign:"uc",utm_content:"ud"};
+    m.forEach(function(kv){var i=kv.indexOf("=");if(i<1)return;var key=map[kv.slice(0,i)],v="";if(!key)return;try{v=decodeURIComponent(kv.slice(i+1).replace(/[+]/g," "));}catch(e){return;}
+      v=v.toLowerCase().replace(/[^a-z0-9_.\-]/g,"").slice(0,40);if(v)o[key]=v;});
+    return o;
+  }
+  var UTM=utmNow();
+  function doneList(){try{return JSON.parse(lsGet(KF)||"[]");}catch(e){return [];}}
+  function funnel(step){
+    if(!enabled()||!/^[a-z0-9_]{2,24}$/.test(step))return;
+    var c=lsGet(KC);if(c==="no")return;
+    var p={s:step},k;
+    if(c==="yes"&&consent()){
+      var d=doneList();if(d.indexOf(step)>=0)return;d.push(step);lsSet(KF,JSON.stringify(d));
+      if(step==="visit"){var u=UTM;try{u=JSON.parse(lsGet(KU)||"null")||UTM;}catch(e){}for(k in u)p[k]=u[k];}
+      track("funnel",null,null,p);
+    }else if(!pre.some(function(e){return e.t==="funnel"&&e.p.s===step;})&&pre.length<30){
+      if(step==="visit")for(k in UTM)p[k]=UTM[k];
+      pre.push({t:"funnel",ts:Date.now(),p:p});
+    }
+  }
+  /* an error: only its type, the file name and the line. Never the message, which could hold text the person typed. */
+  function err(p){
+    if(!enabled()||lsGet(KC)==="no")return;
+    var o={};["k","nm","f","st"].forEach(function(k){if(p[k]!=null&&p[k]!=="")o[k]=String(p[k]).replace(/[^A-Za-z0-9_.\-]/g,"").slice(0,32);});
+    ["l","c"].forEach(function(k){var n=parseInt(p[k],10);if(n>=0&&n<1e7)o[k]=n;});
+    var key=JSON.stringify(o);if(errSeen[key]||nerr>=8)return;errSeen[key]=1;nerr++;
+    if(lsGet(KC)==="yes"&&consent())track("error",null,null,o);
+    else if(pre.length<30)pre.push({t:"error",ts:Date.now(),p:o});
+  }
+  function jsErr(x){
+    var f=x.f,l=x.l,c=x.c;
+    if(x.s){var m=String(x.s).match(/([\w.\-]+\.(?:js|html)):(\d+):(\d+)/);if(m){f=m[1];l=m[2];c=m[3];}}
+    if(f)f=String(f).split("?")[0].split("/").pop();
+    err({k:x.r?"rejection":"error",nm:x.n,f:f,l:l,c:c});
+  }
+  window.addEventListener("error",function(e){jsErr({r:0,n:e&&e.error&&e.error.name,f:e&&e.filename,l:e&&e.lineno,c:e&&e.colno});});
+  window.addEventListener("unhandledrejection",function(e){var x=e&&e.reason;jsErr({r:1,n:x&&x.name,s:x&&x.stack});});
+  (window.__npE||[]).splice(0).forEach(jsErr);
+  function failed(k,status){err({k:k,st:status||0});}
+  function likedAny(){try{return S.names.some(function(n){return n.liked;});}catch(e){return false;}}
+  /* day 2 / day 7: the first consented visit at least 1 / 6 days after the first visit on this device (the first-visit date never leaves the device) */
+  function returning(){
+    var f=+lsGet(KFIRST)||0;if(!f){lsSet(KFIRST,String(Date.now()));return;}
+    var days=Math.floor((Date.now()-f)/864e5);
+    if(days>=1)funnel("return_d2");if(days>=6)funnel("return_d7");
+  }
+  funnel("visit");returning();
   function track(type,name,cat,props){
     if(!consent())return;
     var e={t:type,ts:Date.now()};if(name)e.n=String(name).slice(0,40);if(cat)e.c=cat;if(props)e.p=props;
@@ -2885,7 +2937,8 @@ var AN=(function(){
     return m;
   }
   function sync(){
-    if(!consent())return;
+    if(!consent()){if(enabled()&&lsGet(KC)===null&&likedAny())funnel("first_like");return;}
+    if(likedAny())funnel("first_like");
     try{
       var cur=takeSnap(),rl=S.removed.length;
       if(snap){
@@ -2922,13 +2975,22 @@ var AN=(function(){
   }
   function setConsent(v){
     if(!enabled())return;
-    if(v==="yes"){lsSet(KC,"yes");start();track("consent",null,null,{v:"yes"});flush();}
+    if(v==="yes"){
+      lsSet(KC,"yes");start();track("consent",null,null,{v:"yes"});
+      /* what happened before they said yes is sent now, in order */
+      var held=pre.splice(0),d=doneList(),keep=0;
+      held.forEach(function(e){
+        if(e.t==="funnel"){if(d.indexOf(e.p.s)>=0)return;d.push(e.p.s);if(e.p.s==="visit"){var u={};for(var k in e.p)if(k!=="s")u[k]=e.p[k];if(Object.keys(u).length)lsSet(KU,JSON.stringify(u));}}
+        q.push(e);keep++;
+      });
+      lsSet(KF,JSON.stringify(d));flush();
+    }
     else{
-      var a=lsGet(KA);lsSet(KC,"no");q=[];
+      var a=lsGet(KA);lsSet(KC,"no");q=[];pre=[];lsDel(KF);lsDel(KU);
       if(a){try{post("np_forget",{aid:a},true).catch(function(){});}catch(e){}lsDel(KA);}
     }
   }
-  function forget(){var a=lsGet(KA);q=[];if(a){try{post("np_forget",{aid:a},true).catch(function(){});}catch(e){}lsDel(KA);}}
+  function forget(){var a=lsGet(KA);q=[];pre=[];lsDel(KF);lsDel(KU);if(a){try{post("np_forget",{aid:a},true).catch(function(){});}catch(e){}lsDel(KA);}}
   /* ask once, at a calm moment, after setup is done */
   var box=null;
   function canAsk(){
@@ -2948,7 +3010,8 @@ var AN=(function(){
   function poll(){if(lsGet(KC)!==null||!enabled())return;if(canAsk()){setTimeout(function(){if(lsGet(KC)===null&&canAsk())show();else setTimeout(poll,4000);},1500);}else setTimeout(poll,4000);}
   setTimeout(poll,4000);
   if(consent())start();
-  return {enabled:enabled,consent:consent,track:track,sync:sync,setConsent:setConsent,forget:forget,feature:function(f){track("feature",null,null,{f:f});},flush:flush};
+  try{window.__np=window.__np||{};window.__np.AN=function(){return AN;};}catch(e){}
+  return {enabled:enabled,consent:consent,track:track,sync:sync,setConsent:setConsent,forget:forget,feature:function(f){track("feature",null,null,{f:f});},funnel:funnel,failed:failed,flush:flush};
 })();
 /* ---------- accounts: email code sign-in and cloud save (Supabase; off until NP_CFG0 is set) ---------- */
 var ACCT=(function(){
@@ -2972,11 +3035,11 @@ var ACCT=(function(){
     var h=location.hash||"";if(h.indexOf("access_token=")<0&&h.indexOf("error_description=")<0)return Promise.resolve(false);
     var q={};h.replace(/^#/,"").split("&").forEach(function(kv){var i=kv.indexOf("=");if(i>0)q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/[+]/g," "));});
     try{history.replaceState(null,"",here()+location.search);}catch(e){}
-    if(q.error_description){setTimeout(function(){toast("That sign-in link didn’t work: "+q.error_description+". Send a new one from Save your pond.");},600);return Promise.resolve(false);}
+    if(q.error_description){try{AN.failed("signin_link",0);}catch(e){}setTimeout(function(){toast("That sign-in link didn’t work: "+q.error_description+". Send a new one from Save your pond.");},600);return Promise.resolve(false);}
     var tok={access_token:q.access_token,refresh_token:q.refresh_token,expires_in:+q.expires_in||3600};
-    return req("/auth/v1/user",{headers:{apikey:cfg.key,Authorization:"Bearer "+q.access_token}}).then(function(u){tok.user=u;keep(tok);return pull(true);}).then(function(){setTimeout(function(){toast("Signed in. Your pond is saved to your account.");},400);return true;});
+    return req("/auth/v1/user",{headers:{apikey:cfg.key,Authorization:"Bearer "+q.access_token}}).then(function(u){tok.user=u;keep(tok);try{AN.funnel("account_saved");}catch(e){}return pull(true);}).then(function(){setTimeout(function(){toast("Signed in. Your pond is saved to your account.");},400);return true;});
   }
-  function verify(email,code){return req("/auth/v1/verify",{method:"POST",headers:hdr(false),body:JSON.stringify({type:"email",email:email,token:code})}).then(function(j){keep(j);return pull(true);});}
+  function verify(email,code){return req("/auth/v1/verify",{method:"POST",headers:hdr(false),body:JSON.stringify({type:"email",email:email,token:code})}).then(function(j){keep(j);try{AN.funnel("account_saved");}catch(e){}return pull(true);});}
   function snapshot(){var o=JSON.parse(JSON.stringify(S));return o;}
   function mergeIn(r){
     /* combine the account's pond with this device's: union of names, the more decided state wins */
@@ -3089,7 +3152,7 @@ var PT=(function(){
     }).catch(function(e){toast("Couldn’t make a partner link: "+e.message);});
   }
   function accept(code){
-    return ACCT.rpc("np_partner_accept",{code:code}).then(function(o){ls(KI,null);set(o);haptic("success");toast("Linked with "+name()+". You’ll see their likes and passes on your pond.");},
+    return ACCT.rpc("np_partner_accept",{code:code}).then(function(o){ls(KI,null);set(o);try{AN.funnel("partner_linked");}catch(e){}haptic("success");toast("Linked with "+name()+". You’ll see their likes and passes on your pond.");},
       function(e){ls(KI,null);toast(e.message||"That partner link didn’t work.");});
   }
   function unlink(){return ACCT.rpc("np_partner_unlink").then(function(){set(null);lastLink="";toast("Unlinked. Your ponds are separate again.");});}
@@ -3545,14 +3608,14 @@ var NUDGE=(function(){
       var i=document.getElementById("acctEmail");if(i)email=i.value.trim();
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){err="Enter a full email address, like you@example.com.";step="email";render();return;}
       err="";busy(true,"Sending…");
-      ACCT.sendCode(email).then(function(){step="code";render();var c=document.getElementById("acctCode");if(c)c.focus();}).catch(function(x){err=x.status===429?"Too many tries. Wait a minute, then try again.":"We couldn’t send the email. Check your connection and try again.";render();});
+      ACCT.sendCode(email).then(function(){step="code";render();var c=document.getElementById("acctCode");if(c)c.focus();}).catch(function(x){try{AN.failed("signin_send",x&&x.status);}catch(e){}err=x.status===429?"Too many tries. Wait a minute, then try again.":"We couldn’t send the email. Check your connection and try again.";render();});
       return;
     }
     if(a==="verify"){
       var code=(document.getElementById("acctCode").value||"").replace(/\D/g,"");
       if(code.length<6){err="Enter the 6-digit code from the email.";render();return;}
       busy(true,"Signing in…");
-      ACCT.verify(email,code).then(function(){step="email";err="";render();toast("Signed in. Your pond is saved to your account.");try{AN.feature("signin");}catch(e){}}).catch(function(x){err=x.status===401||x.status===403||x.status===400?"That code didn’t work. It may have expired, so send a new one.":"We couldn’t sign you in. Check your connection and try again.";render();});
+      ACCT.verify(email,code).then(function(){step="email";err="";render();toast("Signed in. Your pond is saved to your account.");try{AN.feature("signin");}catch(e){}}).catch(function(x){try{AN.failed("signin_code",x&&x.status);}catch(e){}err=x.status===401||x.status===403||x.status===400?"That code didn’t work. It may have expired, so send a new one.":"We couldn’t sign you in. Check your connection and try again.";render();});
       return;
     }
     if(a==="sync"){busy(true,"Syncing…");ACCT.push(true).then(function(){return ACCT.pull(false);}).then(function(){render();toast("Synced.");}).catch(function(){render();toast("Couldn’t sync. We’ll try again when you’re back online.");});return;}

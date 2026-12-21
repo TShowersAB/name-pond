@@ -81,7 +81,7 @@ declare
   v_ts     timestamptz;
   v_active int;
   n        int := 0;
-  allowed  text[] := array['session_start','name_view','name_like','name_unlike','name_keep','name_unkeep','name_remove','name_vote','feature','consent'];
+  allowed  text[] := array['session_start','name_view','name_like','name_unlike','name_keep','name_unkeep','name_remove','name_vote','feature','consent','funnel','error'];
 begin
   if v_country in ('XX', 'T1') then v_country := null; end if;
   begin
@@ -133,7 +133,17 @@ begin
     insert into np_events (anon_id, session_id, ts, type, name, cat, props, country)
     values (v_aid, v_sid, v_ts, v_type, left(ev->>'n', 40),
             case when ev->>'c' in ('f','m','x') then ev->>'c' end,
-            case when jsonb_typeof(ev->'p') = 'object' and pg_column_size(ev->'p') < 500 then ev->'p' else '{}'::jsonb end,
+            case
+              when v_type = 'funnel' and jsonb_typeof(ev->'p') = 'object' then
+                -- only a step name and the four utm tags (source, medium, campaign, content), each cut to a safe length
+                (select coalesce(jsonb_object_agg(key, left(value, 40)), '{}'::jsonb)
+                   from jsonb_each_text(ev->'p') where key in ('s','us','um','uc','ud'))
+              when v_type = 'error' and jsonb_typeof(ev->'p') = 'object' then
+                -- only the kind of error, its type name, file, line, column and HTTP status: never a message
+                (select coalesce(jsonb_object_agg(key, left(value, 32)), '{}'::jsonb)
+                   from jsonb_each_text(ev->'p') where key in ('k','nm','f','l','c','st'))
+              when jsonb_typeof(ev->'p') = 'object' and pg_column_size(ev->'p') < 500 then ev->'p'
+              else '{}'::jsonb end,
             v_country);
     n := n + 1;
   end loop;
