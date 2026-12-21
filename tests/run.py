@@ -225,7 +225,7 @@ async def main():
         check('grow: pads grow toward the due date',4<=g[0]<=5,g)
         sc=await pg.evaluate("document.getElementById('kidDuck').getAttribute('transform')")
         check('grow: duckling grows with the due date',1.0<float(sc.split('scale(')[1].rstrip(')'))<1.1,sc)
-        check('grow: seasonal touches',await pg.evaluate("document.querySelectorAll('.season i').length")>=10)
+        check('grow: seasonal touches (winter with clear sky has none by design)',await pg.evaluate("document.querySelectorAll('.season i').length>=10||(document.documentElement.dataset.season==='winter'&&document.documentElement.dataset.wx!=='snow')"))
         await pg.evaluate("var M=__np.M;M.S.names[3].kept=true;M.save()"); await pg.wait_for_timeout(300)
         check('grow: new bloom pops in',await pg.evaluate("document.querySelectorAll('.pondfx .gp.bloom.new').length")==1)
         await pg.evaluate("__np.M.select(__np.M.S.names[0].id)"); await pg.wait_for_timeout(500)
