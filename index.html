@@ -3725,7 +3725,6 @@ var GROW=(function(){
       h+='<svg class="gp'+(isNew?" new":"")+(bl?" bloom":"")+'" viewBox="-17 -14 36 22" style="left:'+sp[0]+'%;top:'+sp[1]+'%">'+padSvg(bl)+'</svg>';
     }
     box.innerHTML=h;place();
-    if(prevB!=null&&c.blooms>prevB)toast("A lily bloomed in your pond \uD83C\uDF38");
   }
   function place(){
     var fx=box&&box.parentNode;if(!fx||!box.children.length)return;
