@@ -54,7 +54,8 @@ Ads (once on, Google AdMob): **Tracking: Yes**, only if the user allows the iOS 
 - **Contact Info, Name:** linked to the user, App Functionality (optional display name shown to a linked partner; accounts only).
 - **Identifiers, User ID:** linked to the user, App Functionality (account and partner link; accounts only).
 - **Identifiers, Device ID:** not linked, Analytics (random ID, only with opt-in).
-- **Usage Data, Product Interaction:** not linked, Analytics (only with opt-in).
+- **Usage Data, Product Interaction:** not linked, Analytics (only with opt-in; includes funnel milestones and campaign tags from a link).
+- **Diagnostics, Other Diagnostic Data:** not linked, Analytics (error type, file and line of a script error or failed sign-in step, only with opt-in; no message text).
 - **Location, Coarse Location:** linked to the user, App Functionality (the US state the user picks for "popular in your state", stored in their saved pond, accounts only) and Analytics (country only, not tied to the account, only with opt-in). Apple marks a data type linked if any use is linked, so it is declared linked.
 
 These match `ios/App/App/PrivacyInfo.xcprivacy` and `docs/privacy-policy.html`.

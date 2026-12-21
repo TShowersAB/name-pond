@@ -567,6 +567,48 @@ async def main():
         sd=json.load(open(os.path.join(ROOT,'states.json')))
         check('state data: 51 states, small file',len(sd['st'])==51 and os.path.getsize(os.path.join(ROOT,'states.json'))<400000)
         await pg.context.close()
+        # 5d funnel, utm tags and error catching (opt-in only, no contents)
+        async def an_run(init, url, steps):
+            ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); sent=[]
+            async def trk(route):
+                try: sent.append(json.loads(route.request.post_data or '{}'))
+                except Exception: pass
+                await route.fulfill(status=204,body='')
+            await ctx.route('**/rpc/np_track',trk)
+            await ctx.route('**/rpc/np_forget',lambda r:r.fulfill(status=204,body=''))
+            await pg.add_init_script("localStorage.setItem('np.introSeen','1');localStorage.setItem('np.tour','done');"+init)
+            await pg.goto(f'http://localhost:{PORT}/index.html'+url); await pg.wait_for_timeout(1500)
+            await steps(pg,sent)
+            await ctx.close(); return sent
+        def evs(sent): return [e for p in sent for e in p.get('events',[])]
+        async def s1(pg,sent):
+            await pg.evaluate("setTimeout(function(){throw new TypeError('Olivia Smith secret note')},10);Promise.reject(new RangeError('my email me@example.com'));0")
+            await pg.wait_for_timeout(400); await skip_onb(pg)
+            s1.before=len(sent)
+            await pg.evaluate("__np.AN().setConsent('yes')"); await pg.wait_for_timeout(1500)
+        sent=await an_run('', '?utm_source=TikTok&utm_medium=Social&utm_campaign=Launch%20X&utm_content=Ad_1&utm_term=zzz', s1)
+        E=evs(sent); blob=json.dumps(sent)
+        check('funnel: nothing sent before consent',s1.before==0,s1.before)
+        v=[e for e in E if e['t']=='funnel' and e['p'].get('s')=='visit']
+        check('utm: tags read, cleaned and sent on the visit step',len(v)==1 and v[0]['p']=={'s':'visit','us':'tiktok','um':'social','uc':'launchx','ud':'ad_1'},v)
+        check('funnel: setup_skip step recorded',any(e['t']=='funnel' and e['p'].get('s')=='setup_skip' for e in E))
+        er=[e for e in E if e['t']=='error']
+        check('errors: window error and rejection caught by type only',{'TypeError','RangeError'}<={e['p'].get('nm') for e in er},er)
+        check('errors: no message contents, names or emails sent','Olivia' not in blob and 'secret' not in blob and 'example.com' not in blob,blob[:200])
+        async def s2(pg,sent):
+            await skip_onb(pg); await pg.evaluate("__np.AN().setConsent('no')"); await pg.wait_for_timeout(800)
+            await pg.evaluate("__np.AN().funnel('setup_done')"); await pg.wait_for_timeout(800)
+        sent=await an_run('','?utm_source=tiktok',s2)
+        check('funnel: nothing sent when they say no',not [e for e in evs(sent) if e['t'] in ('funnel','error')],sent[:1])
+        async def s3(pg,sent):
+            await skip_onb(pg); await pg.evaluate("__np.AN().funnel('first_like');__np.AN().funnel('first_like');__np.AN().funnel('partner_linked');__np.AN().failed('signin_code',400)"); await pg.wait_for_timeout(800)
+            await pg.evaluate("__np.AN().flush(true)"); await pg.wait_for_timeout(600)
+        sent=await an_run("localStorage.setItem('np.consent','yes');localStorage.setItem('np.first',String(Date.now()-8*864e5))",'',s3)
+        E=evs(sent); steps=[e['p']['s'] for e in E if e['t']=='funnel']
+        check('funnel: return day 2 and day 7 sent once',steps.count('return_d2')==1 and steps.count('return_d7')==1,steps)
+        check('funnel: each step only once per device',steps.count('first_like')==1 and 'partner_linked' in steps,steps)
+        check('errors: failed sign-in logged with status only',any(e['t']=='error' and e['p']=={'k':'signin_code','st':'400'} for e in E),[e for e in E if e['t']=='error'])
+        check('funnel: no state or names in funnel/error events','where' not in json.dumps([e for e in E if e['t'] in('funnel','error')]))
         # 5e sibling names: clash checks, pairing nudges, Settings, on-device storage
         pg=await boot(b); await skip_onb(pg); await pg.wait_for_timeout(1500)
         r=await pg.evaluate("""(function(){var f=function(a,b){return __np.sibPair(a,b);};return {l:f('Lucas','Liam'),rh:f('Jayden','Brayden'),cl:f('Sofia','Sophia'),ok:f('Hazel','Ruby')};})()""")
