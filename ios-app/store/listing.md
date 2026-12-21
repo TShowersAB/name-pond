@@ -50,6 +50,8 @@ store/screenshots/ has 1320x2868 (6.9") and 1284x2778 (6.5") sets: cabin intro, 
 Ads (once on, Google AdMob): **Tracking: Yes**, only if the user allows the iOS tracking prompt. Declare Device ID and Product Interaction as used for Third-Party Advertising. Re-check Xcode's privacy report after adding the AdMob plugin. Other data collected:
 - **Contact Info, Email Address:** linked to the user, App Functionality (optional account).
 - **User Content, Other User Content:** linked to the user, App Functionality (the saved pond, for accounts only).
+- **Contact Info, Name:** linked to the user, App Functionality (optional display name shown to a linked partner; accounts only).
+- **Identifiers, User ID:** linked to the user, App Functionality (account and partner link; accounts only).
 - **Identifiers, Device ID:** not linked, Analytics (random ID, only with opt-in).
 - **Usage Data, Product Interaction:** not linked, Analytics (only with opt-in).
 - **Location, Coarse Location:** linked to the user, App Functionality (the US state the user picks for "popular in your state", stored in their saved pond, accounts only) and Analytics (country only, not tied to the account, only with opt-in). Apple marks a data type linked if any use is linked, so it is declared linked.
