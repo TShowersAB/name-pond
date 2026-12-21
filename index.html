@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self' https://api.web3forms.com"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="light dark">
@@ -1083,6 +1083,8 @@ function uid(){return Math.random().toString(36).slice(2,9);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function lc(s){return s.toLowerCase();}
 function cap(s){return s.replace(/(^|[\s-])(\S)/g,function(m,a,b){return a+b.toUpperCase();});}
+/* stickers are short emoji; drop anything else so a tampered or synced pond can never inject markup */
+function cleanStk(a){return Array.isArray(a)?a.filter(function(x){return typeof x==="string"&&x.length>0&&x.length<=12&&!/[<>&"'`\\]/.test(x);}).slice(0,12):[];}
 function mk(name,cat){return {id:uid(),name:name,cat:cat,kept:false,stickers:[],pal:null,notes:"",votes:{},seen:false};}
 function fresh(){
   return {hintSeen:false,onb:0,prof:null,ui:{},fam:{last:"",a:"Me",b:"Partner"},order:[],removed:[],names:[
@@ -1091,7 +1093,7 @@ function fresh(){
     mk("Rowan","x"),mk("Jules","x"),mk("Remy","x")]};
 }
 function load(){
-  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&Array.isArray(o.names)){o.removed=Array.isArray(o.removed)?o.removed:[];o.fam=o.fam||{last:"",a:"Me",b:"Partner"};o.order=Array.isArray(o.order)?o.order:[];o.ui=o.ui||{};o.names.forEach(function(n){n.votes=n.votes||{};});return o;}}}catch(e){}
+  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&Array.isArray(o.names)){o.removed=Array.isArray(o.removed)?o.removed:[];o.fam=o.fam||{last:"",a:"Me",b:"Partner"};o.order=Array.isArray(o.order)?o.order:[];o.ui=o.ui||{};o.names.forEach(function(n){n.votes=n.votes||{};n.stickers=cleanStk(n.stickers);});return o;}}}catch(e){}
   return fresh();
 }
 var COARSE=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches),TAPW=COARSE?"Tap":"Click";
@@ -2088,7 +2090,7 @@ function renderMenu(){
   if(mtab==="trend"){h+='<div id="trend">'+TREND.html()+'</div>';}
   if(mtab==="kept"){h+=keptHtml();}
   if(mtab==="removed"){h+=removedHtml();}
-  h+='<p style="margin-top:18px"><button type="button" class="link" data-m="settings">Settings, privacy and data</button> &middot; <a class="link" href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a></p>';
+  h+='<p style="margin-top:18px"><button type="button" class="link" data-m="settings">Settings, privacy and data</button> &middot; <a class="link" href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a class="link" href="https://name-pond.com/docs/terms.html" target="_blank" rel="noopener">Terms</a></p>';
   h+='<p class="note" style="margin-top:6px"><a class="link" href="https://name-pond.com/docs/about.html" target="_blank" rel="noopener">About</a> &middot; <a class="link" href="https://name-pond.com/docs/how-it-works.html" target="_blank" rel="noopener">How it works</a> &middot; <a class="link" href="https://name-pond.com/docs/guides.html" target="_blank" rel="noopener">Guides</a> &middot; <a class="link" href="https://name-pond.com/docs/faq.html" target="_blank" rel="noopener">FAQ</a></p>';
   h+='</div>';
   var olds=menu.querySelectorAll("details:not(.flt)");var wasOpen=olds.length&&olds[olds.length-1].open;
@@ -3006,7 +3008,7 @@ var ACCT=(function(){
   function apply(o){
     if(!o||!Array.isArray(o.names))return;
     o.removed=Array.isArray(o.removed)?o.removed:[];o.fam=o.fam||{last:"",a:"Me",b:"Partner"};o.order=Array.isArray(o.order)?o.order:[];o.ui=o.ui||{};
-    o.names.forEach(function(n){n.stickers=n.stickers||[];n.votes=n.votes||{};if(n.pal===undefined)n.pal=null;if(!n.id)n.id=uid();});
+    o.names.forEach(function(n){n.stickers=cleanStk(n.stickers);n.votes=n.votes||{};if(n.pal===undefined)n.pal=null;if(!n.id)n.id=uid();});
     S=o;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
     try{sync();}catch(e){}try{if(typeof updSub==="function")updSub();}catch(e){}
     if(menu.classList.contains("open"))try{renderMenu();}catch(e){}
@@ -3036,6 +3038,7 @@ var ACCT=(function(){
   function signOutLocal(){setTimeout(function(){try{updSave();}catch(e){}},0);ses=null;ls(KS,null);ls(KSY,null);dirty=false;}
   function signOut(){var t=ses;signOutLocal();if(t)try{fetch(base()+"/auth/v1/logout",{method:"POST",headers:{apikey:cfg.key,Authorization:"Bearer "+t.access_token}}).catch(function(){});}catch(e){}}
   function deleteAccount(){
+    try{AN.forget();}catch(e){}
     return fresh().then(function(){return req("/rest/v1/rpc/np_delete_account",{method:"POST",headers:hdr(true),body:"{}"});}).then(function(){signOutLocal();});
   }
   if(on)setTimeout(function(){fromLink().catch(function(){setTimeout(function(){toast("We couldn’t finish signing in. Try the link again.");},400);});},700);
@@ -3519,7 +3522,7 @@ var NUDGE=(function(){
       h+='<label class="buglbl" for="acctEmail">Email</label><input type="email" id="acctEmail" autocomplete="email" inputmode="email" placeholder="you@example.com" value="'+esc(email)+'">';
       if(err)h+='<p class="accterr" role="alert">'+esc(err)+'</p>';
       h+='<button type="button" class="primary" data-a="send">Email me a sign-in link</button>';
-      h+='<p class="bugnote">Your pond is saved to your account. We use your email only to sign you in.</p>';
+      h+='<p class="bugnote">Your pond is saved to your account. We use your email only to sign you in.</p><p class="bugnote" id="acctTerms">By continuing you agree to the <a class="link" href="https://name-pond.com/docs/terms.html" target="_blank" rel="noopener">Terms of use</a> and confirm you are 18 or older. See how we handle your data in the <a class="link" href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a>.</p>';
     }else{
       h+='<p class="acctp">Check <b>'+esc(email)+'</b> and open the sign-in link on this device. It can take a minute, and may land in spam.</p>';
       h+='<p class="bugnote" style="margin:-6px 0 12px">If the email shows a 6-digit code instead, enter it here.</p>';
@@ -3781,7 +3784,7 @@ var TREND=(function(){
     var r=real(),h='';
     if(r){
       var bsr={k:{},pr:{}};S.removed.forEach(function(k){var q=POOLMAP[k];bsr.k[k]=1;if(q){if(q.pron)bsr.pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){bsr.k[lc(v)]=1;});}});
-      var list=r.map(function(x){var p=POOLMAP[lc(x.name)];return {p:p||{name:x.name,key:lc(x.name),cat:x.cat||"x"},n:x.families||0};}).filter(function(o){return grpOK(o.p,mcat)&&!blocked(o.p,bsr);}).slice(0,25);
+      var list=r.filter(function(x){return x&&typeof x.name==="string"&&POOLMAP[lc(x.name)];}).map(function(x){var p=POOLMAP[lc(x.name)];return {p:p,n:x.families||0};}).filter(function(o){return grpOK(o.p,mcat)&&!blocked(o.p,bsr);}).slice(0,25);
       h+='<p class="tsrc"><b>Loved in Name Pond this week.</b> Names liked or kept most by families who share anonymous usage. A name only shows once at least 3 families picked it.</p>';
       h+=list.length?'<div class="tlist">'+list.map(function(o,i){return rowHtml(o.p,i,"&#9829; "+o.n+" famil"+(o.n===1?"y":"ies"));}).join("")+'</div>':'<p class="note">No trending names in this group yet.</p>';
       return h;
@@ -3853,7 +3856,7 @@ var TREND=(function(){
     h+='<p class="sline"><button type="button" class="link" data-s="removed">Removed names ('+S.removed.length+')</button></p>';
     h+='<p class="sline"><button type="button" class="link warn" data-s="reset">'+(armReset?"Select again to erase everything on this device":"Reset everything")+'</button></p>';
     h+='<h3 aria-level="2">Help</h3>';
-    h+='<p class="sline"><a class="link" href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a class="link" href="https://name-pond.com/docs/support.html" target="_blank" rel="noopener">Support</a></p>';
+    h+='<p class="sline"><a class="link" href="https://name-pond.com/docs/privacy-policy.html" target="_blank" rel="noopener">Privacy policy</a> &middot; <a class="link" href="https://name-pond.com/docs/terms.html" target="_blank" rel="noopener">Terms</a> &middot; <a class="link" href="https://name-pond.com/docs/support.html" target="_blank" rel="noopener">Support</a></p>';
     h+='<p class="sline"><a class="link" href="https://name-pond.com/docs/about.html" target="_blank" rel="noopener">About</a> &middot; <a class="link" href="https://name-pond.com/docs/how-it-works.html" target="_blank" rel="noopener">How it works</a> &middot; <a class="link" href="https://name-pond.com/docs/guides.html" target="_blank" rel="noopener">Guides</a> &middot; <a class="link" href="https://name-pond.com/docs/faq.html" target="_blank" rel="noopener">FAQ</a></p>';
     h+='<p class="sline"><button type="button" class="link" data-s="bug">Report a bug</button></p>';
     h+='<p class="sline"><button type="button" class="link" data-s="tour">Take the app tour again</button></p>';
