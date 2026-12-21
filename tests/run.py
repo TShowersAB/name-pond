@@ -156,7 +156,7 @@ async def main():
         check('partner: settings shows link and their picks',('Linked with Sam' in txt) and ('Zelda' in txt),txt[:200])
         check('no script errors (partner)',not perr,perr)
         await ctx.close()
-        # ads: never first session, never first 5 minutes, only at pauses, thank-you after
+        # ads: never first session, never first 2.5 minutes, only at pauses, thank-you after
         ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); aerr=[]
         pg.on('pageerror',lambda e:aerr.append(str(e)))
         await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
@@ -165,9 +165,9 @@ async def main():
         await pg.evaluate("__np.ADS._t({mock:true})")
         check('ads: never in the first session',await pg.evaluate("__np.ADS.why()")=='first session')
         await pg.evaluate("__np.ADS._t({session:2,active:60000})")
-        check('ads: never in the first 5 minutes',await pg.evaluate("__np.ADS.why()")=='first minutes')
+        check('ads: never in the first 2.5 minutes',await pg.evaluate("__np.ADS.why()")=='first minutes')
         await pg.evaluate("document.getElementById('cNo')&&document.getElementById('cNo').click()"); await pg.wait_for_timeout(400)
-        await pg.evaluate("__np.ADS._t({active:6*60000})")
+        await pg.evaluate("__np.ADS._t({active:3*60000})")
         await pg.evaluate("document.querySelector('.bub').click()"); await pg.wait_for_timeout(900)
         check('ads: not while a name is open',await pg.evaluate("__np.ADS.why()")=='busy')
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(900)
@@ -195,8 +195,8 @@ async def main():
         check('ads web: provider is the AdSense unit',await pg.evaluate("__np.ADS.state().provider")=='web')
         await pg.evaluate("document.getElementById('cNo')&&document.getElementById('cNo').click()")
         await pg.evaluate("__np.ADS._t({active:60000})")
-        check('ads web: not in the first 5 minutes',await pg.evaluate("__np.ADS.why()")=='first minutes')
-        await pg.evaluate("__np.ADS._t({active:6*60000})")
+        check('ads web: not in the first 2.5 minutes',await pg.evaluate("__np.ADS.why()")=='first minutes')
+        await pg.evaluate("__np.ADS._t({active:3*60000})")
         await pg.evaluate("__np.ADS._t({init:1})"); await pg.wait_for_timeout(600)
         check('ads web: Google script loads only once ads are on',len(gs)==1 and 'client=ca-pub-' in gs[0],gs)
         await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1300)
