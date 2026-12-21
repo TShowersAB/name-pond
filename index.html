@@ -3117,7 +3117,7 @@ var PT=(function(){
 
 /* ---------- ads: short interstitials at natural pauses only ----------
    Off until ADS_CFG.on is true and an ad account is filled in. Rules:
-   never in someone's first session, never in a session's first 5 active minutes,
+   never in someone's first session, never in a session's first 2.5 active minutes,
    at least 4.5 active minutes between ads, only right after a sheet closes,
    never while setup, the intro, a sheet, or typing is on screen. */
 var ADS_CFG={
@@ -3127,7 +3127,7 @@ var ADS_CFG={
   webClient:"ca-pub-5133276946949088", /* AdSense publisher id */
   webSlot:"2894215359",     /* AdSense display unit "Name Pond pause banner" */
   barMs:20e3,               /* how long the web ad bar stays up */
-  firstActiveMs:5*60e3, gapMs:4.5*60e3, sessionGapMs:30*60e3
+  firstActiveMs:2.5*60e3, gapMs:4.5*60e3, sessionGapMs:30*60e3
 };
 if(NP_STAGE)ADS_CFG.on=false;/* never real ads on the test site; ?adtest=1 still previews */
 var ADS=(function(){

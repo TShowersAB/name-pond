@@ -72,7 +72,7 @@ From the repo root: `pip install playwright && playwright install chromium && py
 
 ## Turning on ads (when you're ready)
 The ad timing rules are built into `index.html` (search for `ADS_CFG`) and are switched off.
-Rules: never in someone's first session, never in a session's first 5 active minutes, only right after a name panel or the menu closes, at least 4.5 active minutes apart, and a "Sorry for the ad, it helps pay the bills!" note shows after each ad.
+Rules: never in someone's first session, never in a session's first 2.5 active minutes, only right after a name panel or the menu closes, at least 4.5 active minutes apart, and a "Sorry for the ad, it helps pay the bills!" note shows after each ad.
 
 1. **iPhone (AdMob):** create an AdMob app and an *interstitial* ad unit. Put the app id in `ios/App/App/Info.plist` (`GADApplicationIdentifier`, currently Google's test id) and add the full SKAdNetwork list from Google's iOS guide. Put the unit id in `ADS_CFG.iosUnit`, set `ADS_CFG.on=true`, keep `testAds:true` until you've seen a test ad on your phone, then set it to `false`.
 2. **Web (Ad Placement API):** needs your own domain and approval for Google's Ad Placement API. Put your publisher id (`ca-pub-...`) in `ADS_CFG.webClient`, and add `ads.txt` at the site root.
