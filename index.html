@@ -214,7 +214,7 @@ select{width:100%;font:inherit;font-size:calc(16px*var(--tx,1));font-weight:600;
 .sg[data-dir="add"]{box-shadow:inset 0 0 0 3px var(--x)}
 .sg[data-dir="pass"]{box-shadow:inset 0 0 0 3px var(--heart)}
 .krow{display:flex;align-items:center;gap:6px;width:100%;background:var(--soft);border-radius:22px;padding:8px 8px 8px 4px;min-height:64px;touch-action:pan-y}
-.krow.drag{position:relative;z-index:3;background:#fff;box-shadow:0 6px 18px rgba(37,48,44,.25)}
+.krow.drag{position:relative;z-index:3;background:#fff;box-shadow:var(--e3)}
 .kgrip{flex:none;width:30px;min-height:48px;border:0;background:none;font-size:calc(20px*var(--tx,1));color:var(--muted);touch-action:none;cursor:grab;padding:0}
 .krank{flex:none;width:22px;font-family:var(--display);font-size:calc(20px*var(--tx,1));text-align:center}
 .kmain{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:none;text-align:left;padding:0}
@@ -354,7 +354,7 @@ h1{color:var(--ink)}
 .lg b{opacity:.75}
 .view button{background:rgba(255,255,255,.62);color:var(--ink)}
 .view button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.keptbtn{box-shadow:0 2px 0 rgba(37,48,44,.18)}
+.keptbtn{box-shadow:var(--e1)}
 #stage{background:linear-gradient(#3f9bc2,#2a7396)}
 .pondfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
 .pondfx .rip{position:absolute;width:calc(60px*var(--z,1));height:calc(20px*var(--z,1));transform:translate(-50%,-50%);overflow:visible}
@@ -375,7 +375,7 @@ h1{color:var(--ink)}
 #hint{color:#fff}
 .obtn.next{color:var(--ink)}
 .onb{background:linear-gradient(#3f9bc2,#2a7396)}
-.sheet{box-shadow:0 -6px 0 rgba(251,246,236,.25)}
+.sheet{box-shadow:var(--esheet)}
 /* intro */
 #intro{position:absolute;inset:0;z-index:100;overflow:hidden;background:#86c9f0;transition:transform .95s cubic-bezier(.7,0,.2,1);will-change:transform;cursor:pointer}
 #intro.out{transform:translateY(-102%)}
@@ -490,7 +490,7 @@ h1{color:var(--ink)}
 
 .hbtns{display:flex;gap:10px;align-items:center}
 @media (max-width:430px){header h1{font-size:calc(min(34px,8.2vw)*var(--tx,1));white-space:nowrap}.hbtns{gap:8px}.keptbtn{padding:0 12px}}
-.bugbtn{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:0 2px 0 rgba(37,48,44,.18);transition:transform .1s;flex:none}
+.bugbtn{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:var(--e1);flex:none}
 .bugbtn:active{transform:scale(.93)}
 #bug{height:auto;max-height:88%}
 .bughead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
@@ -645,7 +645,7 @@ h1{color:var(--ink)}
 @media (prefers-color-scheme:dark){
 :root{--board:#16364f;--water:#16364f;color-scheme:dark}
 .onb{background:linear-gradient(#1c4f6e,#0f3049)}
-.sheet{--sheet:#1d2830;--soft:#2a3843;--ink:#eef0ea;--muted:#aab6b0;box-shadow:0 -6px 0 rgba(255,255,255,.08)}
+.sheet{--sheet:#1d2830;--soft:#2a3843;--ink:#eef0ea;--muted:#aab6b0;box-shadow:0 -1px 0 rgba(255,255,255,.07),0 -10px 36px rgba(0,0,0,.45)}
 .sheet .why span,.sheet .sg-act button,.sheet .flt .chip,.sheet .krow.drag,.sheet .keptbtn{background:#394b57;color:var(--ink)}
 .sheet input,.sheet textarea,.sheet select{background:#2a3843;color:var(--ink);border-color:#3b4d59}
 .sheet .primary{color:#fff}
@@ -695,7 +695,7 @@ html.nt #hint{color:#eef0ea}
 .obody input[type=date]{width:100%;box-sizing:border-box;min-height:54px;padding:0 16px;border:0;border-radius:18px;background:#fff;color:#25302c;font:inherit}
 /* ---------- responsive: tablets, desktops, landscape phones ---------- */
 @media (min-width:700px){
-  .sheet{left:auto;right:0;top:0;bottom:0;width:min(460px,46vw);height:100%!important;border-radius:30px 0 0 30px;transform:translateX(106%);box-shadow:-8px 0 0 rgba(251,246,236,.22)}
+  .sheet{left:auto;right:0;top:0;bottom:0;width:min(460px,46vw);height:100%!important;border-radius:30px 0 0 30px;transform:translateX(106%);box-shadow:-1px 0 0 rgba(255,255,255,.35),-14px 0 44px rgba(20,35,40,.3)}
   .sheet.open{transform:none}
   #menu{width:min(560px,50vw)}
   .shead{padding-top:calc(16px + env(safe-area-inset-top))}
@@ -763,7 +763,7 @@ html.nt #hint{color:#eef0ea}
 .svol label{flex:none;font-weight:700;font-size:calc(13.5px*var(--tx,1));color:var(--muted);min-width:7.5em}
 .svol input{flex:1;min-width:0;height:36px;margin:0;accent-color:var(--pine);cursor:pointer}
 #settings .src{margin:8px 0}
-.savepill{position:absolute;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));min-height:52px;padding:0 18px 0 14px;border-radius:26px;border:0;background:var(--pine);color:#fff;font:800 calc(15px*var(--tx,1))/1 var(--body);display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer;z-index:3}
+.savepill{position:absolute;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));min-height:52px;padding:0 18px 0 14px;border-radius:26px;border:0;background:var(--pine);color:#fff;font:800 calc(15px*var(--tx,1))/1 var(--body);display:flex;align-items:center;gap:8px;box-shadow:var(--e2);cursor:pointer;z-index:3}
 .savepill[hidden]{display:none}
 .savepill:active{transform:scale(.97)}
 #stage.hassave #hint{bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -1027,6 +1027,55 @@ select,
 .pick{corner-shape:squircle}
 .sheet,#introTitle,.plaque,.tile.t-f,.tile.t-x{corner-shape:superellipse(2.2)}
 }
+/* ===== premium layer: soft layered shadows, spring motion, tighter type, tinted neutrals, skeletons ===== */
+:root{
+  --paper:#fffdf8;                        /* warm white for raised surfaces (tinted neutral, not pure #fff) */
+  --e1:0 1px 1px rgba(37,48,44,.10),0 2px 5px rgba(37,48,44,.10);
+  --e2:0 1px 2px rgba(37,48,44,.10),0 4px 8px rgba(37,48,44,.12),0 10px 22px rgba(37,48,44,.10);
+  --e3:0 2px 4px rgba(37,48,44,.10),0 8px 16px rgba(37,48,44,.14),0 22px 44px rgba(37,48,44,.16);
+  --esheet:0 -1px 0 rgba(251,246,236,.55),0 -10px 34px rgba(20,35,40,.28);
+  --spring:cubic-bezier(.34,1.5,.5,1);    /* playful overshoot, for small things */
+  --spring-soft:cubic-bezier(.2,.9,.25,1);/* settles without overshoot, for sheets that touch an edge */
+  --s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:32px;                     /* spacing scale */
+  --t-cap:calc(13px*var(--tx,1));--t-body:calc(16px*var(--tx,1));--t-lead:calc(20px*var(--tx,1)); /* type scale */
+}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+h1,h2,h3,#empty b,.tcard b{text-wrap:balance}
+p,#toastMsg,#emptyMsg,.note{text-wrap:pretty}
+h1,h2,h3{letter-spacing:-.012em}
+.keptbtn,.sub,.pbadge,.stt,[data-count],#toastMsg,.krow .rk,.lg{font-variant-numeric:tabular-nums lining-nums}
+/* tinted white instead of pure #fff on raised surfaces */
+.keptbtn,.fab,.bugbtn,.ochip,.opal,.pick,.tile.t-w,.obtn.next{background-color:var(--paper)}
+.fab,.opal,.pick,.ochip,.tile.t-w{box-shadow:var(--e2)}
+.opal[aria-pressed="true"],.ochip[aria-pressed="true"],.pick[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--ink),var(--e2)}
+.krow{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),var(--e1)}
+.krow.drag{box-shadow:var(--e3)}
+#toast{box-shadow:var(--e3)}
+#toast.show{animation:pxToastIn .55s var(--spring) both}
+.onecard .ocbox,#tour .tcard,#consent{box-shadow:var(--e3)}
+/* press-down on tap, springy release (uses the independent `scale` property so it never fights transforms) */
+:is(.keptbtn,.bugbtn,.pill,.chip,.primary,.ghostb,.tile,.savepill,.fab,.obtn,.ochip,.opal,.pick,.nx,.go,.kmain,.link,.stog,.krow,.view button,.nbtn button,#toast button){
+  transition:scale .5s var(--spring),background-color .2s,color .2s,box-shadow .2s,opacity .2s;
+}
+:is(.keptbtn,.bugbtn,.pill,.chip,.primary,.ghostb,.tile,.savepill,.fab,.obtn,.ochip,.opal,.pick,.nx,.go,.kmain,.stog,.view button,.nbtn button):active{scale:.95;transition-duration:.08s,.2s,.2s,.2s,.2s}
+.keptbtn:active{transform:none}
+.bub{transition:opacity .3s,scale .5s var(--spring)}
+.bub:active{scale:.94;transition:opacity .3s,scale .08s}
+/* sheets glide in with a soft landing instead of a hard ease */
+.sheet{transition:transform .55s var(--spring-soft)}
+#scrim{transition:opacity .35s ease}
+.sheet.px-in>*{animation:pxRise .45s var(--spring-soft) both}
+.sheet.px-in>*:nth-child(2){animation-delay:.04s}.sheet.px-in>*:nth-child(3){animation-delay:.08s}.sheet.px-in>*:nth-child(n+4){animation-delay:.12s}
+@keyframes pxRise{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes pxToastIn{from{opacity:0;translate:0 18px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+/* skeleton loading */
+.pxskel{display:grid;gap:var(--s2);padding:var(--s2) 0}
+.pxskel i{display:block;height:44px;border-radius:22px;background:linear-gradient(100deg,rgba(37,48,44,.07) 30%,rgba(37,48,44,.15) 50%,rgba(37,48,44,.07) 70%);background-size:220% 100%;animation:pxShimmer 1.4s ease-in-out infinite}
+.pxskel i:nth-child(3){width:82%}.pxskel i:nth-child(4){width:64%}.pxskel i:nth-child(5){width:74%}
+.pxsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes pxShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+@media (prefers-color-scheme:dark){.pxskel i{background:linear-gradient(100deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 70%);background-size:220% 100%}}
+@media (prefers-reduced-motion:reduce){.sheet.px-in>*,#toast.show{animation:none}.pxskel i{animation:none}:is(.keptbtn,.bub,.chip,.pill,.primary,.tile,.fab):active{scale:1}}
 </style>
 <link rel="canonical" href="https://name-pond.com/">
 <meta property="og:type" content="website"><meta property="og:url" content="https://name-pond.com/"><meta property="og:site_name" content="Name Pond">
@@ -1133,6 +1182,17 @@ function haptic(kind){
   if(!NATIVE)return;var H=plug("Haptics");if(!H)return;
   try{if(kind==="success")H.notification({type:"SUCCESS"});else if(kind==="select")H.selectionChanged();else H.impact({style:kind==="medium"?"MEDIUM":"LIGHT"});}catch(e){}
 }
+/* premium polish: skeleton placeholder, soft content entrance, sheet-snap haptic */
+var PXSKEL='<div class="pxskel" role="status"><span class="pxsr">Loading the name list…</span><i></i><i></i><i></i><i></i></div>';
+function pxIn(id){try{var e=document.getElementById(id);if(!e)return;e.classList.remove("px-in");void e.offsetWidth;e.classList.add("px-in");}catch(x){}}
+(function(){try{
+  var rd=renderDetail;
+  window.renderDetail=renderDetail=function(k){var o=rd.apply(this,arguments);if(!k)pxIn("detail");return o;};
+}catch(x){}
+  /* a tiny tick when a sheet settles open or closed */
+  try{["detail","menu","settings","acct","bug"].forEach(function(id){var e=document.getElementById(id);if(!e||!window.MutationObserver)return;var was=e.classList.contains("open");
+    new MutationObserver(function(){var now=e.classList.contains("open");if(now!==was){was=now;haptic("select");}}).observe(e,{attributes:true,attributeFilter:["class"]});});}catch(x){}
+})();
 if(NATIVE){try{
   if(!localStorage.getItem(KEY)){var PR=plug("Preferences");if(PR)PR.get({key:KEY}).then(function(r){if(r&&r.value){localStorage.setItem(KEY,r.value);location.reload();}});}
   var SB=plug("StatusBar");if(SB){SB.setOverlaysWebView({overlay:true});
@@ -1486,7 +1546,7 @@ function sync(){
   Object.keys(B).forEach(function(id){if(!ids[id]){if(B[id].el)B[id].el.remove();delete B[id];}});
   var vw=VW();
   $("empty").style.display=c?"none":"block";
-  $("emptyMsg").textContent=S.names.length?(vw==="kept"?"Nothing kept yet. Open a name and choose Keep.":(vw==="liked"?"Nothing liked yet. Open a name and choose Like.":"No matches yet. A match is a name you and your partner both like or love.")):"Use Add names to fill your pond.";
+  $("emptyMsg").textContent=S.names.length?(vw==="kept"?"Nothing kept yet. Open a name you love and tap Keep.":(vw==="liked"?"Nothing liked yet. Open a name you like and tap Like.":"No matches yet. When you and your partner both like a name, it lands here.")):"Tap Add names and the first ducklings will swim in.";
   if(S.names.length)$("empty").firstChild.textContent=vw==="all"?"The pond is empty":(vw==="kept"?"No kept names":(vw==="liked"?"No liked names":"No matches yet"));
   counts();
 }
@@ -2037,7 +2097,7 @@ function chipHtml(p){
   return '<button type="button" class="chip nm k-'+p.cat+cls+'" data-m="pick" data-v="'+esc(p.name)+'">'+(cls===" in"?"&#10003; ":"")+esc(p.name)+'</button>';
 }
 function browseHtml(){
-  if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
+  if(dsState==="loading"&&POOL.length<100)return PXSKEL;
   var all=results(bq,mcat,1),shown=all.slice(0,blimit);
   var h='<div class="chips">'+(shown.map(chipHtml).join("")||'<p class="note">No names match. Try fewer letters, loosen a filter, or add it yourself on the Add tab.</p>')+'</div>';
   if(all.length>blimit)h+='<p style="margin-top:10px"><button type="button" class="primary ghost" data-m="more">Show more ('+(all.length-blimit)+' left)</button></p>';
@@ -2050,7 +2110,7 @@ function acHtml(q){
   return r.length?'<p class="note" style="margin:10px 0 6px">Names that match “'+esc(last)+'”</p><div class="chips">'+r.map(chipHtml).join("")+'</div>':"";
 }
 function sugHtml(){
-  if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
+  if(dsState==="loading"&&POOL.length<100)return PXSKEL;
   var r=suggest(6,mcat);
   var h=fltHtml()+'<div class="taste">'+tasteLine(r.pr)+'</div>';
   if(!r.items.length)return h+'<p>No more suggestions with these settings. Try another group or loosen a filter.</p>';
@@ -2082,7 +2142,7 @@ function randCountText(){
 }
 function randHtml(){
   var r=RS(),t=randCountText();
-  if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
+  if(dsState==="loading"&&POOL.length<100)return PXSKEL;
   var h=fltHtml()+'<div class="fld"><span class="l2">How many</span><div class="amt"><button type="button" data-m="rstep" data-v="-1" aria-label="Fewer">&minus;</button><input type="number" id="rn" inputmode="numeric" min="1" max="30" value="'+r.n+'" aria-label="Number of names to add"><button type="button" data-m="rstep" data-v="1" aria-label="More">+</button></div></div>';
   h+='<p class="rcount" id="rcount">'+t.count+'</p><p><button type="button" class="primary" id="rgo" data-m="rgo">'+t.btn+'</button></p>';
   h+='<p class="note" style="margin-top:8px">The group and filters above apply too. Names you already have or removed are skipped.</p>';
@@ -3947,7 +4007,7 @@ var TREND=(function(){
       h+=list.length?'<div class="tlist">'+list.map(function(o,i){return rowHtml(o.p,i,"&#9829; "+o.n+" famil"+(o.n===1?"y":"ies"));}).join("")+'</div>':'<p class="note">No trending names in this group yet.</p>';
       return h;
     }
-    if(dsState==="loading"&&POOL.length<100)return '<p class="note">Loading the name list…</p>';
+    if(dsState==="loading"&&POOL.length<100)return PXSKEL;
     var bsr2={k:{},pr:{}};S.removed.forEach(function(k){var q=POOLMAP[k];bsr2.k[k]=1;if(q){if(q.pron)bsr2.pr[lc(q.pron)]=1;(q.av||[]).forEach(function(v){bsr2.k[lc(v)]=1;});}});
     var ris=POOL.filter(function(p){return p.v&&p.v.indexOf("rising")>-1&&p.rank&&grpOK(p,mcat)&&!blocked(p,bsr2);}).sort(function(a,b){return a.rank-b.rank;}).slice(0,25);
     h+='<p class="tsrc"><b>Rising across the US.</b> Name Pond is still new, so there aren’t enough families sharing yet to show what’s popular here. Until there are, these are names climbing in recent US births. Name Pond favorites will appear here on their own.</p>';
@@ -4481,7 +4541,7 @@ document.getElementById("bugMark").addEventListener("click",startMark);
 var BUGKEY="cc646800-b6cb-40fd-8e90-64762aacc4bd";/* form-service access key; the destination address lives with the service, not in this page */
 document.getElementById("bugSend").addEventListener("click",function(){
   var btn=this;
-  if(!txt.value.trim()){toast("Describe what went wrong first.");try{txt.focus();}catch(e){}return;}
+  if(!txt.value.trim()){toast("Tell us a little about what happened first.");try{txt.focus();}catch(e){}return;}
   var n=1;try{n=(parseInt(localStorage.getItem("np.bugn")||"0",10)||0)+1;}catch(e){}
   if(!BUGKEY){toast("Sending isn't switched on yet. Use Copy report for now.");return;}
   btn.disabled=true;var old=btn.textContent;btn.textContent="Sending\u2026";
@@ -4490,13 +4550,13 @@ document.getElementById("bugSend").addEventListener("click",function(){
     if(!j||!j.success)throw new Error("fail");
     try{localStorage.setItem("np.bugn",String(n));}catch(e){}
     txt.value="";marked=null;noteEl.textContent="Nothing marked yet.";closeBug();toast("Thanks, your report was sent.");
-   }).catch(function(){toast("Couldn't send. Check your connection and try again.");})
+   }).catch(function(){toast("That didn’t go through. Check your connection and try again.");})
    .then(function(){btn.disabled=false;btn.textContent=old;});
 });
 document.getElementById("bugCopy").addEventListener("click",function(){
   var t=report();
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast("Report copied.");},function(){toast("Couldn't copy. Select the text and copy it.");});
-  else toast("Couldn't copy on this browser.");
+  else toast("This browser won’t let us copy. Select the text instead.");
 });
 var sh=document.getElementById("bugShare");if(navigator.share){sh.hidden=false;sh.addEventListener("click",function(){navigator.share({title:"Name Pond bug report",text:report()}).catch(function(){});});}
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&bug.classList.contains("open")&&!document.getElementById("mark")){e.stopPropagation();closeBug();}},true);
