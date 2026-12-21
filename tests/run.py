@@ -225,7 +225,7 @@ async def main():
         check('grow: pads grow toward the due date',4<=g[0]<=5,g)
         sc=await pg.evaluate("document.getElementById('kidDuck').getAttribute('transform')")
         check('grow: duckling grows with the due date',1.0<float(sc.split('scale(')[1].rstrip(')'))<1.1,sc)
-        check('grow: seasonal touches',await pg.evaluate("document.querySelectorAll('.season i').length")>=10)
+        check('grow: seasonal touches (winter with clear sky has none by design)',await pg.evaluate("document.querySelectorAll('.season i').length>=10||(document.documentElement.dataset.season==='winter'&&document.documentElement.dataset.wx!=='snow')"))
         await pg.evaluate("var M=__np.M;M.S.names[3].kept=true;M.save()"); await pg.wait_for_timeout(300)
         check('grow: new bloom pops in',await pg.evaluate("document.querySelectorAll('.pondfx .gp.bloom.new').length")==1)
         await pg.evaluate("__np.M.select(__np.M.S.names[0].id)"); await pg.wait_for_timeout(500)
@@ -589,6 +589,25 @@ async def main():
         check('siblings: no network calls carry sibling names',not any('Ava' in u or 'Liam' in u for u in pg.reqs))
         check('pronunciation respelling not garbled',await pg.evaluate("!/undefined/i.test(__np.respell('ˈluːkəs'))"))
         check('no script errors (siblings)',not pg.errs,pg.errs)
+        # security + terms: tampered ponds can't inject markup; terms linked; service worker skips cross-origin
+        ctxs=await b.new_context(viewport={'width':390,'height':780})
+        pg=await ctxs.new_page(); pg.xss=0; pg.errs=[]
+        pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+        evil='<img src=x onerror="window.__xss=(window.__xss||0)+1">'
+        pond={"hintSeen":True,"onb":99,"prof":None,"ui":{},"fam":{"last":"","a":"Me","b":"Partner"},"order":[],"removed":[],"names":[{"id":"e1","name":"Zed","cat":"f","kept":True,"liked":True,"stickers":[evil,"\U0001F338"],"pal":None,"notes":evil,"votes":{},"seen":True}]}
+        await pg.add_init_script("localStorage.setItem('babynamepond.v1',%s);localStorage.setItem('np.tour','done')"%json.dumps(json.dumps(pond)))
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1200)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1400)
+        await pg.evaluate("__np.M.openSettings()"); await pg.wait_for_timeout(500)
+        await pg.evaluate("__np.M.closeMenu&&__np.M.closeMenu();__np.M.select(0)"); await pg.wait_for_timeout(600)
+        check('security: tampered sticker text never runs',await pg.evaluate("!window.__xss"))
+        check('security: only real stickers survive',await pg.evaluate("JSON.stringify(__np.M.S.names[0].stickers)")==json.dumps(["\U0001F338"],ensure_ascii=False))
+        html=open(os.path.join(ROOT,'index.html')).read()
+        check('security: CSP meta blocks plugins and base tag tricks',"object-src 'none'" in html and "base-uri 'self'" in html)
+        check('terms: page exists and is linked in app and sitemap',os.path.exists(os.path.join(ROOT,'docs','terms.html')) and 'docs/terms.html' in html and 'docs/terms.html' in open(os.path.join(ROOT,'sitemap.xml')).read())
+        check('terms: sign-in shows the agreement notice',"id=\"acctTerms\"" in html and 'confirm you are 18' in html)
+        check('service worker ignores cross-origin requests',"origin!==self.location.origin" in open(os.path.join(ROOT,'sw.js')).read())
+        check('no script errors (security)',not pg.errs,pg.errs)
         # 6 reduced motion
         pg=await boot(b,reduced='reduce',skip_intro=False); await pg.wait_for_timeout(800)
         vis=await pg.evaluate("(function(){var i=document.getElementById('intro');return !i||getComputedStyle(i).display==='none'||!i.offsetParent})()")
