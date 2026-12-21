@@ -3153,13 +3153,13 @@ var PT=(function(){
     return ACCT.rpc("np_partner_status").then(function(o){busy=false;var was=ready;ready=true;set(o||null);if(!was)try{renderSettings();}catch(x){}},function(e){busy=false;});
   }
   function shareLink(url,who){
-    var text="Let's pick a baby name together on Name Pond. Open this to link our ponds:";
+    var text="I made a list of baby names. Tell me which ones you love:";
     try{var SH=plug("Share");if(SH){SH.share({title:"Name Pond",text:text,url:url});return;}}catch(e){}
     if(navigator.share){navigator.share({title:"Name Pond",text:text,url:url}).catch(function(){});return;}
     try{navigator.clipboard.writeText(url);toast("Partner link copied. Send it to your partner.");}catch(e){}
   }
   function invite(){
-    if(!ACCT.user()){ls(KI,"__invite");toast("Sign in first, so your partner can link to your account.");openAcct();return Promise.resolve();}
+    if(!ACCT.user()){ls(KI,"__invite");toast("Sign in first, so your partner can link to your account. Your partner will see your email address.");openAcct();return Promise.resolve();}
     return ACCT.rpc("np_partner_invite").then(function(code){
       lastLink=location.origin+location.pathname+"?partner="+encodeURIComponent(code);
       try{renderSettings();}catch(e){}
@@ -3897,7 +3897,7 @@ var TREND=(function(){
         if(pk.length){h+='<div class="sblock"><b>'+esc(PT.name())+' likes these, and they aren’t in your pond yet</b><div class="chips" style="margin-top:8px">'+pk.slice(0,24).map(function(o){return '<button type="button" class="chip" data-s="pAdd" data-v="'+esc(o.n)+'">+ '+esc(o.n)+'</button>';}).join("")+'</div></div>';}
         h+='<p class="sline"><button type="button" class="link warn" data-s="pUnlink">'+(armUnlink?"Select again to unlink":"Unlink partner")+'</button></p>';
       }else{
-        h+=row("Share with your partner","Send a link. Once you’re both signed in, you each keep your own pond and see which names the other likes or passes on.",'<button type="button" class="chip schip" data-s="pInvite">'+(ACCT.user()?"Share link":"Sign in")+'</button>');
+        h+='<div class="sblock"><b>Invite your partner</b><p class="note" style="margin:4px 0 10px">Name Pond works best with two. Free to use. You each keep your own pond and see which names the other likes or passes on.</p><button type="button" class="primary" data-s="pInvite">'+(ACCT.user()?"Invite your partner":"Sign in to invite")+'</button><p class="note" style="margin:8px 0 0">Your partner will see your email address.</p></div>';
         if(PT.link())h+='<p class="note" style="margin:6px 0 0;word-break:break-all">Your link: '+esc(PT.link())+'<br>It works once and lasts 14 days.</p>';
       }
     }
