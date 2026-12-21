@@ -1,0 +1,22 @@
+name: analytics-probe
+# Daily check that analytics can't silently break again (a bare np_track body 404'd for two days).
+# Writes nothing: np_track returns early when the payload has no device id.
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: np_track is reachable and the live site calls it the right way
+        run: |
+          set -eu
+          URL=$(grep -o 'url:"https://[^"]*supabase.co"' index.html | head -1 | sed 's/url:"//;s/"$//')
+          KEY=$(grep -o 'key:"sb_publishable_[^"]*"' index.html | head -1 | sed 's/key:"//;s/"$//')
+          code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "$URL/rest/v1/rpc/np_track" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{"payload":{}}')
+          echo "np_track probe: HTTP $code"; cat /tmp/out
+          case "$code" in 2*) ;; *) echo "::error::np_track probe returned $code (expected 2xx). Analytics events would be lost."; exit 1;; esac
+          curl -fsS https://name-pond.com/index.html | grep -q 'post("np_track",{payload:body}' || { echo "::error::live site does not send np_track as {payload: ...}"; exit 1; }
+          echo "ok"
