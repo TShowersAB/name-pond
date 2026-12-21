@@ -1076,6 +1076,10 @@ h1,h2,h3{letter-spacing:-.012em}
 @keyframes pxShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
 @media (prefers-color-scheme:dark){.pxskel i{background:linear-gradient(100deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 70%);background-size:220% 100%}}
 @media (prefers-reduced-motion:reduce){.sheet.px-in>*,#toast.show{animation:none}.pxskel i{animation:none}:is(.keptbtn,.bub,.chip,.pill,.primary,.tile,.fab):active{scale:1}}
+/* the whole name card scrolls (header and all), so a tall header never leaves only a sliver to scroll */
+#detail{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+#detail .sbody{overflow:visible;flex:none}
+#detail .shead{position:relative}
 </style>
 <link rel="canonical" href="https://name-pond.com/">
 <meta property="og:type" content="website"><meta property="og:url" content="https://name-pond.com/"><meta property="og:site_name" content="Name Pond">
@@ -1664,7 +1668,7 @@ function whyHtml(n){
 function renderDetail(keepScroll){
   var n=byId(sel);if(!n)return;
   var d=info(n.name);
-  var body=detail.querySelector(".sbody");var sc=body&&keepScroll?body.scrollTop:0;
+  var sc=keepScroll?detail.scrollTop:0;
   var big=d?(d.pron||respell(d.ipa)||n.name):n.name;
   var small=d?(d.origin?d.origin:""):"Custom name";
   var h='<div class="shead"><div class="grab"></div>';
@@ -1723,7 +1727,7 @@ function renderDetail(keepScroll){
   }
   h+='</div>';
   detail.innerHTML=h;
-  var nb=detail.querySelector(".sbody");if(nb)nb.scrollTop=sc;
+  detail.scrollTop=sc;
 }
 function plaque(n){
   var p=n.pal!=null?PAL[n.pal]:{bg:"#eef1f6",a:"#9fb3c8",b:"#f2c6c2",ink:"#2c3a4d"};
@@ -4641,7 +4645,7 @@ function toggleNotif(){
   window.pinApp=pinApp;
   document.addEventListener("focusin",function(e){
     var t=e.target;if(!t||!/^(INPUT|TEXTAREA)$/.test(t.tagName))return;
-    setTimeout(function(){try{var sc=t.closest(".sbody,.obody");if(sc){var r=t.getBoundingClientRect(),c=sc.getBoundingClientRect(),vh=(window.visualViewport?visualViewport.height:innerHeight);var want=Math.min(c.bottom,vh)-c.top;var y=r.top-c.top-(want-r.height)/2;sc.scrollBy({top:y,behavior:"smooth"});}}catch(x){}pinApp();},320);
+    setTimeout(function(){try{var sc=t.closest(".sbody,.obody");if(sc&&sc.closest("#detail"))sc=document.getElementById("detail");if(sc){var r=t.getBoundingClientRect(),c=sc.getBoundingClientRect(),vh=(window.visualViewport?visualViewport.height:innerHeight);var want=Math.min(c.bottom,vh)-c.top;var y=r.top-c.top-(want-r.height)/2;sc.scrollBy({top:y,behavior:"smooth"});}}catch(x){}pinApp();},320);
   });
   document.addEventListener("focusout",function(){setTimeout(function(){if(!document.activeElement||!/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)){body.classList.remove("kb");window.scrollTo(0,0);}},120);});
   document.addEventListener("visibilitychange",function(){body.classList.toggle("paused",document.hidden);});
