@@ -8,6 +8,7 @@
 **Age rating:** 4+ (answer "None" to every content question).
 **Screenshots:** 6 per size (cabin intro, setup, first picks, pond, name detail, night mode).
 **Price:** Free (no in-app purchases; may show short ads once enabled).
+**Contact / support email:** traeshowersTS@gmail.com (public, shown in the policy, terms and support page).
 **Support URL / Privacy Policy URL:** host docs/privacy-policy.html and docs/support.html (GitHub Pages or any static host) and paste the URLs.
 **Copyright:** 2026 <Your name>
 
