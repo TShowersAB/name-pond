@@ -3029,7 +3029,22 @@ var ACCT=(function(){
     return req("/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:hdr(false),body:JSON.stringify({refresh_token:ses.refresh_token})}).then(keep).catch(function(e){if(e.status===400||e.status===401){signOutLocal();}throw e;});
   }
   function here(){return location.origin+location.pathname;}
-  function sendCode(email){return req("/auth/v1/otp?redirect_to="+encodeURIComponent(here()),{method:"POST",headers:hdr(false),body:JSON.stringify({email:email,create_user:true})});}
+  /* CAPTCHA (Cloudflare Turnstile). OFF unless cfg.captcha (a public site key) is set; nothing is loaded and sign-in is unchanged while off.
+     Turn it on only after the secret is also set in Supabase Auth > Attack Protection, or sign-in will fail. */
+  function captchaToken(){
+    if(!cfg.captcha)return Promise.resolve(null);
+    return new Promise(function(res,rej){
+      function go(){try{
+        var d=document.createElement("div");d.style.cssText="position:fixed;bottom:8px;left:8px;z-index:9999";document.body.appendChild(d);
+        var done=false,fin=function(f,v){if(done)return;done=true;try{window.turnstile.remove(w);}catch(e){}d.remove();f(v);};
+        var w=window.turnstile.render(d,{sitekey:cfg.captcha,size:"flexible",callback:function(t){fin(res,t);},"error-callback":function(){fin(rej,{status:0});},"timeout-callback":function(){fin(rej,{status:0});}});
+        setTimeout(function(){fin(rej,{status:0});},30000);
+      }catch(e){rej({status:0});}}
+      if(window.turnstile)return go();
+      var sc=document.createElement("script");sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";sc.async=true;sc.onload=go;sc.onerror=function(){rej({status:0});};document.head.appendChild(sc);
+    });
+  }
+  function sendCode(email){return captchaToken().then(function(tk){var b={email:email,create_user:true};if(tk)b.gotrue_meta_security={captcha_token:tk};return req("/auth/v1/otp?redirect_to="+encodeURIComponent(here()),{method:"POST",headers:hdr(false),body:JSON.stringify(b)});});}
   /* the emailed sign-in link lands back here with the session in the address fragment */
   function fromLink(){
     var h=location.hash||"";if(h.indexOf("access_token=")<0&&h.indexOf("error_description=")<0)return Promise.resolve(false);
