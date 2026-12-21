@@ -13,6 +13,7 @@ STUB="""window.__calls=[];window.__sched=[];window.__listeners={};window.Capacit
  App:{addListener:(n,f)=>{__listeners[n]=f;return Promise.resolve({remove(){}})}},
  LocalNotifications:{requestPermissions:async()=>({display:'granted'}),cancel:async()=>{},schedule:async o=>{__sched.push(...o.notifications)}}}};"""
 results=[]
+BAD_SHAPE=[]
 def check(name,ok,info=''):
     results.append((name,bool(ok),info)); print(('PASS ' if ok else 'FAIL ')+name+(' - '+str(info) if info and not ok else ''))
 async def boot(b,native=False,scheme='light',reduced='no-preference',skip_intro=True):
@@ -571,7 +572,11 @@ async def main():
         async def an_run(init, url, steps):
             ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); sent=[]
             async def trk(route):
-                try: sent.append(json.loads(route.request.post_data or '{}'))
+                try:
+                    d=json.loads(route.request.post_data or '{}')
+                    # np_track(payload jsonb): the body must be {"payload": {...}} or PostgREST answers 404 (PGRST202)
+                    if isinstance(d,dict) and set(d.keys())=={'payload'}: sent.append(d['payload'])
+                    else: BAD_SHAPE.append(d)
                 except Exception: pass
                 await route.fulfill(status=204,body='')
             await ctx.route('**/rpc/np_track',trk)
@@ -599,6 +604,7 @@ async def main():
             await skip_onb(pg); await pg.evaluate("__np.AN().setConsent('no')"); await pg.wait_for_timeout(800)
             await pg.evaluate("__np.AN().funnel('setup_done')"); await pg.wait_for_timeout(800)
         sent=await an_run('','?utm_source=tiktok',s2)
+        check('analytics: np_track body is {payload:...} (bare body = 404)',not BAD_SHAPE,BAD_SHAPE[:1])
         check('funnel: nothing sent when they say no',not [e for e in evs(sent) if e['t'] in ('funnel','error')],sent[:1])
         async def s3(pg,sent):
             await skip_onb(pg); await pg.evaluate("__np.AN().funnel('first_like');__np.AN().funnel('first_like');__np.AN().funnel('partner_linked');__np.AN().failed('signin_code',400)"); await pg.wait_for_timeout(800)
