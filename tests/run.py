@@ -648,6 +648,18 @@ async def main():
         await pg.evaluate("document.querySelector('#detail [data-act=keep]').click()"); await pg.wait_for_timeout(300)
         check('pick moment: reduced motion gets a simple glow, no petals',await pg.evaluate("!!document.querySelector('#pickfx.rm s')&&!document.querySelector('#pickfx i')"))
         await ctx.close()
+        # 5i name of the day: one audited name per day from Dec 23 2026, shown on Discover > For you, works offline
+        import datetime
+        ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page()
+        await pg.add_init_script("localStorage.setItem('np.tour','done');localStorage.setItem('np.consent','no');localStorage.setItem('np.introSeen','1')")
+        await pg.clock.set_fixed_time(datetime.datetime(2026,12,24,12,0,0))
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click();__np.M.openMenu('foryou')"); await pg.wait_for_timeout(700)
+        nm=await pg.evaluate("(document.querySelector('#notd .sg-top b')||{}).textContent")
+        check('name of the day: Dec 24 shows Liam on For you',nm=='Liam',nm)
+        check('name of the day: has meaning, fact and say-it line',await pg.evaluate("document.querySelectorAll('#notd .sg-m,#notd .sg-n,#notd .notd-s').length===3"))
+        await pg.evaluate("document.querySelector('#notd [data-m=notdadd]').click()"); await pg.wait_for_timeout(400)
+        check('name of the day: Add to pond adds it',await pg.evaluate("__np.M.S.names.some(n=>n.name==='Liam')&&/In your pond/.test(document.getElementById('notd').textContent)"))
         # 5f first-visit flow: short intro for tagged visits, idle nudge, ?flow=pond (float first, set up later; off by default)
         async def fv(url,seed="localStorage.setItem('np.tour','done');"):
             ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]

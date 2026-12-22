@@ -153,6 +153,7 @@ label.l{display:block;font-weight:700;margin:0 0 7px}
 .sg-top b{font-family:var(--display);font-weight:400;font-size:calc(34px*var(--tx,1));line-height:1}
 .sg-top .g{font-family:var(--mono);font-size:calc(10px*var(--tx,1));font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:12px;color:var(--ink)}
 .g.k-f{background:var(--f)}.g.k-m{background:var(--m)}.g.k-x{background:var(--x)}
+.notd-k{margin:0 0 4px!important;font-family:var(--mono);font-size:calc(10.5px*var(--tx,1));font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.notd-s{font-size:calc(13px*var(--tx,1));color:var(--muted)}
 .sg-m{font-size:calc(14px*var(--tx,1));color:var(--muted);margin:6px 0 9px!important}
 .why{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .why span{font-family:var(--mono);font-size:calc(11px*var(--tx,1));font-weight:500;border-radius:12px;padding:4px 10px;background:#fff}
@@ -2323,7 +2324,7 @@ function renderMenu(){
     h+='<div id="res" style="margin-top:12px">'+browseHtml()+'</div>';
     h+='<p class="note" style="margin-top:8px">Sorted by popularity in recent US births. ✓ is in your pond, crossed out was removed.</p>';
   }
-  if(mtab==="foryou"){h+='<div id="sug">'+sugHtml()+'</div>';}
+  if(mtab==="foryou"){h+='<div id="notd">'+notdHtml()+'</div><div id="sug">'+sugHtml()+'</div>';}
   if(mtab==="rand"){h+=randHtml();}
   if(mtab==="trend"){h+='<div id="trend">'+TREND.html()+'</div>';}
   if(mtab==="kept"){h+=keptHtml();}
@@ -2336,6 +2337,15 @@ function renderMenu(){
   if(wasOpen){var ds2=menu.querySelectorAll("details:not(.flt):not(#famBox)");var dd=ds2[ds2.length-1];if(dd)dd.open=true;}
 }
 menu.addEventListener("toggle",function(e){if(e.target&&e.target.id==="flt"){S.ui.fopen=e.target.open?1:0;save();}if(e.target&&e.target.id==="famBox"){S.ui.famopen=e.target.open?1:0;save();}},true);
+/* Name of the day: 30 audited names (meaning, how to say it, one fact), one per day from Dec 23 2026, then repeating; works offline */
+var NOTD=[["Olivia","oh-LIV-ee-uh","Latin","“Olive tree,” an old symbol of peace.","Shakespeare used the name for a countess in Twelfth Night, written around 1601."],["Liam","LEE-um","Irish","Short form of William, from Germanic “will” and “helmet”: a resolute protector.","Liam began as an Irish nickname for William and became a name of its own."],["Theodore","THEE-uh-dor","Greek","“Gift of God.”","The teddy bear is named after Theodore “Teddy” Roosevelt."],["Eleanor","EL-uh-nor","Old French","Origin debated; possibly Provençal Aliénor, 'the other Aenor', after Eleanor of Aquitaine's mother","Eleanor of Aquitaine is often credited with spreading the name across medieval Europe."],["Ada","AY-duh","Germanic","“Noble.”","Ada Lovelace's father was the poet Lord Byron."],["Leo","LEE-oh","Latin","“Lion.”","Leo is also a zodiac sign and a constellation."],["Frida","FREE-duh","Germanic","“Peace.”","More than a third of Frida Kahlo's paintings are self-portraits."],["Henry","HEN-ree","Germanic","“Home ruler.”","Eight English kings have been named Henry."],["Clara","KLAIR-uh","Latin","“Bright” or “clear.”","The English words clarity and clear come from the same Latin root."],["Oscar","OSS-ker","Irish","Often read as “deer-lover.”","In Irish legend, Oscar was a warrior and grandson of the hero Fionn mac Cumhaill."],["Maya","MY-uh","Many roots","Sanskrit for 'illusion'; also a form of Maia, the Greek goddess, from a word for 'mother'","The month of May is often said to be named for the goddess Maia."],["Felix","FEE-liks","Latin","“Lucky” or “happy.”","Felix the Cat was one of the first big cartoon stars, in the 1920s."],["Marie","muh-REE","Latin and Hebrew","French form of Mary, from Miriam, whose meaning is uncertain","Marie Curie is the only person to win Nobel Prizes in two different sciences."],["Isaac","EYE-zik","Hebrew","“He laughs.”","Isaac Asimov wrote or edited more than 500 books."],["Iris","EYE-ris","Greek","“Rainbow.”","The flower and the colored ring of your eye are both named for the rainbow."],["Arthur","AR-thur","Celtic","Origin uncertain; possibly Celtic artos, 'bear', or the Roman family name Artorius","Stories of King Arthur have been retold for over a thousand years."],["Nora","NOR-uh","Latin","Short form of Honora ('honor') or Eleanor","In Ibsen's play A Doll's House, Nora walking out the door shocked audiences in 1879."],["Jasper","JAS-per","Persian","“Treasurer.”","Jasper is also the name of a gemstone."],["Amelia","uh-MEEL-yuh","Germanic","From a root meaning “work,” so it suggests someone industrious.","Amelia Earhart's 1932 Atlantic crossing took just under 15 hours."],["Miles","MYLZ","Latin","Possibly “soldier.” The origin is debated.","Miles Davis's 1959 album Kind of Blue is among the best-selling jazz records ever."],["Zora","ZOR-uh","Slavic","“Dawn.”","In several Slavic languages, zora is the word for dawn."],["Elias","eh-LYE-us","Greek","Greek form of Elijah, “my God is Yahweh.”","The original Elijah appears in the Hebrew Bible as a prophet."],["Charlotte","SHAR-lut","French","Feminine of Charles, from the Germanic karl, 'free man'","Charlotte, North Carolina is named after Queen Charlotte."],["Rowan","ROH-un","Gaelic","“Little red one,” and the name of the rowan tree.","In Celtic folklore, rowan trees were planted near homes to guard against bad luck."],["Quinn","KWIN","Irish","From Irish Ó Cuinn, 'descendant of Conn'; Conn means 'chief' or 'sense'","Like many Irish surnames, it is now widely used as a first name."],["Jules","JOOLZ","French","From Latin Julius, linked to “youthful.”","Jules Verne published Twenty Thousand Leagues Under the Sea in 1870."],["Avery","AY-vuh-ree","Old English","A Norman form of Alberic, “elf ruler.”","Once a surname and mostly a boy’s name, it is now used for all genders."],["Robin","ROB-in","English","Medieval pet form of Robert, 'bright fame'","The bird was named after the name, not the other way around."],["Ellis","EL-iss","English","A medieval English form of Elias, 'my God is Yahweh'","About 12 million immigrants arrived through Ellis Island between 1892 and 1954."],["Noah","NOH-uh","Hebrew","“Rest” or “comfort.”","Noah Webster's dictionary held about 70,000 entries."]];
+function notd(){var d=new Date(),t=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(),s=new Date(2026,11,23).getTime(),i=Math.round((t-s)/864e5);i=i<0?0:i%NOTD.length;return NOTD[i];}
+function notdHtml(){
+  var n=notd(),have=hasName(n[0]);
+  return '<div class="sg notd"><p class="notd-k">Name of the day</p><div class="sg-top"><b>'+esc(n[0])+'</b><span class="notd-s">'+esc(n[1])+' · '+esc(n[2])+'</span></div>'+
+    '<p class="sg-m">'+esc(n[3])+'</p><p class="sg-n"><b>Did you know</b>'+esc(n[4])+'</p>'+
+    '<div class="sg-act"><button type="button" data-m="notdsay">Hear it</button>'+(have?'<button type="button" disabled>In your pond</button>':'<button type="button" class="add" data-m="notdadd">Add to pond</button>')+'</div></div>';
+}
 function refreshSug(){var el=$("sug");if(el)el.innerHTML=sugHtml();}
 function refreshRes(){var el=$("res");if(el)el.innerHTML=browseHtml();var ac=$("ac"),ni=$("nameIn");if(ac&&ni)ac.innerHTML=acHtml(ni.value);}
 function importRaw(raw){
@@ -2377,6 +2387,8 @@ menu.addEventListener("click",function(e){
     var pick=pool.slice(0,Math.min(RS().n,pool.length)).map(function(d){return d.name;});
     addNames(pick);renderMenu();toast("Added "+pick.join(", "));return;
   }
+  if(a==="notdsay"){speak(notd()[0]);return;}
+  if(a==="notdadd"){var nn=notd()[0];haptic("success");sfx(ptMatch(nn)?"match":"add");addNames([nn]);try{NUDGE.pos(nn);}catch(er){}var ne=$("notd");if(ne)ne.innerHTML=notdHtml();toast(nn+" added.");return;}
   if(a==="sgadd"){haptic("success");sfx(ptMatch(v)?"match":"add");addNames([v]);try{NUDGE.pos(v);}catch(er){}refreshSug();toast(v+" added. Suggestions updated.");return;}
   if(a==="sgpass"){haptic("light");sfx("pass");
     var key=lc(v);if(S.removed.indexOf(key)<0)S.removed.push(key);save();refreshSug();
