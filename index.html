@@ -775,11 +775,29 @@ body.calm .pondfx *{animation-play-state:paused!important}
 /* ---- consent card ---- */
 #consent{position:fixed;z-index:350;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
 #consent.in{opacity:1;transform:none}
+#pickfx{position:fixed;inset:0;z-index:420;pointer-events:none;overflow:hidden}
+#pickfx i,#pickfx b,#pickfx u,#pickfx s{position:absolute;left:var(--px);top:var(--py)}
+#pickfx i.pt{width:9px;height:12px;margin:-6px 0 0 -4px;background:var(--c);border-radius:60% 0 60% 0;opacity:0;animation:npPetal 1.8s ease-out var(--dl,0s) forwards}
+#pickfx i.fl{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--c);border-radius:50%;box-shadow:0 0 6px rgba(255,255,255,.9);opacity:0;animation:npPetal 1.8s ease-out var(--dl,0s) forwards}
+#pickfx b{width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 10px 3px rgba(255,224,140,.85);opacity:0;animation:npSpark 1.5s ease-out var(--dl,0s) forwards}
+#pickfx u{width:30px;height:12px;margin:-6px 0 0 -15px;border:2px solid rgba(255,255,255,.85);border-radius:50%;opacity:0;animation:npRing 1.3s ease-out forwards}
+#pickfx.rm s{width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.7),rgba(255,236,170,0) 70%);opacity:0;animation:npGlowPulse 1.2s ease-out forwards}
+@keyframes npPetal{0%{opacity:0;transform:translate(0,0) rotate(0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1)}}
+@keyframes npSpark{0%{opacity:0;transform:translate(0,0) scale(.3)}30%{opacity:1;transform:translate(calc(var(--dx)*.4),calc(var(--dy)*.4)) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.4)}}
+@keyframes npRing{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(4.2)}}
+@keyframes npGlowPulse{0%{opacity:0;transform:scale(.6)}30%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+#kidDuck.look>*{transform-box:fill-box;transform-origin:50% 90%;animation:npDuckLook 1.8s ease-in-out}
+@keyframes npDuckLook{0%{transform:rotate(0)}25%{transform:rotate(-16deg)}55%{transform:rotate(12deg)}100%{transform:rotate(0)}}
+.glowhear{animation:npHearGlow 1.6s ease-in-out 4}
+@keyframes npHearGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,225,140,0)}50%{box-shadow:0 0 0 6px rgba(255,225,140,.6),0 0 18px 6px rgba(255,225,140,.55)}}
+@media (prefers-reduced-motion:reduce){.glowhear{animation:none;box-shadow:0 0 0 4px rgba(255,225,140,.7)}#kidDuck.look>*{animation:none}}
+
 .bub.nudge{animation:npNudge 1.3s ease-out 3}
 @keyframes npNudge{0%{box-shadow:0 0 0 0 rgba(255,255,255,.85)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion:reduce){.bub.nudge{animation:none;box-shadow:0 0 0 4px rgba(255,255,255,.85)}}
 #tailor{position:fixed;z-index:340;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.22);opacity:0;transform:translateY(14px);transition:opacity .25s,transform .25s}
 #tailor.in{opacity:1;transform:none}
+body:has(#detail.open) #tailor,body:has(#menu.open) #tailor{display:none}
 #tailor h2{margin:0 0 6px;font-family:var(--display);font-size:calc(20px*var(--tx,1));font-weight:400}
 #tailor p{margin:0 0 12px;font-size:calc(13.5px*var(--tx,1));line-height:1.45;color:var(--muted)}
 #tailor .cbtn{display:flex;gap:8px}
@@ -1660,8 +1678,10 @@ function select(id){haptic("light");
   var wasOpen=sel!=null;if(!wasOpen)opener.detail=document.activeElement;
   n.seen=true;sel=id;dtab="about";hearT=0;try{AN.track("name_view",n.name,n.cat);}catch(e){}
   pond.classList.add("focus");fab.classList.add("hide");
+  var firstOpen=!S.hintSeen;
   S.hintSeen=true;$("hint").style.opacity=0;save();
   sync();renderDetail(0);
+  if(firstOpen)setTimeout(function(){var hb=document.querySelector("#detail [data-act=hear]");if(hb){hb.classList.add("glowhear");setTimeout(function(){hb.classList.remove("glowhear");},7000);hb.addEventListener("click",function(){hb.classList.remove("glowhear");},{once:true});}},500);
   detail.classList.add("open");detail.setAttribute("aria-hidden","false");
   if(!wasOpen){histPush();if(!COARSE)focusIn(detail,'[data-act=close]');}
 }
@@ -1770,11 +1790,11 @@ detail.addEventListener("click",function(e){
     var w=t.dataset.w;n.votes=n.votes||{};n.votes[w]=n.votes[w]===v?"":v;
     if(w==="a"&&n.votes.a===v){try{if(v==="no")NUDGE.rej(n.name);else if(v==="love")NUDGE.pos(n.name);}catch(e){}}
     save();sync();renderDetail(1);
-    sfx(isMatch(n)&&v==="love"?"match":n.votes[w]==="love"?"love":n.votes[w]==="no"?"pass":"tap");
+    if(isMatch(n)&&v==="love")sfx("match");else if(n.votes[w]==="love")pickMoment(n,"love");else sfx(n.votes[w]==="no"?"pass":"tap");
     if(isMatch(n)&&v==="love"){haptic("success");setTimeout(function(){haptic("success");},160);}
     if(isMatch(n)&&v==="love")toast("It’s a match! You both love "+n.name+".");return;
   }
-  if(act==="keep"){n.kept=!n.kept;if(n.kept)try{NUDGE.pos(n.name);}catch(e){}sfx(n.kept?(ptMatch(n)?"match":"keep"):"unkeep");save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
+  if(act==="keep"){n.kept=!n.kept;if(n.kept)try{NUDGE.pos(n.name);}catch(e){}if(n.kept&&!ptMatch(n))pickMoment(n,"keep");else sfx(n.kept?"match":"unkeep");save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
   if(act==="like"){n.liked=!n.liked;if(n.liked)try{NUDGE.pos(n.name);}catch(e){}sfx(n.liked?(ptMatch(n)?"match":"like"):"unlike");save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
   if(act==="why"){n.why=n.why||[];var wi=n.why.indexOf(v);if(wi>-1)n.why.splice(wi,1);else n.why.push(v);save();renderDetail(1);refreshSug();return;}
   if(act==="one"){if(oneArm!==n.id){oneArm=n.id;clearTimeout(oneArmT);oneArmT=setTimeout(function(){oneArm=null;if(sel===n.id)renderDetail(1);},4000);renderDetail(1);return;}oneArm=null;chooseOne(n);return;}
@@ -1801,6 +1821,40 @@ detail.addEventListener("keydown",function(e){
 detail.addEventListener("input",function(e){
   if(e.target.dataset&&e.target.dataset.notes){var n=byId(sel);if(n){n.notes=e.target.value;save();}}
 });
+/* ---------- the pick moment: a soft choral swell, then the name spoken over its tail, with petals (leaves, snow) drifting up.
+   Full for the first three picks of a visit, lighter after. Sound follows Settings > Sound (muted = visuals only);
+   reduced motion gets a simple glow. ---------- */
+var pickN=0;
+function pickMoment(n,kind){
+  var full=pickN<3;pickN++;
+  var played=false;
+  try{played=!!(window.SND&&SND.fx(full?kind:kind+"Lite"));}catch(e){}
+  if(!played)sfx(full?kind:kind+"Lite");
+  if(full&&played&&window.speechSynthesis){setTimeout(function(){try{var dd=info(n.name);speak(n.name,false,dd&&dd.pron);}catch(e){}},850);}
+  pickFx(n,full);
+  if(kind==="keep"&&S.names.filter(function(x){return x.kept;}).length===1){var dk=document.getElementById("kidDuck");if(dk){dk.classList.remove("look");void dk.getBoundingClientRect();dk.classList.add("look");setTimeout(function(){dk.classList.remove("look");},1900);}}
+}
+function pickFx(n,full){
+  try{
+    var old=document.getElementById("pickfx");if(old)old.remove();
+    var el=document.querySelector('.bub[data-nid="'+n.id+'"]'),W=innerWidth,H=innerHeight,x=W*.5,y=H*.32;
+    if(el){var r=el.getBoundingClientRect();if(r.width>0&&r.top>40&&r.bottom<H*.62){x=r.left+r.width/2;y=r.top+r.height/2;}}
+    var d=document.createElement("div");d.id="pickfx";d.setAttribute("aria-hidden","true");
+    d.style.setProperty("--px",x+"px");d.style.setProperty("--py",y+"px");
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches){d.className="rm";d.innerHTML="<s></s>";}
+    else{
+      var k=document.documentElement.getAttribute("data-season")||"spring",cols=k==="autumn"?["#e98a3c","#d9572b","#f2b33d","#b5652a"]:k==="winter"?["#ffffff","#eaf4ff","#d6e8fa"]:["#f6b6c8","#fff1e0","#ffd6e0","#fffdf5"];
+      var h='<u></u>',N=full?16:7,i;
+      for(i=0;i<N;i++){
+        var a=(i/N)*6.283+((i*37)%10)/10,dist=(full?60:42)+((i*53)%50),dx=Math.cos(a)*dist,dy=-Math.abs(Math.sin(a))*dist-40-((i*29)%40);
+        h+='<i class="'+(k==="winter"?"fl":"pt")+'" style="--dx:'+dx.toFixed(0)+'px;--dy:'+dy.toFixed(0)+'px;--r:'+(((i*71)%360)-180)+'deg;--c:'+cols[i%cols.length]+';--dl:'+((i%5)*.05).toFixed(2)+'s"></i>';
+      }
+      for(i=0;i<(full?6:3);i++)h+='<b style="--dx:'+(((i*61)%120)-60)+'px;--dy:'+(-30-((i*43)%70))+'px;--dl:'+(.1+i*.12).toFixed(2)+'s"></b>';
+      d.innerHTML=h;
+    }
+    document.body.appendChild(d);setTimeout(function(){d.remove();},2100);
+  }catch(e){}
+}
 var hearT=0,voicePick=null;
 function pickVoice(){
   try{

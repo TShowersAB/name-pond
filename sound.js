@@ -223,6 +223,19 @@
     reed:function(t,f,dur,v,out){var g=ctx.createGain();g.connect(out);var e=env(g,t,.05,v*.42,Math.max(.05,dur-.1),.2);var bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=1300;bp.Q.value=1.1;bp.connect(lp(2600,.7,g));var o=osc("sawtooth",f,t,e,bp);var l=vib(o,t,4.8,8);l.stop(e);var g2=ctx.createGain();g2.gain.value=.5;g2.connect(g);osc("sine",f,t,e,g2);},
     bell:function(t,f,dur,v,out){var g=ctx.createGain();g.connect(out);var e=env(g,t,.003,v*.8,0,2.2);osc("sine",f,t,e,g);var g2=ctx.createGain();g2.connect(out);var e2=env(g2,t,.002,v*.18,0,.5);osc("sine",f*4,t,e2,g2);var g3=ctx.createGain();g3.connect(out);var e3=env(g3,t,.002,v*.12,0,1);osc("sine",f*2.01,t,e3,g3);},
     pad:function(t,f,dur,v,out,notes){var g=ctx.createGain();g.connect(out);var e=env(g,t,.7,v,Math.max(.1,dur-.7),.9);var fl=lp(950,.6,g);(notes||[f]).forEach(function(fr){osc("sawtooth",fr,t,e,fl,-7);osc("sawtooth",fr,t,e,fl,7);});},
+    /* a soft, warm choral "ahh": detuned voices with slow vibrato run through vowel formants (about 800, 1150, 2900 Hz),
+       gentle attack, no harsh highs. Used for the "pick moment" when a name is kept or loved. */
+    choir:function(t,f,dur,v,out,notes){
+      var g=ctx.createGain();g.connect(out);var hold=Math.max(.05,dur-.4),e=env(g,t,.4,v,hold,.9);
+      var top=lp(4200,.5,g),F=[[800,1,5],[1150,.6,6],[2900,.2,8]];
+      var src=ctx.createGain();src.gain.value=.55;
+      F.forEach(function(x){var b=ctx.createBiquadFilter();b.type="bandpass";b.frequency.value=x[0];b.Q.value=x[2];var gg=ctx.createGain();gg.gain.value=x[1];src.connect(b);b.connect(gg);gg.connect(top);});
+      var body=ctx.createGain();body.gain.value=.22;body.connect(top);
+      (notes||[f]).forEach(function(fr,i){
+        [-8,8].forEach(function(dt){var o=osc("sawtooth",fr,t,e,src,dt);var l=vib(o,t+.2,5+i*.27,14);l.stop(e);});
+        var o2=osc("sine",fr,t,e,body);var l2=vib(o2,t+.2,5+i*.27,8);l2.stop(e);
+      });
+    },
     drum:function(t,f,dur,v,out){var g=ctx.createGain();g.connect(out);var e=env(g,t,.004,v,0,.28);var o=osc("sine",120,t,e,g);o.frequency.exponentialRampToValueAtTime(52,t+.16);},
     shaker:function(t,f,dur,v,out){var g=ctx.createGain();g.connect(out);var e=env(g,t,.008,v,0,.07);var s=ctx.createBufferSource();s.buffer=noise;var hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=6500;s.connect(hp);hp.connect(g);s.start(t,Math.random()*.5);s.stop(e);},
     sleigh:function(t,f,dur,v,out){for(var k=0;k<4;k++){INST.bell(t+k*.09,hz(96+[0,4,7,12][k]),.2,v*.7,out);}}
@@ -283,13 +296,22 @@
   /* ---------- action tones ---------- */
   function seq(list,inst,v,gap,t0){list.forEach(function(n,k){play(inst,t0+k*gap,typeof n==="string"?midi(n):n,.3,v,sfxBus);});}
   function plop(t,f0,f1,v,len){var g=ctx.createGain();g.connect(sfxBus);var e=env(g,t,.004,v,0,len||.16);var o=osc("sine",f0,t,e,g);o.frequency.exponentialRampToValueAtTime(f1,t+(len||.16)*.8);}
+  // choir chord in the key of the current season's tune (a minor tune uses its relative major). amt 1 = full, .5 = lighter.
+  function choirAt(t,amt){
+    var tune=TUNES[season]||TUNES.spring,first=(tune.sec.A&&tune.sec.A.ch||"G").split(/\s+/)[0],m=/^([A-G][#b]?)(m)?/.exec(first)||[0,"G"];
+    var pc=midi(m[1]+"0")%12;if(m[2]==="m")pc=(pc+3)%12;
+    var r=55+((pc-55)%12+12)%12,full=amt>=1,ns=full?[r,r+7,r+12,r+16,r+19]:[r+7,r+12,r+16];
+    play("choir",t,null,full?1.35:.8,(full?.42:.3),sfxBus,ns.map(hz));
+  }
   var FX={
     tap:function(t){plop(t,700,1100,.12,.09);},
     like:function(t){seq(["E6","B6"],"harp",.32,.075,t);},
     unlike:function(t){seq(["B5"],"harp",.18,0,t);},
-    keep:function(t){seq(["C6","E6","G6"],"bell",.26,.07,t);play("harp",t,midi("C5"),.4,.25,sfxBus);},
+    keep:function(t){choirAt(t,1);seq(["C6","E6","G6"],"bell",.14,.09,t+.25);play("harp",t,midi("C5"),.4,.18,sfxBus);},
+    keepLite:function(t){choirAt(t,.5);seq(["E6","G6"],"bell",.16,.08,t+.1);},
     unkeep:function(t){seq(["G5","E5"],"harp",.18,.08,t);},
-    love:function(t){seq(["G5","B5","D6","G6"],"harp",.3,.055,t);play("bell",t+.22,midi("B6"),.5,.18,sfxBus);},
+    love:function(t){choirAt(t,1);seq(["G5","B5","D6","G6"],"harp",.22,.055,t+.05);play("bell",t+.3,midi("B6"),.5,.14,sfxBus);},
+    loveLite:function(t){choirAt(t,.5);seq(["B5","D6"],"harp",.2,.07,t+.05);},
     pass:function(t){plop(t,520,170,.28,.17);},
     add:function(t){plop(t,260,640,.22,.13);play("bell",t+.08,midi("G6"),.3,.2,sfxBus);},
     remove:function(t){plop(t,420,120,.26,.2);},
