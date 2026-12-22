@@ -804,6 +804,36 @@ async def main():
         check('a11y: kept button name starts with its visible text',await pg.evaluate("document.getElementById('keptBtn').getAttribute('aria-label').indexOf(document.getElementById('keptN').textContent+' kept')===0"))
         check('a11y: skip link targets the pond',await pg.evaluate("document.getElementById('skipLink')&&document.getElementById('stage').getAttribute('tabindex')==='-1'"))
         check('no script errors (a11y)',not pg.errs,pg.errs)
+        # 5m background refresh: partner status refresh must not reset scroll, typed text or focus (unchanged = no redraw; changed = state kept)
+        ctx=await b.new_context(viewport={'width':390,'height':780},is_mobile=True,has_touch=True); pg=await ctx.new_page(); pg.errs=[]
+        pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+        await pg.add_init_script("""
+          localStorage.setItem('np.tour','done');
+          localStorage.setItem('np.session',JSON.stringify({access_token:'t',refresh_token:'r',expires_at:Date.now()+3600e3,user:{id:'u1',email:'me@example.com'}}));
+          localStorage.setItem('np.synced',String(Date.now()+1e9)); window.__ops=[{n:'Olivia',l:true,k:false,v:''}];const of=window.fetch;
+          window.fetch=function(u,o){u=String(u);
+            if(u.indexOf('/rpc/np_partner_status')>-1)return Promise.resolve(new Response(JSON.stringify({name:'Sam',email:'sam@example.com',ops:__ops,removed:[]}),{status:200}));
+            if(u.indexOf('supabase.co')>-1)return Promise.resolve(new Response('[]',{status:200}));
+            return of.apply(this,arguments);};""")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+        await pg.evaluate("__np.addNames(['Olivia','Emma','Liam','Noah','Ava','Mia','Leo','Zoe']);__np.PT().refresh()"); await pg.wait_for_timeout(600)
+        await pg.evaluate("__np.M.openMenu('foryou')"); await pg.wait_for_timeout(700)
+        await pg.evaluate("document.querySelector('#menu .sbody').scrollTop=300"); await pg.wait_for_timeout(200)
+        await pg.evaluate("__np.PT().refresh()"); await pg.wait_for_timeout(500)
+        check('refresh: Discover keeps its scroll position when partner status is unchanged',await pg.evaluate("document.querySelector('#menu .sbody').scrollTop")==300)
+        await pg.evaluate("__ops.push({n:'Emma',l:true,k:false,v:''});__np.PT().refresh()"); await pg.wait_for_timeout(500)
+        check('refresh: Discover keeps its scroll position when partner status changes',await pg.evaluate("document.querySelector('#menu .sbody').scrollTop")==300)
+        await pg.evaluate("__np.M.closeMenu();__np.M.openSettings()"); await pg.wait_for_timeout(600)
+        await pg.click('#sibIn'); await pg.keyboard.type('Ann')
+        await pg.evaluate("__ops.push({n:'Liam',l:true,k:false,v:''});__np.PT().refresh()"); await pg.wait_for_timeout(500)
+        check('refresh: typed text and focus survive a partner change in Settings',await pg.evaluate("(()=>{var t=document.getElementById('sibIn');return t.value==='Ann'&&t===document.activeElement})()"))
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+        await pg.evaluate("__np.M.select(__np.M.S.names[0].id)"); await pg.wait_for_timeout(600)
+        await pg.click('#lastIn2'); await pg.keyboard.type('Reyes')
+        await pg.evaluate("__ops.push({n:'Noah',l:true,k:false,v:''});__np.PT().refresh()"); await pg.wait_for_timeout(500)
+        check('refresh: typed text and focus survive a partner change in the name sheet',await pg.evaluate("(()=>{var t=document.getElementById('lastIn2');return t.value==='Reyes'&&t===document.activeElement})()"))
+        check('no script errors (refresh)',not pg.errs,pg.errs)
+        await ctx.close()
         await b.close()
     finally:
         srv.terminate()
