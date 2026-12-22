@@ -159,10 +159,11 @@ async def main():
         await ctx.close()
         # ads: never first session, never first 2.5 minutes, only at pauses, thank-you after
         ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); aerr=[]
-        pg.on('pageerror',lambda e:aerr.append(str(e)))
+        pg.on('pageerror',lambda e:aerr.append(str(e))); g1=[]; pg.on('request',lambda r:g1.append(r.url) if 'googlesyndication' in r.url else None)
         await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
         await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1300)
-        check('ads: off by default',await pg.evaluate("__np.ADS.why()")=='off')
+        await pg.wait_for_timeout(4500)
+        check('ads: live, but a first visit gets no ad and loads no Google script',await pg.evaluate("__np.ADS.why()")=='first session' and not g1,g1)
         await pg.evaluate("__np.ADS._t({mock:true})")
         check('ads: never in the first session',await pg.evaluate("__np.ADS.why()")=='first session')
         await pg.evaluate("__np.ADS._t({session:2,active:60000})")
@@ -191,7 +192,7 @@ async def main():
         await pg.add_init_script("localStorage.setItem('np.ads',JSON.stringify({s:3,seen:Date.now()-864e5}))")
         await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
         await pg.wait_for_timeout(4500)
-        check('ads web: no Google script while ads are off',len(gs)==0,gs)
+        check('ads web: Google script loads on its own from the second session',len(gs)==1 and 'client=ca-pub-' in gs[0],gs)
         await pg.evaluate("__np.ADS._t({on:true})")
         check('ads web: provider is the AdSense unit',await pg.evaluate("__np.ADS.state().provider")=='web')
         await pg.evaluate("document.getElementById('cNo')&&document.getElementById('cNo').click()")
