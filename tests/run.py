@@ -619,7 +619,7 @@ async def main():
                 got.append(json.loads(route.request.post_data or '{}')); await route.fulfill(status=204,body='')
             await ctx.route('**/rpc/np_count',cnt)
             await ctx.route('**/rpc/np_track',lambda r:(other.append(1),r.fulfill(status=204,body=''))[1])
-            await pg.add_init_script("localStorage.setItem('np.introSeen','1');localStorage.setItem('np.tour','done');localStorage.setItem('np.consent','no');")
+            await pg.add_init_script("window.NP_COUNT_BOTS=true;localStorage.setItem('np.introSeen','1');localStorage.setItem('np.tour','done');localStorage.setItem('np.consent','no');")
             await pg.goto(f'http://localhost:{PORT}/index.html'+url); await pg.wait_for_timeout(1500)
             await skip_onb(pg); await pg.wait_for_timeout(500)
             await pg.evaluate("__np.addNames(['Olivia']);var n=__np.S.names.find(function(x){return x.name==='Olivia'});n.kept=true;__np.M.save()"); await pg.wait_for_timeout(800)
@@ -630,6 +630,14 @@ async def main():
         check('campaign counter: no analytics events when they said no',not other,other)
         got,other=await cc_run('')
         check('campaign counter: nothing sent without utm_source',not got,got)
+        # automated browsers (this test browser is HeadlessChrome and driven by automation) are not counted unless the test override is set
+        ctxb=await b.new_context(viewport={'width':390,'height':780}); pgb=await ctxb.new_page(); gotb=[]
+        await ctxb.route('**/rpc/np_count',lambda r:(gotb.append(r.request.post_data),r.fulfill(status=204,body=''))[1])
+        await pgb.add_init_script("localStorage.setItem('np.introSeen','1');localStorage.setItem('np.tour','done');")
+        await pgb.goto(f'http://localhost:{PORT}/index.html?utm_source=tiktok&utm_content=together'); await pgb.wait_for_timeout(2500)
+        await pgb.evaluate("__np.AN().funnel('setup_done')"); await pgb.wait_for_timeout(800)
+        check('campaign counter: automated browsers (HeadlessChrome, webdriver) are not counted',not gotb,gotb)
+        await ctxb.close()
         # 5g pick moment: choral swell + petals on keep/love, lighter after three, simple glow with reduced motion
         ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]
         pg.on('pageerror',lambda e:pg.errs.append(str(e)))
