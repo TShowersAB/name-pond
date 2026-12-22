@@ -3159,7 +3159,7 @@ var AN=(function(){
     if(!consent())return;
     if(!q.length&&active-sentActive<20&&!final)return;
     var evs=q.splice(0,60),act=active;
-    var body={aid:aid(),sid:sid,device:device(),session:{active:act},events:evs};
+    var body={aid:aid(),sid:sid,device:device(),session:{active:Math.round(act)}/* whole seconds: the database column is an integer, 44.011 is a 400 */,events:evs};
     post("np_track",{payload:body},final)/* the RPC is np_track(payload jsonb): PostgREST needs the argument name, a bare body is a 404 */.then(function(r){if(!r.ok)throw 0;sentActive=act;}).catch(function(){q=evs.concat(q).slice(-200);});
   }
   /* funnel steps, utm tags and script errors. Held in memory until the person says yes, dropped if they say no. Never names, state or typed text. */
