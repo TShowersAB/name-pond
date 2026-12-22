@@ -775,6 +775,19 @@ body.calm .pondfx *{animation-play-state:paused!important}
 /* ---- consent card ---- */
 #consent{position:fixed;z-index:350;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px 18px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
 #consent.in{opacity:1;transform:none}
+.bub.nudge{animation:npNudge 1.3s ease-out 3}
+@keyframes npNudge{0%{box-shadow:0 0 0 0 rgba(255,255,255,.85)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.bub.nudge{animation:none;box-shadow:0 0 0 4px rgba(255,255,255,.85)}}
+#tailor{position:fixed;z-index:340;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.22);opacity:0;transform:translateY(14px);transition:opacity .25s,transform .25s}
+#tailor.in{opacity:1;transform:none}
+#tailor h2{margin:0 0 6px;font-family:var(--display);font-size:calc(20px*var(--tx,1));font-weight:400}
+#tailor p{margin:0 0 12px;font-size:calc(13.5px*var(--tx,1));line-height:1.45;color:var(--muted)}
+#tailor .cbtn{display:flex;gap:8px}
+#tailor button{flex:1;min-height:46px;border-radius:23px;border:0;font:700 calc(15px*var(--tx,1))/1 var(--body);cursor:pointer}
+#tailor .primary{background:var(--pine);color:#fff}
+#tailor .ghostb{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(37,48,44,.3)}
+@media (min-width:700px){#tailor{right:auto;left:18px;bottom:18px}}
+
 #consent[hidden]{display:none}
 #consent h2{margin:0 0 6px;font-family:var(--display);font-size:calc(20px*var(--tx,1));font-weight:400}
 #consent p{margin:0 0 12px;font-size:calc(13.5px*var(--tx,1));line-height:1.45;color:var(--muted)}
@@ -3151,6 +3164,7 @@ var AN=(function(){
   var box=null;
   function canAsk(){
     if(!enabled()||lsGet(KC)!==null||!S.onb)return false;
+    if(S.onb==="pond"&&!S.names.some(function(n){return n.kept;}))return false;/* pond flow: ask only after a first kept name */
     var intro=document.getElementById("intro");if(intro&&getComputedStyle(intro).display!=="none")return false;
     if(document.querySelector("#onb.open,#menu.open,#detail.open,#bug.open"))return false;
     try{if(TOUR.open())return false;}catch(e){}
@@ -3355,7 +3369,7 @@ var PT=(function(){
    at least 4.5 active minutes between ads, only right after a sheet closes,
    never while setup, the intro, a sheet, or typing is on screen. */
 var ADS_CFG={
-  on:false,                 /* master switch */
+  on:true,                  /* master switch. Web is live (AdSense approved by Trae 2026-12-22); iPhone stays off until iosUnit is set */
   testAds:true,             /* Google test ads until launch */
   iosUnit:"",               /* AdMob interstitial unit id, e.g. ca-app-pub-XXXX/NNNN */
   webClient:"ca-pub-5133276946949088", /* AdSense publisher id */
@@ -3371,7 +3385,7 @@ var ADS=(function(){
   function keep(){try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
   var now=Date.now();if(!st.seen||now-st.seen>ADS_CFG.sessionGapMs)st.s++;st.seen=now;keep();
   setInterval(function(){if(document.hidden)return;active+=1000;if(active%10000===0){st.seen=Date.now();keep();}},1000);
-  function provider(){if(mock)return "mock";if(!ADS_CFG.on)return "";if(NATIVE)return plug("AdMob")?"admob":"";return ADS_CFG.webClient&&ADS_CFG.webSlot?"web":"";}
+  function provider(){if(mock)return "mock";if(!ADS_CFG.on)return "";if(NATIVE)return ADS_CFG.iosUnit&&plug("AdMob")?"admob":"";return ADS_CFG.webClient&&ADS_CFG.webSlot?"web":"";}
   function uiBusy(){
     var it=document.getElementById("intro");if(document.hidden||(it&&it.style.display!=="none"&&it.childNodes.length))return true;
     var onb=document.getElementById("onb");if(onb&&onb.classList.contains("open"))return true;
@@ -3403,7 +3417,7 @@ var ADS=(function(){
   }
   /* --- iPhone: Google AdMob --- */
   function amInit(){
-    if(AM||!NATIVE||!ADS_CFG.on)return Promise.resolve(AM);AM=plug("AdMob");if(!AM)return Promise.resolve(null);
+    if(AM||!NATIVE||!ADS_CFG.on||!ADS_CFG.iosUnit)return Promise.resolve(AM);AM=plug("AdMob");if(!AM)return Promise.resolve(null);
     return Promise.resolve().then(function(){return AM.requestConsentInfo?AM.requestConsentInfo():null;}).then(function(ci){
       if(ci&&ci.isConsentFormAvailable&&ci.status==="REQUIRED")return AM.showConsentForm();return ci;
     }).catch(function(){}).then(function(){return AM.initialize({initializeForTesting:!!ADS_CFG.testAds});}).then(function(){
@@ -4465,7 +4479,8 @@ function playIntro(){
   introOn=true;
   requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add("go");});});
   el.onclick=endIntro;
-  introT=setTimeout(endIntro,8500);
+  /* first visit from a tagged link (an ad): a short intro; Skip and tap still work */
+  introT=setTimeout(endIntro,(!S.onb&&/[?&]utm_source=/.test(location.search))?1800:8500);
 }
 
 /* ---------- wiring ---------- */
@@ -4599,9 +4614,42 @@ window.addEventListener("resize",measure);
 if(window.ResizeObserver)new ResizeObserver(measure).observe(stage);
 if(S.hintSeen)$("hint").style.opacity=0;
 measure();sync();updSub();
+/* ?flow=pond (off unless in the link): float first, set up later. First visit goes straight to the pond; a card offers setup after the first kept name. */
+if(!S.onb&&/[?&]flow=pond(&|$)/.test(location.search)){S.onb="pond";save();}
 if(!S.onb)openOnb();
 if(S.onb){var ie=$("intro");ie.style.display="none";startEvents();}else playIntro();
 requestAnimationFrame(function(t){last=t;loop(t);});
+/* ---------- first-visit helpers: idle nudge (8 s without a tap) and, in ?flow=pond, the "tailor your pond" card ---------- */
+(function(){
+  var lastTap=Date.now(),nudged=false;
+  function busy(){
+    var it=$("intro");if(it&&it.style.display!=="none"&&it.childNodes.length)return true;
+    if(document.hidden||document.querySelector("#onb.open,#menu.open,#detail.open,.sheet.open,#bug.open,#acct.open,#consent.in,#oneCard:not([hidden]),#parade"))return true;
+    try{if(TOUR.open())return true;}catch(e){}
+    return false;
+  }
+  function clear(){var h=document.querySelector(".bub.nudge");if(h)h.classList.remove("nudge");}
+  document.addEventListener("pointerdown",function(){lastTap=Date.now();clear();},true);
+  setInterval(function(){
+    if(!nudged&&!S.hintSeen&&Date.now()-lastTap>=8000&&!busy()){
+      var bs=[].filter.call(document.querySelectorAll(".bub"),function(b){var r=b.getBoundingClientRect();return r.width>20&&r.left>=0&&r.right<=innerWidth&&r.top>60&&r.bottom<innerHeight-90;});
+      if(bs.length){nudged=true;var h=$("hint");h.textContent="Tap a name to hear it.";h.style.opacity=1;bs[0].classList.add("nudge");setTimeout(clear,4500);}
+    }
+    tailor();
+  },1500);
+  function tailor(){
+    if(S.onb!=="pond"||S.ui.tailorOff||document.getElementById("tailor"))return;
+    if(!S.names.some(function(n){return n.kept;})||busy())return;
+    var asked=true;try{asked=!AN.enabled()||localStorage.getItem("np.consent")!==null;}catch(e){}
+    if(!asked)return;
+    var d=document.createElement("div");d.id="tailor";d.setAttribute("role","region");d.setAttribute("aria-label","Tailor your pond");
+    d.innerHTML='<h2>Tailor your pond in 30 seconds</h2><p>Answer a few quick questions and we will fill your pond with names that fit.</p><div class="cbtn"><button type="button" class="primary" data-t="go">Tailor it</button><button type="button" class="ghostb" data-t="no">Not now</button></div>';
+    document.getElementById("app").appendChild(d);requestAnimationFrame(function(){d.classList.add("in");});
+    d.addEventListener("click",function(e){var t=e.target.closest("[data-t]");if(!t)return;
+      d.classList.remove("in");setTimeout(function(){d.remove();},250);
+      if(t.dataset.t==="go")openOnb();else{S.ui.tailorOff=1;save();}});
+  }
+})();
 /* ---------- native: deep links and the daily name idea ---------- */
 if(NATIVE){try{
   var APP=plug("App");
