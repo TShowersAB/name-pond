@@ -1231,7 +1231,7 @@ var PXSKEL='<div class="pxskel" role="status"><span class="pxsr">Loading the nam
 function pxIn(id){try{var e=document.getElementById(id);if(!e)return;e.classList.remove("px-in");void e.offsetWidth;e.classList.add("px-in");}catch(x){}}
 (function(){try{
   var rd=renderDetail;
-  window.renderDetail=renderDetail=function(k){var o=rd.apply(this,arguments);if(!k)pxIn("detail");return o;};
+  window.renderDetail=renderDetail=function(k){if(k){var dt=document.getElementById("detail");if(dt)dt.classList.remove("px-in");}var o=rd.apply(this,arguments);if(!k)pxIn("detail");return o;};
 }catch(x){}
   /* a tiny tick when a sheet settles open or closed */
   try{["detail","menu","settings","acct","bug"].forEach(function(id){var e=document.getElementById(id);if(!e||!window.MutationObserver)return;var was=e.classList.contains("open");
