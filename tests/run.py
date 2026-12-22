@@ -673,6 +673,20 @@ async def main():
         check('partner prompt: Not now dismisses it for good',await pg.evaluate("!document.getElementById('ptprompt')&&__np.S.ui.ptOff===1"))
         check('partner prompt: no script errors',not pg.errs,pg.errs)
         await ctx.close()
+        # 5k match card: share button on a match, picture made, last name off by default, no partner name or email on it
+        ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]
+        pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+        await pg.add_init_script("localStorage.setItem('np.tour','done');localStorage.setItem('np.consent','no');localStorage.setItem('np.introSeen','1')")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click();var S=__np.S;S.onb=S.onb||'done';document.getElementById('onb').classList.remove('open');S.fam.last='Rivera';window.__sh=null;navigator.canShare=()=>true;navigator.share=d=>{window.__sh={n:d.files[0].name,t:d.text,sz:d.files[0].size};return Promise.resolve()};document.querySelectorAll('.bub')[1].click()"); await pg.wait_for_timeout(800)
+        check('match card: no share button before a match',await pg.evaluate("!document.querySelector('#detail [data-act=sharematch]')"))
+        await pg.evaluate("['a','b'].forEach(w=>document.querySelector('#detail [data-act=vote][data-w='+w+'][data-v=love]').click())"); await pg.wait_for_timeout(800)
+        check('match card: share button and last-name toggle (off) appear on a match',await pg.evaluate("!!document.querySelector('#detail [data-act=sharematch]')&&document.getElementById('mLast')&&!document.getElementById('mLast').checked"))
+        await pg.evaluate("document.querySelector('#detail [data-act=sharematch]').click()"); await pg.wait_for_timeout(1500)
+        sh=await pg.evaluate("window.__sh")
+        check('match card: shares a PNG with the CMO caption and no email or partner name',bool(sh) and sh['n']=='name-pond-match.png' and sh['sz']>5000 and 'free: name-pond.com' in sh['t'] and '@' not in sh['t'],sh)
+        check('match card: no script errors',not pg.errs,pg.errs)
+        await ctx.close()
         # 5f first-visit flow: short intro for tagged visits, idle nudge, ?flow=pond (float first, set up later; off by default)
         async def fv(url,seed="localStorage.setItem('np.tour','done');"):
             ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]
