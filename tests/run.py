@@ -14,6 +14,8 @@ STUB="""window.__calls=[];window.__sched=[];window.__listeners={};window.Capacit
  LocalNotifications:{requestPermissions:async()=>({display:'granted'}),cancel:async()=>{},schedule:async o=>{__sched.push(...o.notifications)}}}};"""
 results=[]
 BAD_SHAPE=[]
+BAD_ACTIVE=[]
+SEEN_ACTIVE=[]
 def check(name,ok,info=''):
     results.append((name,bool(ok),info)); print(('PASS ' if ok else 'FAIL ')+name+(' - '+str(info) if info and not ok else ''))
 async def boot(b,native=False,scheme='light',reduced='no-preference',skip_intro=True):
@@ -576,7 +578,12 @@ async def main():
                 try:
                     d=json.loads(route.request.post_data or '{}')
                     # np_track(payload jsonb): the body must be {"payload": {...}} or PostgREST answers 404 (PGRST202)
-                    if isinstance(d,dict) and set(d.keys())=={'payload'}: sent.append(d['payload'])
+                    if isinstance(d,dict) and set(d.keys())=={'payload'}:
+                        sent.append(d['payload'])
+                        ac=(d['payload'].get('session') or {}).get('active')
+                        if ac is not None:
+                            SEEN_ACTIVE.append(ac)
+                            if not isinstance(ac,int): BAD_ACTIVE.append(ac)
                     else: BAD_SHAPE.append(d)
                 except Exception: pass
                 await route.fulfill(status=204,body='')
@@ -714,6 +721,22 @@ async def main():
         check('flow off by default: normal first visit still opens setup',await pg.evaluate("document.getElementById('onb').classList.contains('open')&&!__np.S.onb"))
         await ctx.close()
         check('analytics: np_track body is {payload:...} (bare body = 404)',not BAD_SHAPE,BAD_SHAPE[:1])
+        check('analytics: session.active is a whole number (the column is an integer; 44.011 was a 400)',not BAD_ACTIVE,BAD_ACTIVE[:2])
+        # force a fractional active time (a few seconds of real activity), then flush: the number sent must be whole
+        ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); got=[]
+        async def trk2(route):
+            try: got.append(json.loads(route.request.post_data or '{}')['payload'].get('session',{}).get('active'))
+            except Exception: pass
+            await route.fulfill(status=204,body='')
+        await ctx.route('**/rpc/np_track',trk2)
+        await pg.add_init_script("localStorage.setItem('np.introSeen','1');localStorage.setItem('np.tour','done');localStorage.setItem('np.consent','yes')")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1000)
+        for k in range(8):
+            await pg.mouse.move(50+k*10,200); await pg.wait_for_timeout(450)
+        await pg.evaluate("__np.AN().flush(true)"); await pg.wait_for_timeout(800)
+        vals=[g for g in got if g is not None]
+        check('analytics: a real flush sends whole-number session.active (some above zero)',any(v>0 for v in vals) and all(isinstance(v,int) for v in vals),got)
+        await ctx.close()
         check('funnel: nothing sent when they say no',not [e for e in evs(sent) if e['t'] in ('funnel','error')],sent[:1])
         async def s3(pg,sent):
             await skip_onb(pg); await pg.evaluate("__np.AN().funnel('first_like');__np.AN().funnel('first_like');__np.AN().funnel('partner_linked');__np.AN().failed('signin_code',400)"); await pg.wait_for_timeout(800)
