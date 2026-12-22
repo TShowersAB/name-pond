@@ -153,6 +153,7 @@ label.l{display:block;font-weight:700;margin:0 0 7px}
 .sg-top b{font-family:var(--display);font-weight:400;font-size:calc(34px*var(--tx,1));line-height:1}
 .sg-top .g{font-family:var(--mono);font-size:calc(10px*var(--tx,1));font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:12px;color:var(--ink)}
 .g.k-f{background:var(--f)}.g.k-m{background:var(--m)}.g.k-x{background:var(--x)}
+.mshare{margin:8px 0 0!important}.mlast{display:flex;gap:8px;align-items:center;font-size:calc(13px*var(--tx,1));color:var(--muted)}
 .notd-k{margin:0 0 4px!important;font-family:var(--mono);font-size:calc(10.5px*var(--tx,1));font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.notd-s{font-size:calc(13px*var(--tx,1));color:var(--muted)}
 .sg-m{font-size:calc(14px*var(--tx,1));color:var(--muted);margin:6px 0 9px!important}
 .why{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -1395,8 +1396,8 @@ function votesHtml(n){
   function row(w){var v=vote(n,w);return '<div class="vrow"><span class="vwho">'+esc(S.fam[w]||(w==="a"?"Me":"Partner"))+'</span><div class="vbtns">'+[["love","&#9829; Love"],["maybe","Maybe"],["no","&#10005; No"]].map(function(o){return '<button type="button" class="vb v-'+o[0]+'" data-act="vote" data-w="'+w+'" data-v="'+o[0]+'" aria-pressed="'+(v===o[0])+'">'+o[1]+'</button>';}).join("")+'</div></div>';}
   var linkedP=false;try{linkedP=PT.linked();}catch(e){}
   if(linkedP){var sy=PT.says(n),cls=PT.likes(n)?"yes":(PT.passed(n)?"no":"");
-    return row("a")+'<div class="vrow"><span class="vwho">'+esc(PT.name())+'</span><p class="pstat '+cls+'">'+(sy?esc(PT.name())+" "+sy+".":"Hasn’t marked this name yet.")+'</p></div>'+(isMatch(n)?'<span class="vmatch">&#9829; You both like it!</span>':(vote(n,"a")==="no"&&PT.passed(n)?'<p class="note">You both passed on this one.</p>':""));}
-  return row("a")+row("b")+(isMatch(n)?'<span class="vmatch">&#9829; It’s a match!</span>':(vote(n,"a")==="no"&&vote(n,"b")==="no"?'<p class="note">You both passed on this one.</p>':""));
+    return row("a")+'<div class="vrow"><span class="vwho">'+esc(PT.name())+'</span><p class="pstat '+cls+'">'+(sy?esc(PT.name())+" "+sy+".":"Hasn’t marked this name yet.")+'</p></div>'+(isMatch(n)?'<span class="vmatch">&#9829; You both like it!</span>'+matchBtn():(vote(n,"a")==="no"&&PT.passed(n)?'<p class="note">You both passed on this one.</p>':""));}
+  return row("a")+row("b")+(isMatch(n)?'<span class="vmatch">&#9829; It’s a match!</span>'+matchBtn():(vote(n,"a")==="no"&&vote(n,"b")==="no"?'<p class="note">You both passed on this one.</p>':""));
 }
 
 var app=$("app"),stage=$("stage"),pond=$("pond"),detail=$("detail"),menu=$("menu"),scrim=$("scrim"),fab=$("fab");
@@ -1805,6 +1806,7 @@ detail.addEventListener("click",function(e){
     if(isMatch(n)&&v==="love"){haptic("success");setTimeout(function(){haptic("success");},160);}
     if(isMatch(n)&&v==="love")toast("It’s a match! You both love "+n.name+".");return;
   }
+  if(act==="sharematch"){shareMatch(n);return;}
   if(act==="keep"){n.kept=!n.kept;if(n.kept)try{NUDGE.pos(n.name);}catch(e){}if(n.kept&&!ptMatch(n))pickMoment(n,"keep");else sfx(n.kept?"match":"unkeep");save();sync();renderDetail(1);toast(n.kept?n.name+" added to your kept names":n.name+" removed from kept");return;}
   if(act==="like"){n.liked=!n.liked;if(n.liked)try{NUDGE.pos(n.name);}catch(e){}sfx(n.liked?(ptMatch(n)?"match":"like"):"unlike");save();sync();renderDetail(1);refreshSug();haptic("light");if(!n.liked)n.why=[];toast(n.liked?"Liked "+n.name+". Tell us what you like about it below.":"Unliked "+n.name);return;}
   if(act==="why"){n.why=n.why||[];var wi=n.why.indexOf(v);if(wi>-1)n.why.splice(wi,1);else n.why.push(v);save();renderDetail(1);refreshSug();return;}
@@ -2549,7 +2551,41 @@ function makeImage(){
   };
   try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go);}catch(er){go();}
 }
-function shareImage(){
+/* Match card: "It's a match!" image for sharing (CMO copy). Name only; last name only if the person turns it on (off by default); never the partner's name or email. */
+var MATCH_TXT="";
+function matchBtn(){
+  var h='<p class="mshare"><button type="button" class="primary ghost" data-act="sharematch">Share this match</button></p>';
+  if(S.fam&&S.fam.last)h+='<label class="mshare mlast"><input type="checkbox" id="mLast"'+(S.ui.mLast?" checked":"")+'> Show our last name on the card</label>';
+  return h;
+}
+function makeMatchCard(n,withLast){
+  return new Promise(function(res){
+    var go=function(){
+      var W2=1080,H2=1350,c=document.createElement("canvas");c.width=W2;c.height=H2;var x=c.getContext("2d");
+      var g=x.createLinearGradient(0,0,0,H2);g.addColorStop(0,"#2a7396");g.addColorStop(1,"#1d5a78");x.fillStyle=g;x.fillRect(0,0,W2,H2);
+      x.textAlign="center";x.fillStyle="#fff";
+      x.font='600 40px "Hanken Grotesk",system-ui,sans-serif';x.globalAlpha=.85;x.fillText("Name Pond",W2/2,150);x.globalAlpha=1;
+      x.font='400 110px Gloock,Georgia,serif';x.fillText("It\u2019s a match!",W2/2,420);
+      var col={f:"#f6a5b8",m:"#f3c14f",x:"#9bd18c"}[n.cat]||"#f3c14f";
+      x.fillStyle=col;x.beginPath();x.arc(W2/2,760,300,0,6.2832);x.fill();
+      var nm=n.name,sz=190;x.fillStyle="#25302c";
+      do{x.font='400 '+sz+'px Gloock,Georgia,serif';sz-=8;}while(x.measureText(nm).width>520&&sz>60);
+      x.fillText(nm,W2/2,withLast?740:790);
+      if(withLast){x.font='400 70px Gloock,Georgia,serif';x.fillText(S.fam.last,W2/2,840);}
+      x.fillStyle="#fff";x.font='400 64px Gloock,Georgia,serif';x.fillText("We both love it.",W2/2,1180);
+      x.font='600 34px "Hanken Grotesk",system-ui,sans-serif';x.globalAlpha=.9;x.fillText("Found with Name Pond \u00b7 name-pond.com",W2/2,1260);x.globalAlpha=1;
+      c.toBlob(function(b){res(b);},"image/png");
+    };
+    try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go,go);}catch(er){go();}
+  });
+}
+document.addEventListener("change",function(e){if(e.target&&e.target.id==="mLast"){S.ui.mLast=e.target.checked?1:0;save();}});
+function shareMatch(n){
+  var wl=!!(S.fam&&S.fam.last&&S.ui.mLast);
+  makeMatchCard(n,wl).then(function(b){imgBlob=b;MATCH_TXT="We both picked "+n.name+". Try it with your partner, free: name-pond.com";shareImage("name-pond-match.png","It\u2019s a match!");});
+}
+function shareImage(fname,ttl){
+  fname=fname||"name-shortlist.png";ttl=ttl||"Our name shortlist";
   if(!imgBlob)return;
   if(NATIVE){
     var FS=plug("Filesystem"),SH=plug("Share");
@@ -2557,16 +2593,16 @@ function shareImage(){
       var rd=new FileReader();
       rd.onloadend=function(){
         var b64=String(rd.result).split(",")[1];
-        FS.writeFile({path:"name-shortlist.png",data:b64,directory:"CACHE"}).then(function(r){return SH.share({title:"Our name shortlist",files:[r.uri]});}).catch(function(){});
+        FS.writeFile({path:fname,data:b64,directory:"CACHE"}).then(function(r){return SH.share({title:ttl,files:[r.uri]});}).catch(function(){});
       };
       rd.readAsDataURL(imgBlob);return;
     }
   }
   try{
-    var f=new File([imgBlob],"name-shortlist.png",{type:"image/png"});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:"Our name shortlist"}).catch(function(){});return;}
+    var f=new File([imgBlob],fname,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:ttl,text:MATCH_TXT}).catch(function(){});return;}
   }catch(er){}
-  try{var a=document.createElement("a");a.href=URL.createObjectURL(imgBlob);a.download="name-shortlist.png";document.body.appendChild(a);a.click();a.remove();}catch(e2){toast("Press and hold the picture to save it.");}
+  try{var a=document.createElement("a");a.href=URL.createObjectURL(imgBlob);a.download=fname;document.body.appendChild(a);a.click();a.remove();}catch(e2){toast("Press and hold the picture to save it.");}
 }
 
 /* ---------- onboarding ---------- */
@@ -4098,7 +4134,7 @@ var GROW=(function(){
 try{GROW.update();}catch(e){}
 
 /* ---------- trending: what Name Pond families like this week, or rising US names until there are enough of them ---------- */
-try{window.__np=window.__np||{};window.__np.M={get S(){return S;},select:function(i){select(i);},save:function(){save();sync();updSub();},openMenu:function(t){openMenu(t);},closeMenu:function(){closeMenu();},openSettings:function(){openSettings();},closeOneCard:closeOneCard,openOneCard:openOneCard,GROW:GROW,get TREND(){return TREND;}};}catch(e){}
+try{window.__np=window.__np||{};window.__np.M={get S(){return S;},makeMatchCard:makeMatchCard,select:function(i){select(i);},save:function(){save();sync();updSub();},openMenu:function(t){openMenu(t);},closeMenu:function(){closeMenu();},openSettings:function(){openSettings();},closeOneCard:closeOneCard,openOneCard:openOneCard,GROW:GROW,get TREND(){return TREND;}};}catch(e){}
 var TREND=(function(){
   var cfg=window.NP_CFG||NP_CFG0,rows=null,at=0,busy=false,MIN=8;
   function load(){
