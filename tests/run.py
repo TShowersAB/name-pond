@@ -803,6 +803,24 @@ async def main():
         check('a11y: settings radios have no aria-selected',await pg.evaluate("!document.querySelector('#settings [role=radio][aria-selected]')"))
         check('a11y: kept button name starts with its visible text',await pg.evaluate("document.getElementById('keptBtn').getAttribute('aria-label').indexOf(document.getElementById('keptN').textContent+' kept')===0"))
         check('a11y: skip link targets the pond',await pg.evaluate("document.getElementById('skipLink')&&document.getElementById('stage').getAttribute('tabindex')==='-1'"))
+        # Browse must keep its scroll position when something re-renders the menu in the background
+        for vw,vh,mob in [(390,780,True),(1280,800,False)]:
+            ctx=await b.new_context(viewport={'width':vw,'height':vh},is_mobile=mob,has_touch=mob); pg2=await ctx.new_page(); pg2.errs=[]
+            pg2.on('pageerror',lambda e:pg2.errs.append(str(e)))
+            await pg2.goto(f'http://localhost:{PORT}/index.html'); await pg2.wait_for_timeout(1200)
+            await pg2.evaluate("localStorage.setItem('np.tour','done')")
+            if await pg2.query_selector('#intro'): await pg2.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg2.wait_for_timeout(1400)
+            await pg2.evaluate("document.querySelector('#onb [data-o=skip]')&&document.querySelector('#onb [data-o=skip]').click()"); await pg2.wait_for_timeout(1500)
+            await pg2.evaluate("__np.M.openMenu('browse')"); await pg2.wait_for_timeout(600)
+            await pg2.evaluate("document.querySelector('#menu .sbody').scrollTop=500"); await pg2.wait_for_timeout(200)
+            y0=await pg2.evaluate("document.querySelector('#menu .sbody').scrollTop")
+            await pg2.evaluate("__np.M.renderMenu&&__np.M.renderMenu()")
+            await pg2.evaluate("__np.M.save();window.dispatchEvent(new Event('focus'))"); await pg2.wait_for_timeout(300)
+            y1=await pg2.evaluate("document.querySelector('#menu .sbody').scrollTop")
+            check(f'browse: background re-render keeps scroll ({vw}px)',y0>100 and abs(y1-y0)<3,(y0,y1))
+            await pg2.evaluate("document.querySelector('#menu [data-m=mtab][data-v=rand]').click()"); await pg2.wait_for_timeout(300)
+            check(f'browse: switching tab starts at top ({vw}px)',await pg2.evaluate("document.querySelector('#menu .sbody').scrollTop")==0)
+            check(f'no script errors (browse scroll {vw})',not pg2.errs,pg2.errs); await ctx.close()
         check('no script errors (a11y)',not pg.errs,pg.errs)
         # 5m background refresh: partner status refresh must not reset scroll, typed text or focus (unchanged = no redraw; changed = state kept)
         ctx=await b.new_context(viewport={'width':390,'height':780},is_mobile=True,has_touch=True); pg=await ctx.new_page(); pg.errs=[]

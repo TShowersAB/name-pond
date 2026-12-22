@@ -2325,6 +2325,7 @@ function keptHtml(){
   h+=famHtml();
   return h;
 }
+var lastMenuTab=null;
 function renderMenu(){
   var top=mtab==="add"?"add":(mtab==="kept"||mtab==="removed"?"kept":"disc");
   var h='<div class="shead"><div class="grab"></div><div class="mhead"><h2>Names</h2><button class="icon" type="button" data-m="close" aria-label="Close menu">&#10005;</button></div>';
@@ -2364,7 +2365,13 @@ function renderMenu(){
   h+='<p class="note" style="margin-top:6px"><a class="link" href="https://name-pond.com/docs/about.html" target="_blank" rel="noopener">About</a> &middot; <a class="link" href="https://name-pond.com/docs/how-it-works.html" target="_blank" rel="noopener">How it works</a> &middot; <a class="link" href="https://name-pond.com/docs/guides.html" target="_blank" rel="noopener">Guides</a> &middot; <a class="link" href="https://name-pond.com/docs/faq.html" target="_blank" rel="noopener">FAQ</a></p>';
   h+='</div>';
   var olds=menu.querySelectorAll("details:not(.flt)");var wasOpen=olds.length&&olds[olds.length-1].open;
+  /* background re-renders (sync, analytics, season) must not throw the reader back to the top: keep scroll and search focus when the tab is unchanged */
+  var sb0=menu.querySelector(".sbody"),keepY=(sb0&&menu.classList.contains("open")&&lastMenuTab===mtab)?sb0.scrollTop:0;
+  var qa=document.activeElement,keepQ=(qa&&qa.id==="q"&&menu.contains(qa))?[qa.selectionStart,qa.selectionEnd]:null;
+  lastMenuTab=mtab;
   menu.innerHTML=h;
+  if(keepY){var sb1=menu.querySelector(".sbody");if(sb1)sb1.scrollTop=keepY;}
+  if(keepQ){var q1=$("q");if(q1)try{q1.focus({preventScroll:true});q1.setSelectionRange(keepQ[0],keepQ[1]);}catch(e){}}
   if(wasOpen){var ds2=menu.querySelectorAll("details:not(.flt):not(#famBox)");var dd=ds2[ds2.length-1];if(dd)dd.open=true;}
 }
 menu.addEventListener("toggle",function(e){if(e.target&&e.target.id==="flt"){S.ui.fopen=e.target.open?1:0;save();}if(e.target&&e.target.id==="famBox"){S.ui.famopen=e.target.open?1:0;save();}},true);
