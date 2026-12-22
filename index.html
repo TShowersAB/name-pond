@@ -3344,7 +3344,7 @@ var PT=(function(){
    at least 4.5 active minutes between ads, only right after a sheet closes,
    never while setup, the intro, a sheet, or typing is on screen. */
 var ADS_CFG={
-  on:false,                 /* master switch */
+  on:true,                  /* master switch. Web is live (AdSense approved by Trae 2026-12-22); iPhone stays off until iosUnit is set */
   testAds:true,             /* Google test ads until launch */
   iosUnit:"",               /* AdMob interstitial unit id, e.g. ca-app-pub-XXXX/NNNN */
   webClient:"ca-pub-5133276946949088", /* AdSense publisher id */
@@ -3360,7 +3360,7 @@ var ADS=(function(){
   function keep(){try{localStorage.setItem(K,JSON.stringify(st));}catch(e){}}
   var now=Date.now();if(!st.seen||now-st.seen>ADS_CFG.sessionGapMs)st.s++;st.seen=now;keep();
   setInterval(function(){if(document.hidden)return;active+=1000;if(active%10000===0){st.seen=Date.now();keep();}},1000);
-  function provider(){if(mock)return "mock";if(!ADS_CFG.on)return "";if(NATIVE)return plug("AdMob")?"admob":"";return ADS_CFG.webClient&&ADS_CFG.webSlot?"web":"";}
+  function provider(){if(mock)return "mock";if(!ADS_CFG.on)return "";if(NATIVE)return ADS_CFG.iosUnit&&plug("AdMob")?"admob":"";return ADS_CFG.webClient&&ADS_CFG.webSlot?"web":"";}
   function uiBusy(){
     var it=document.getElementById("intro");if(document.hidden||(it&&it.style.display!=="none"&&it.childNodes.length))return true;
     var onb=document.getElementById("onb");if(onb&&onb.classList.contains("open"))return true;
@@ -3392,7 +3392,7 @@ var ADS=(function(){
   }
   /* --- iPhone: Google AdMob --- */
   function amInit(){
-    if(AM||!NATIVE||!ADS_CFG.on)return Promise.resolve(AM);AM=plug("AdMob");if(!AM)return Promise.resolve(null);
+    if(AM||!NATIVE||!ADS_CFG.on||!ADS_CFG.iosUnit)return Promise.resolve(AM);AM=plug("AdMob");if(!AM)return Promise.resolve(null);
     return Promise.resolve().then(function(){return AM.requestConsentInfo?AM.requestConsentInfo():null;}).then(function(ci){
       if(ci&&ci.isConsentFormAvailable&&ci.status==="REQUIRED")return AM.showConsentForm();return ci;
     }).catch(function(){}).then(function(){return AM.initialize({initializeForTesting:!!ADS_CFG.testAds});}).then(function(){
