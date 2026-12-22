@@ -660,6 +660,19 @@ async def main():
         check('name of the day: has meaning, fact and say-it line',await pg.evaluate("document.querySelectorAll('#notd .sg-m,#notd .sg-n,#notd .notd-s').length===3"))
         await pg.evaluate("document.querySelector('#notd [data-m=notdadd]').click()"); await pg.wait_for_timeout(400)
         check('name of the day: Add to pond adds it',await pg.evaluate("__np.M.S.names.some(n=>n.name==='Liam')&&/In your pond/.test(document.getElementById('notd').textContent)"))
+        # 5j partner invite prompt: one dismissible card after the first kept name, only when not linked, remembered when dismissed
+        ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]
+        pg.on('pageerror',lambda e:pg.errs.append(str(e)))
+        await pg.add_init_script("localStorage.setItem('np.tour','done');localStorage.setItem('np.consent','no');localStorage.setItem('np.introSeen','1')")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click();__np.S.onb=__np.S.onb||'done';document.getElementById('onb').classList.remove('open')"); await pg.wait_for_timeout(3600)
+        check('partner prompt: not shown before a name is kept',await pg.evaluate("!document.getElementById('ptprompt')"))
+        await pg.evaluate("__np.S.names[0].kept=true;__np.M.save()"); await pg.wait_for_timeout(3600)
+        check('partner prompt: shown after the first kept name with the email line',await pg.evaluate("!!document.getElementById('ptprompt')&&/Your partner will see your email address/.test(document.getElementById('ptprompt').textContent)"))
+        await pg.evaluate("document.querySelector('#ptprompt [data-p=no]').click()"); await pg.wait_for_timeout(5000)
+        check('partner prompt: Not now dismisses it for good',await pg.evaluate("!document.getElementById('ptprompt')&&__np.S.ui.ptOff===1"))
+        check('partner prompt: no script errors',not pg.errs,pg.errs)
+        await ctx.close()
         # 5f first-visit flow: short intro for tagged visits, idle nudge, ?flow=pond (float first, set up later; off by default)
         async def fv(url,seed="localStorage.setItem('np.tour','done');"):
             ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]

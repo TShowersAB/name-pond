@@ -805,16 +805,16 @@ body.calm .pondfx *{animation-play-state:paused!important}
 .bub.nudge{animation:npNudge 1.3s ease-out 3}
 @keyframes npNudge{0%{box-shadow:0 0 0 0 rgba(255,255,255,.85)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
 @media (prefers-reduced-motion:reduce){.bub.nudge{animation:none;box-shadow:0 0 0 4px rgba(255,255,255,.85)}}
-#tailor{position:fixed;z-index:340;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.22);opacity:0;transform:translateY(14px);transition:opacity .25s,transform .25s}
-#tailor.in{opacity:1;transform:none}
-body:has(#detail.open) #tailor,body:has(#menu.open) #tailor{display:none}
-#tailor h2{margin:0 0 6px;font-family:var(--display);font-size:calc(20px*var(--tx,1));font-weight:400}
-#tailor p{margin:0 0 12px;font-size:calc(13.5px*var(--tx,1));line-height:1.45;color:var(--muted)}
-#tailor .cbtn{display:flex;gap:8px}
-#tailor button{flex:1;min-height:46px;border-radius:23px;border:0;font:700 calc(15px*var(--tx,1))/1 var(--body);cursor:pointer}
-#tailor .primary{background:var(--pine);color:#fff}
-#tailor .ghostb{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(37,48,44,.3)}
-@media (min-width:700px){#tailor{right:auto;left:18px;bottom:18px}}
+#tailor,#ptprompt{position:fixed;z-index:340;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:400px;background:var(--sheet);color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 10px 34px rgba(0,0,0,.22);opacity:0;transform:translateY(14px);transition:opacity .25s,transform .25s}
+#tailor.in,#ptprompt.in{opacity:1;transform:none}
+body:has(#detail.open) #tailor,body:has(#menu.open) #tailor,body:has(#detail.open) #ptprompt,body:has(#menu.open) #ptprompt{display:none}
+#tailor h2,#ptprompt h2{margin:0 0 6px;font-family:var(--display);font-size:calc(20px*var(--tx,1));font-weight:400}
+#tailor p,#ptprompt p{margin:0 0 12px;font-size:calc(13.5px*var(--tx,1));line-height:1.45;color:var(--muted)}
+#tailor .cbtn,#ptprompt .cbtn{display:flex;gap:8px}
+#tailor button,#ptprompt button{flex:1;min-height:46px;border-radius:23px;border:0;font:700 calc(15px*var(--tx,1))/1 var(--body);cursor:pointer}
+#tailor .primary,#ptprompt .primary{background:var(--pine);color:#fff}
+#tailor .ghostb,#ptprompt .ghostb{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(37,48,44,.3)}
+@media (min-width:700px){#tailor,#ptprompt{right:auto;left:18px;bottom:18px}}
 
 #consent[hidden]{display:none}
 #consent h2{margin:0 0 6px;font-family:var(--display);font-size:calc(20px*var(--tx,1));font-weight:400}
@@ -4726,8 +4726,23 @@ requestAnimationFrame(function(t){last=t;loop(t);});
       var bs=[].filter.call(document.querySelectorAll(".bub"),function(b){var r=b.getBoundingClientRect();return r.width>20&&r.left>=0&&r.right<=innerWidth&&r.top>60&&r.bottom<innerHeight-90;});
       if(bs.length){nudged=true;var h=$("hint");h.textContent="Tap a name to hear it.";h.style.opacity=1;bs[0].classList.add("nudge");setTimeout(clear,4500);}
     }
-    tailor();
+    tailor();ptPrompt();
   },1500);
+  /* One small, dismissible card after the first kept name: invite a partner (CMO copy). Only when accounts work, nobody is linked, and no other card is up. */
+  function ptPrompt(){
+    if(S.ui.ptOff||document.getElementById("ptprompt")||document.getElementById("tailor")||document.querySelector("#consent.in"))return;
+    try{if(!ACCT.on()||!PT.ready()||PT.linked()||PT.link())return;}catch(e){return;}
+    if(!S.names.some(function(n){return n.kept;})||busy())return;
+    var asked=true;try{asked=!AN.enabled()||localStorage.getItem("np.consent")!==null;}catch(e){}
+    if(!asked)return;
+    if(S.onb==="pond"&&!S.ui.tailorOff)return;
+    var d=document.createElement("div");d.id="ptprompt";d.setAttribute("role","region");d.setAttribute("aria-label","Invite your partner");
+    d.innerHTML='<h2>Name Pond works best with two</h2><p>Free to use. You each keep your own pond and see which names the other likes. Your partner will see your email address.</p><div class="cbtn"><button type="button" class="primary" data-p="go">Invite your partner</button><button type="button" class="ghostb" data-p="no">Not now</button></div>';
+    document.getElementById("app").appendChild(d);requestAnimationFrame(function(){d.classList.add("in");});
+    d.addEventListener("click",function(e){var t=e.target.closest("[data-p]");if(!t)return;
+      d.classList.remove("in");setTimeout(function(){d.remove();},250);S.ui.ptOff=1;save();
+      if(t.dataset.p==="go"){try{PT.invite();}catch(er){}}});
+  }
   function tailor(){
     if(S.onb!=="pond"||S.ui.tailorOff||document.getElementById("tailor"))return;
     if(!S.names.some(function(n){return n.kept;})||busy())return;
