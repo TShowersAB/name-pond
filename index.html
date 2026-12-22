@@ -3210,8 +3210,10 @@ var AN=(function(){
   /* anonymous campaign step counter: only when the link carried utm_source. Sends source, content and a step name, nothing else:
      no device id, no storage, nothing about the person. Counts only, not de-duplicated per person (once per page load per step). */
   var cdone={};
+  /* ad-review and crawler robots (HeadlessChrome, AdsBot, anything driven by automation) load the page and finish setup; they are not people, so they are not counted */
+  var BOTUA=!window.NP_COUNT_BOTS&&(navigator.webdriver===true||/HeadlessChrome|AdsBot|Googlebot|bingbot|crawler|spider|Lighthouse|Prerender|bot\//i.test(navigator.userAgent||""));
   function count(step){
-    if(!enabled()||!UTM.us||cdone[step]||!/^(landed|setup_done|first_keep)$/.test(step))return;
+    if(BOTUA||!enabled()||!UTM.us||cdone[step]||!/^(landed|setup_done|first_keep)$/.test(step))return;
     cdone[step]=1;
     try{post("np_count",{src:UTM.us,cnt:UTM.ud||"",stp:step},false).catch(function(){});}catch(e){}
   }
