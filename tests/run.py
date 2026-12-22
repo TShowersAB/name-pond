@@ -648,6 +648,15 @@ async def main():
         await pg.evaluate("document.querySelector('#detail [data-act=keep]').click()"); await pg.wait_for_timeout(300)
         check('pick moment: reduced motion gets a simple glow, no petals',await pg.evaluate("!!document.querySelector('#pickfx.rm s')&&!document.querySelector('#pickfx i')"))
         await ctx.close()
+        # 5h consent timing: asked right after the first kept name in the normal flow, never before
+        ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page()
+        await pg.add_init_script("localStorage.setItem('np.tour','done');localStorage.setItem('np.introSeen','1')")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(4500)
+        check('consent timing: not asked before a name is kept',await pg.evaluate("document.getElementById('consent').hidden"))
+        await pg.evaluate("__np.S.onb=__np.S.onb||'done';document.getElementById('onb').classList.remove('open');__np.S.names[0].kept=true;__np.M.save()"); await pg.wait_for_timeout(7500)
+        check('consent timing: asked after the first kept name, No thanks same size as Yes',await pg.evaluate("(function(){var c=document.getElementById('consent');if(c.hidden)return false;var y=document.getElementById('cYes').getBoundingClientRect(),n=document.getElementById('cNo').getBoundingClientRect();return Math.abs(y.width-n.width)<2&&Math.abs(y.height-n.height)<2})()"))
+        await ctx.close()
         # 5f first-visit flow: short intro for tagged visits, idle nudge, ?flow=pond (float first, set up later; off by default)
         async def fv(url,seed="localStorage.setItem('np.tour','done');"):
             ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]
