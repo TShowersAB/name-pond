@@ -1467,13 +1467,20 @@ var THEMES={
  joy:/\b(joy\w*|happy|happiness|lucky|laugh\w*|fortune|fortunate|prosper\w*|cheer\w*)\b/i
 };
 var THEME_LBL={nature:"a nature-inspired meaning",strength:"a brave, strong meaning",light:"a bright, shining meaning",peace:"a gentle, peaceful meaning",noble:"a noble meaning",divine:"a meaning about gifts or faith",wisdom:"a wise meaning",love:"a loving meaning",joy:"a joyful, lucky meaning"};
-var WT={st:1.5,er:1.3,o:1,t:.7,gl:.6,nk:.7,ns:.4,y:.45,e2:.45,e1:.25,e3:.3,i1:.15,s2:.12,L:.3};
+var WT={st:1.5,er:1.3,o:1,c:1,t:.7,gl:.6,nk:.7,ns:.4,y:.45,e2:.45,e1:.25,e3:.3,i1:.15,s2:.12,L:.3};
 var STYLE={nature:1,strong:1,gentle:1,bright:1,noble:1,faith:1,wise:1,literary:1};
 var ERA={classic:1,vintage:1,revival:1,modern:1,dated:1,rising:1};
 var TH2ST={strength:"strong",peace:"gentle",love:"gentle",light:"bright",joy:"bright",divine:"faith",wisdom:"wise"};
 var STY_CHIP={classic:"Classic",vintage:"Vintage",revival:"Vintage revival",modern:"Modern",rising:"On the rise",dated:"1950s–90s",nature:"Nature",strong:"Strong",gentle:"Gentle",bright:"Bright and joyful",noble:"Noble",faith:"Faith",wise:"Wise",literary:"Literary"};
 var ST_LBL={nature:"a nature-inspired meaning",strong:"a brave, strong meaning",gentle:"a gentle, loving meaning",bright:"a bright, joyful meaning",noble:"a noble meaning",faith:"a meaning about faith or blessing",wise:"a wise meaning",literary:"a literary history"};
 var ER_LBL={classic:"a timeless classic",vintage:"a vintage name",revival:"a vintage name coming back",modern:"a modern name",dated:"a name from the 1950s to 90s",rising:"a name on the rise"};
+/* origin labels in names.json are free text ("France", "French", "Old French"); these group them into cultures people recognise. A name can belong to more than one. */
+var CULTS=[["english", "English", "english|england|old english|anglo-saxon|middle english|modern english|american english|british|britain|anglicized|cornish|cornwall"], ["irish", "Irish", "irish|ireland|irish gaelic|old irish|gaelic|old gaelic"], ["scottish", "Scottish", "scottish|scotland|scots|scots gaelic|scottish gaelic|scottish/english"], ["welsh", "Welsh", "welsh|wales|old welsh"], ["french", "French", "french|france|old french|norman|old norman|old breton"], ["german", "German", "german|germany|germanic|old german|old high german|austria|swiss|switzerland"], ["dutch", "Dutch", "dutch|netherlands|flemish|afrikaans|belgium"], ["scandinavian", "Scandinavian & Nordic", "swedish|sweden|norwegian|norway|danish|denmark|old norse|norse|scandinavia|scandinavian|nordic countries|old swedish|finnish|finland|sámi|estonian|estonia"], ["italian", "Italian", "italian|italy"], ["spanish", "Spanish & Latin American", "spanish|spain|latin america|latin american|latinoamérica|hispanic|mexico|argentina|chile|colombia|colombian|cuba|dominican republic|honduras|nicaragua|peru|venezuela|bolivia|puerto rico|estados unidos|catalan|catalonia|spanish/portuguese|latin countries"], ["portuguese", "Portuguese & Brazilian", "portuguese|portugal|brazil|old portuguese|spanish/portuguese"], ["greek", "Greek", "greek|greece|ancient greek|ancient greece|greeks|greek mythology|byzantine empire|latin, greek"], ["latin", "Latin", "latin|roman|rome|roman empire|latinate|latin origin|latin, greek"], ["slavic", "Slavic & Eastern European", "slavic|slavic countries|slavic regions|old slavic|russian|russia|russian federation|polish|poland|czech|czech republic|slovak|slovakia|slovenia|slovenian|serbian|serbia|serbo-croatian|croatia|croatian|bosnian|bulgarian|bulgaria|ukrainian|ukraine|eastern europe|hungarian|hungary|romanian|romania|latvian|latvia|lithuanian|lithuania"], ["hebrew", "Hebrew & Jewish", "hebrew|israel|biblical|biblical (hebrew)|biblical hebrew|hebrew bible|hebrew spelling|hebrew-speaking|jewish|jewish communities|jewish community|jewish diaspora|yiddish|aramaic"], ["arabic", "Arabic & Middle Eastern", "arabic|arab countries|arab world|arabia|arabic countries|saudi arabia|jordan|iraq|syria|lebanon|yemen|palestine|egyptian arabic|islamic|islamic cultures|islamic regions|middle east|middle eastern|egypt|egyptian|ancient egyptian"], ["persian", "Persian & Kurdish", "persian|persia|persia (iran)|persia/iran|persian (iran)|persian regions|iran|kurdish|kurdistan|afghanistan"], ["turkish", "Turkish & Central Asian", "turkish|turkey|azerbaijan|azerbaijani|kazakh|tatar|central asia"], ["south-asian", "Indian & South Asian", "sanskrit|hindi|hindu|hindu culture|hindu mythology|india|indian|indian subcontinent|south asia|urdu|pakistan|pakistani|punjabi|bengali|telugu|nepal"], ["chinese", "Chinese", "chinese|china|tibetan|tibet"], ["japanese", "Japanese", "japanese|japan"], ["korean", "Korean", "korean|korea|south korea"], ["southeast-asian", "Filipino & Southeast Asian", "vietnamese|vietnam|thai|thailand|khmer|cambodian|filipino|filipinas|philippines|tagalog|indonesian|indonesia|malay|malaysia|singapore"], ["african", "African", "african|africa|african regions|african countries|african origin|akan|amharic|ethiopia|ethiopian|ethiopian (ge'ez)|ge'ez|fulani|ghana|hausa|igbo|kenya|kikuyu|luganda|mali|malinke|mandinga|mandinka|nigeria|nigerian|senegal|shona|somali|somalia|south africa|south african|sudan|swahili|tanzania|west africa|east africa|north africa|wolof|xhosa|yoruba|zaire|zimbabwe|zulu|berber|coptic"], ["african-american", "African American", "african american|african-american|aave"], ["caribbean", "Caribbean", "jamaica|jamaican|jamaican patois|barbados|haiti|trinidad and tobago|cuba|dominican republic|puerto rico|taino"], ["native-american", "Native American & Indigenous Americas", "native american|amerindian|indigenous|navajo|sioux|nahuatl|aztec|maya|mayan|maya communities|quechua|guarani|mapudungun|zapotec|taino"], ["pacific", "Hawaiian & Pacific Islander", "hawaiian|hawaii|polynesian|polynesia|samoa|tonga|tongan|fijian"]];
+var CULTLBL={},CULTTOK={};CULTS.forEach(function(c){CULTLBL[c[0]]=c[1];c[2].split("|").forEach(function(t){(CULTTOK[t]=CULTTOK[t]||[]).indexOf(c[0])<0&&(CULTTOK[t]=CULTTOK[t]||[]).push(c[0]);});});
+var ROOT_ALIAS={sanskrit:"south-asian"};
+function cultsOf(orgs){var out=[];(orgs||[]).forEach(function(o){(CULTTOK[lc(o)]||[]).forEach(function(id){if(out.indexOf(id)<0)out.push(id);});});return out;}
+function rootHit(p,id){id=ROOT_ALIAS[id]||id;return (p.cu||cultsOf(p.orgs)).indexOf(id)>-1;}
+function rootLabel(id){id=ROOT_ALIAS[id]||id;return CULTLBL[id]||cap(id);}
 var GENERIC={"united states":1,"canada":1,"united kingdom":1,"australia":1,"america":1,"england":0};
 function syl(s){var m=s.replace(/e$/,"").match(/[aeiouy]+/g);var n=m?m.length:1;return Math.max(1,Math.min(4,n));}
 function triOf(key){var t="^"+key+"$",a=[];for(var i=0;i<t.length-2;i++)a.push(t.substr(i,3));return a;}
@@ -1493,13 +1500,14 @@ function featsOf(p){
   f.push("L:"+(s.length<=4?4:s.length>=8?8:s.length));
   f.push("y:"+(p.sy||syl(s)));
   (p.orgs||[]).forEach(function(o){var k=lc(o);if(!GENERIC[k])f.push("o:"+k);});
+  (p.cu||cultsOf(p.orgs)).forEach(function(id){f.push("c:"+id);});
   if(p.v&&p.v.length){p.v.forEach(function(t){if(STYLE[t])f.push("st:"+t);else if(ERA[t])f.push("er:"+t);});}
   else{var txt=(p.meaning||"");Object.keys(THEMES).forEach(function(k){if(THEMES[k].test(txt))f.push("st:"+(TH2ST[k]||k));});}
   if(p.g!=null)f.push("gl:"+(p.g>=95?"F":p.g>=80?"f":p.g>20?"x":p.g>5?"m":"M"));
   f.push("t:"+(p.rank<=200?1:p.rank<=1000?2:p.rank<=3000?3:4));
   return f;
 }
-function addPool(p){p.f=featsOf(p);p.tri=triOf(p.key);POOL.push(p);POOLMAP[p.key]=p;}
+function addPool(p){p.cu=cultsOf(p.orgs);p.f=featsOf(p);p.tri=triOf(p.key);POOL.push(p);POOLMAP[p.key]=p;}
 function buildPool(ds){
   POOL=[];POOLMAP={};
   ds.forEach(function(o){addPool({name:o.n,key:lc(o.n),cat:o.c,rank:o.r,pron:o.p||"",orgs:o.o||[],meaning:o.m||"",notes:o.t||"",nick:o.k||[],sf:o.sf||[],peak:o.d||0,hist:o.y||"",g:o.g==null?null:o.g,v:o.v||[],av:o.av||[],sy:o.sy||0});});
@@ -1952,7 +1960,7 @@ function removeName(n){
 /* ---------- suggestion engine ---------- */
 function featsForName(name){var k=lc(name),p=POOLMAP[k];if(p)return p.f;var c=CURATED[k];return featsOf({key:k,orgs:c?[c.origin]:[],meaning:c?c.meaning:"",notes:"",rank:5000});}
 var WHY=[["nick","Nickname"],["sound","Sound"],["letters","Letters"],["meaning","Meaning"],["origin","Origin"],["pop","How common it is"],["personal","Family or personal tie"]];
-var WHYF={nick:["nk","ns"],sound:["e1","e2","e3","y","s2"],letters:["i1","L"],meaning:["st"],origin:["o"],pop:["t","er"]};
+var WHYF={nick:["nk","ns"],sound:["e1","e2","e3","y","s2"],letters:["i1","L"],meaning:["st"],origin:["o","c"],pop:["t","er"]};
 function whyMult(n,k){
   if(!n.liked||!n.why||!n.why.length)return 1;
   var pre=k.split(":")[0],strong=false;
@@ -1981,6 +1989,7 @@ function label(k){
     case "i1":return "starts with “"+v.toUpperCase()+"”";
     case "s2":return "starts with “"+cap(v)+"”";
     case "o":return cap(v)+" roots";
+    case "c":return rootLabel(v)+" roots";
     case "st":return ST_LBL[v];
     case "er":return ER_LBL[v];
     case "y":return v+(v==="1"?" syllable":" syllables");
@@ -2645,7 +2654,7 @@ function shareImage(fname,ttl){
 var ONB=null,onbStep=0,onbPicks=[],onbSeen={};
 var VIBES=[["classic","Classic"],["vintage","Vintage revival"],["modern","Modern"],["nature","Nature-inspired"],["strong","Strong"],["gentle","Gentle"],["bright","Bright and joyful"],["noble","Noble"],["short","Short and sweet"],["long","Long and elegant"],["literary","Literary"],["unique","One of a kind"]];
 var VIBE_LBL={};VIBES.forEach(function(v){VIBE_LBL[v[0]]=v[1];});
-var ROOTS=[["english","English"],["hebrew","Hebrew"],["latin","Latin"],["irish","Irish"],["greek","Greek"],["french","French"],["italian","Italian"],["spanish","Spanish"],["german","German"],["arabic","Arabic"],["scottish","Scottish"],["welsh","Welsh"],["sanskrit","Sanskrit"],["japanese","Japanese"]];
+var ROOTS=CULTS.map(function(c){return [c[0],c[1]];});
 var STK_THEMES=[
  ["woodland","Woodland","🦊🐻🐰🦉",["🦊","🐻","🐰","🦉","🐞","🍄","🌲"]],
  ["garden","Garden","🌻🌷🌿🦋",["🌻","🌷","🌿","🍀","🌸","🍃","🦋"]],
@@ -2660,7 +2669,7 @@ function profDefaults(){return {gender:"either",neutral:1,vibes:[],pop:"any",roo
 function weeksTo(d){if(!d)return null;var t=new Date(d+"T12:00:00").getTime()-Date.now();return t>0?Math.ceil(t/6048e5):null;}
 function updSub(){var w=weeksTo(S.fam.due),el=$("sub");if(el)el.textContent=((S.chosen&&S.chosen.name?"You chose "+S.chosen.name+" \uD83D\uDC9B ":"")+(w?w+(w===1?" week":" weeks")+" to go. ":"")+(S.chosen&&S.chosen.name?"":TAPW+" a name to open it")).trim();}
 function openOnb(){
-  ONB=JSON.parse(JSON.stringify(S.prof||profDefaults()));
+  ONB=JSON.parse(JSON.stringify(S.prof||profDefaults()));ONB.roots=(ONB.roots||[]).map(function(r){return ROOT_ALIAS[r]||r;});
   ONB.last=S.fam.last||"";ONB.me=S.fam.a&&S.fam.a!=="Me"?S.fam.a:"";ONB.partner=S.fam.b&&S.fam.b!=="Partner"?S.fam.b:"";ONB.due=S.fam.due||"";ONB.where=S.where||"";
   STEPS=CORE;onbStep=0;onbPicks=[];onbSeen={};
   $("onb").classList.add("open");renderOnb();
@@ -2775,7 +2784,7 @@ function popFit(r,pref){
 function catHit(p,id){
   var k=id.charAt(0),v=id.slice(2);
   if(k==="v")return vibeHit(p,v);
-  if(k==="r")return p.orgs.some(function(o){return lc(o)===v;});
+  if(k==="r")return rootHit(p,v);
   if(k==="p")return popFit(p.rank,v)>=.9;
   return false;
 }
@@ -2784,7 +2793,7 @@ function seedScore(p,pf){
   var s=0;
   s+=pf.vibes.length?.5*(hits.length/pf.vibes.length):.15;
   s+=.25*popFit(p.rank,pf.pop);
-  if(pf.roots.length){var ro=p.orgs.some(function(o){return pf.roots.indexOf(lc(o))>-1;});s+=ro?.2:0;}
+  if(pf.roots.length){var ro=pf.roots.some(function(r){return rootHit(p,r);});s+=ro?.2:0;}
   var g=pf.gender;s+=.1*((g==="girl"&&p.cat==="f")||(g==="boy"&&p.cat==="m")?1:.6);
   /* styles or roots they told a taste check-in to drop */
   if(pf.less&&pf.less.length){var lh=0;for(var i=0;i<pf.less.length&&lh<2;i++)if(catHit(p,pf.less[i]))lh++;s-=.15*lh;}
@@ -2830,7 +2839,7 @@ function buildPicks(n,exclude){
   return out.map(function(o,i){
     var d=designFor(o.c,pf,i),why=[];
     o.hits.slice(0,2).forEach(function(v){why.push(VIBE_LBL[v]);});
-    if(pf.roots.length){var m=o.c.orgs.filter(function(x){return pf.roots.indexOf(lc(x))>-1;})[0];if(m)why.push(m);}
+    if(pf.roots.length){var m=pf.roots.filter(function(r){return rootHit(o.c,r);})[0];if(m)why.push(rootLabel(m));}
     if(!why.length)why.push(o.c.rank<=300?"A popular pick":"A fresh idea");
     if(hasLove&&score(o.c,prof)>.1)why.push("Feels like your favorites");
     return {c:o.c,on:true,pal:d.pal,stickers:d.stickers,why:why.slice(0,3)};
@@ -3691,7 +3700,7 @@ var NUDGE=(function(){
   function askable(id){var q=B().q[id];if(!q)return true;if(q.a==="never")return false;return now()-q.t>(q.a==="later"?CFG.laterMs:CFG.keepMs);}
   function mark(id,a){B().q[id]={a:a,t:now()};}
   var POPN={popular:"familiar names",balanced:"in-the-middle names",rare:"one-of-a-kind names"};
-  function catLabel(id){var k=id.slice(0,1),v=id.slice(2);if(k==="v")return VIBE_LBL[v]||v;if(k==="r")return cap(v);return POPN[v]||v;}
+  function catLabel(id){var k=id.slice(0,1),v=id.slice(2);if(k==="v")return VIBE_LBL[v]||v;if(k==="r")return rootLabel(v);return POPN[v]||v;}
   function lower(id){var l=catLabel(id);return id.slice(0,1)==="r"?l:l.toLowerCase();}
   function catsOf(pf){
     var out=[];
