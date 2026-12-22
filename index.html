@@ -1292,6 +1292,31 @@ S.names=S.names.filter(function(n){return !/^(unknown|unnamed)$/i.test(n.name);}
 var saveT;
 function save(){clearTimeout(saveT);try{if(typeof AN!=="undefined")AN.sync();}catch(e){}try{if(typeof ACCT!=="undefined"&&ACCT.user())ACCT.push();}catch(e){}saveT=setTimeout(function(){try{var js=JSON.stringify(S);localStorage.setItem(KEY,js);if(NATIVE){var PR2=plug("Preferences");if(PR2)PR2.set({key:KEY,value:js});}}catch(e){}},120);}
 function $(id){return document.getElementById(id);}
+/* Background refreshes (partner status, account pull) redraw open sheets; calm() keeps what the person is typing, the focused field and the scroll position across the redraw */
+function calm(fn){
+  var snap=[];
+  ["detail","menu","settings","bug"].forEach(function(id){
+    var root=$(id);if(!root||!root.classList.contains("open"))return;
+    var fields=[].slice.call(root.querySelectorAll("input,textarea,select")),a=document.activeElement;
+    snap.push({root:root,sc:root.scrollTop,sb:[].map.call(root.querySelectorAll(".sbody"),function(e){return e.scrollTop;}),
+      f:fields.map(function(e){return {id:e.id,v:e.value,c:e.checked,t:e.type};}),
+      act:fields.indexOf(a),sel:a&&a.selectionStart!=null?[a.selectionStart,a.selectionEnd]:null});
+  });
+  try{fn();}finally{
+    snap.forEach(function(o){
+      var fields=[].slice.call(o.root.querySelectorAll("input,textarea,select"));
+      o.f.forEach(function(f,i){
+        var e=f.id?document.getElementById(f.id):fields[i];if(!e||!o.root.contains(e)||e.type!==f.t)return;
+        if(f.t==="checkbox"||f.t==="radio"){return;}
+        if(e.value!==f.v)e.value=f.v;
+      });
+      [].forEach.call(o.root.querySelectorAll(".sbody"),function(e,i){if(o.sb[i]!=null)e.scrollTop=o.sb[i];});
+      if(o.sc)o.root.scrollTop=o.sc;
+      if(o.act>=0){var e=o.f[o.act].id?document.getElementById(o.f[o.act].id):fields[o.act];
+        if(e&&o.root.contains(e)&&document.activeElement!==e){try{e.focus({preventScroll:true});if(o.sel&&e.setSelectionRange)e.setSelectionRange(o.sel[0],o.sel[1]);}catch(x){}}}
+    });
+  }
+}
 function byId(id){for(var i=0;i<S.names.length;i++)if(S.names[i].id===id)return S.names[i];return null;}
 function hasName(nm){return S.names.some(function(n){return lc(n.name)===lc(nm);});}
 function isRemoved(nm){return S.removed.indexOf(lc(nm))>-1;}
@@ -3390,7 +3415,7 @@ var ACCT=(function(){
     o.names.forEach(function(n){n.stickers=cleanStk(n.stickers);n.votes=n.votes||{};if(n.pal===undefined)n.pal=null;if(!n.id)n.id=uid();});
     S=o;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
     try{sync();}catch(e){}try{if(typeof updSub==="function")updSub();}catch(e){}
-    if(menu.classList.contains("open"))try{renderMenu();}catch(e){}
+    if(menu.classList.contains("open"))try{calm(renderMenu);}catch(e){}
   }
   function pull(firstSignIn){
     if(!on||!ses)return Promise.resolve();
@@ -3431,7 +3456,7 @@ var ACCT=(function(){
 
 /* ---------- linked partner: separate ponds, each sees the other's likes and passes ---------- */
 var PT=(function(){
-  var KP="np.partner",KI="np.pinvite",st=null,busy=false,lastLink="",ready=false;
+  var KP="np.partner",KI="np.pinvite",st=null,busy=false,lastLink="",ready=false,drawnLinked=null;
   function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
   try{st=JSON.parse(ls(KP)||"null");}catch(e){st=null;}
   function idx(o){
@@ -3440,7 +3465,7 @@ var PT=(function(){
     (o.removed||[]).forEach(function(k){if(typeof k==="string"&&!m[k])m[k]={n:k,r:true};});
     return {name:o.name||"Partner",email:o.email||"",m:m};
   }
-  function set(o){st=o?idx(o):null;ls(KP,st?JSON.stringify(st):null);redraw();}
+  function set(o){var nx=o?idx(o):null,same=JSON.stringify(nx)===JSON.stringify(st);st=nx;ls(KP,st?JSON.stringify(st):null);var lk=linked();if(!same||lk!==drawnLinked){drawnLinked=lk;calm(redraw);}}
   function redraw(){try{sync();}catch(e){}try{if(sel)renderDetail(1);}catch(e){}try{renderSettings();}catch(e){}try{if(menu.classList.contains("open"))renderMenu();}catch(e){}}
   function linked(){return !!(st&&ACCT.user());}
   function name(){return st?st.name:"Partner";}
