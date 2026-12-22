@@ -3044,8 +3044,17 @@ var AN=(function(){
     return o;
   }
   var UTM=utmNow();
+  /* anonymous campaign step counter: only when the link carried utm_source. Sends source, content and a step name, nothing else:
+     no device id, no storage, nothing about the person. Counts only, not de-duplicated per person (once per page load per step). */
+  var cdone={};
+  function count(step){
+    if(!enabled()||!UTM.us||cdone[step]||!/^(landed|setup_done|first_keep)$/.test(step))return;
+    cdone[step]=1;
+    try{post("np_count",{src:UTM.us,cnt:UTM.ud||"",stp:step},false).catch(function(){});}catch(e){}
+  }
   function doneList(){try{return JSON.parse(lsGet(KF)||"[]");}catch(e){return [];}}
   function funnel(step){
+    if(step==="setup_done")count("setup_done");
     if(!enabled()||!/^[a-z0-9_]{2,24}$/.test(step))return;
     var c=lsGet(KC);if(c==="no")return;
     var p={s:step},k;
@@ -3084,7 +3093,7 @@ var AN=(function(){
     var days=Math.floor((Date.now()-f)/864e5);
     if(days>=1)funnel("return_d2");if(days>=6)funnel("return_d7");
   }
-  funnel("visit");returning();
+  var keptStart=keptAny();count("landed");funnel("visit");returning();
   function track(type,name,cat,props){
     if(!consent())return;
     var e={t:type,ts:Date.now()};if(name)e.n=String(name).slice(0,40);if(cat)e.c=cat;if(props)e.p=props;
@@ -3094,7 +3103,9 @@ var AN=(function(){
     var m={};S.names.forEach(function(n){m[n.id]=[!!n.liked,!!n.kept,(n.votes&&n.votes.a)||"",(n.votes&&n.votes.b)||""];});
     return m;
   }
+  function keptAny(){try{return S.names.some(function(n){return n.kept;});}catch(e){return false;}}
   function sync(){
+    if(UTM.us&&!cdone.first_keep&&!keptStart&&keptAny())count("first_keep");
     if(!consent()){if(enabled()&&lsGet(KC)===null&&likedAny())funnel("first_like");return;}
     if(likedAny())funnel("first_like");
     try{
