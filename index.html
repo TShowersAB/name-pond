@@ -3215,7 +3215,7 @@ var AN=(function(){
   function count(step){
     if(BOTUA||!enabled()||!UTM.us||cdone[step]||!/^(landed|setup_done|first_keep)$/.test(step))return;
     cdone[step]=1;
-    try{post("np_count",{src:UTM.us,cnt:UTM.ud||"",stp:step},false).catch(function(){});}catch(e){}
+    try{post("np_count",{src:UTM.us,cnt:AB?((UTM.ud||"none").slice(0,32)+"."+AB):(UTM.ud||""),stp:step},false).catch(function(){});}catch(e){}
   }
   function doneList(){try{return JSON.parse(lsGet(KF)||"[]");}catch(e){return [];}}
   function funnel(step){
@@ -3258,6 +3258,17 @@ var AN=(function(){
     var days=Math.floor((Date.now()-f)/864e5);
     if(days>=1)funnel("return_d2");if(days>=6)funnel("return_d7");
   }
+  /* 50/50 first-visit flow test, only for visitors whose link carried utm_source and who have not set up yet. The pick is kept in the local app state (S.ui.abv) so the visitor sees one flow for the whole visit; it only ever shows up as a label in the counter's content field ("together.pond" / "together.classic"). ?flow=pond or ?flow=classic forces one. */
+  function abv(){
+    if(!UTM.us||window.NP_AB_OFF)return "";
+    var v=S.ui.abv;if(v==="pond"||v==="classic")return v;
+    if(S.onb)return "";
+    var m=/[?&]flow=(pond|classic)(&|$)/.exec(location.search);
+    v=m?m[1]:(Math.random()<0.5?"pond":"classic");
+    S.ui.abv=v;try{save();}catch(e){}
+    return v;
+  }
+  var AB=abv();
   var keptStart=keptAny();count("landed");funnel("visit");returning();
   function track(type,name,cat,props){
     if(!consent())return;
@@ -4792,7 +4803,7 @@ if(window.ResizeObserver)new ResizeObserver(measure).observe(stage);
 if(S.hintSeen)$("hint").style.opacity=0;
 measure();sync();updSub();
 /* ?flow=pond (off unless in the link): float first, set up later. First visit goes straight to the pond; a card offers setup after the first kept name. */
-if(!S.onb&&/[?&]flow=pond(&|$)/.test(location.search)){S.onb="pond";save();}
+if(!S.onb&&(/[?&]flow=pond(&|$)/.test(location.search)||S.ui.abv==="pond")){S.onb="pond";save();}
 if(!S.onb)openOnb();
 if(S.onb){var ie=$("intro");ie.style.display="none";startEvents();}else playIntro();
 requestAnimationFrame(function(t){last=t;loop(t);});
