@@ -1171,7 +1171,7 @@ h1,h2,h3{letter-spacing:-.012em}
   <div class="bugrow"><button type="button" id="bugCopy" class="bugsec">Copy report</button><button type="button" id="bugShare" class="bugsec" hidden>Share&hellip;</button></div>
   <p class="bugnote">Sends your description, the spot you marked and your screen size. Nothing else leaves your device.</p>
 </div></section>
-<div id="consent" role="dialog" aria-labelledby="cTitle" aria-describedby="cBody" hidden><h2 id="cTitle">Help improve Name Pond?</h2><p id="cBody">Share anonymous usage: which names people like, keep or remove, which features get used, how long, your device type and your country. It is tied to a random ID, never to your name, last name, notes or anything you type. Change it any time.</p><div class="cbtn"><button type="button" id="cYes" class="primary">Share anonymously</button><button type="button" id="cNo" class="ghostb">No thanks</button></div></div>
+<div id="consent" role="dialog" aria-labelledby="cTitle" aria-describedby="cBody" hidden><h2 id="cTitle">Help improve Name Pond?</h2><p id="cBody">Nice pick. Want to help improve Name Pond by sharing anonymous usage: which features get used, how long, your device type and your country? Never your last name, notes or anything you type. It is tied to a random ID, not to who you are. Change it any time in Settings.</p><div class="cbtn"><button type="button" id="cYes" class="primary">Share anonymously</button><button type="button" id="cNo" class="ghostb">No thanks</button></div></div>
 <div id="nudge" role="dialog" aria-labelledby="nTitle" tabindex="-1" hidden></div>
 <div id="tour" hidden></div>
 <section id="settings" class="sheet" role="dialog" aria-label="Settings" aria-hidden="true"><div class="sbody"></div></section>
@@ -3242,8 +3242,8 @@ var AN=(function(){
   /* ask once, at a calm moment, after setup is done */
   var box=null;
   function canAsk(){
-    if(!enabled()||lsGet(KC)!==null||!S.onb)return false;
-    if(S.onb==="pond"&&!S.names.some(function(n){return n.kept;}))return false;/* pond flow: ask only after a first kept name */
+    if(!enabled()||lsGet(KC)!==null)return false;
+    if(!S.names.some(function(n){return n.kept;}))return false;/* ask only after a first kept name, in every flow (not after setup and the tour) */
     var intro=document.getElementById("intro");if(intro&&getComputedStyle(intro).display!=="none")return false;
     if(document.querySelector("#onb.open,#menu.open,#detail.open,#bug.open"))return false;
     try{if(TOUR.open())return false;}catch(e){}
