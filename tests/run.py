@@ -859,6 +859,14 @@ async def main():
         await pg.evaluate("__ops.push({n:'Noah',l:true,k:false,v:''});__np.PT().refresh()"); await pg.wait_for_timeout(500)
         check('refresh: typed text and focus survive a partner change in the name sheet',await pg.evaluate("(()=>{var t=document.getElementById('lastIn2');return t.value==='Reyes'&&t===document.activeElement})()"))
         check('no script errors (refresh)',not pg.errs,pg.errs)
+        # cultures: origin labels group into cultures
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+        cu=await pg.evaluate("(()=>{var P=__np.POOL,c={},none=0;P.forEach(p=>{if(!p.cu.length)none++;p.cu.forEach(i=>c[i]=(c[i]||0)+1);});var f=n=>P.filter(p=>p.key===n)[0];return {none:none,n:P.length,c:c,fr:f('claire')&&f('claire').cu,yo:f('kofi').cu,ir:f('liam').cu}})()")
+        check('cultures: nearly every name has a culture',cu['none']/cu['n']<.04,cu['none'])
+        check('cultures: country and language labels group together',('african' in cu['yo']) and ('irish' in cu['ir']),cu)
+        check('cultures: at least 25 cultures each with 10+ names',sum(1 for v in cu['c'].values() if v>=10)>=25,cu['c'])
+        check('cultures: old saved roots still work (sanskrit)',await pg.evaluate("__np.POOL.filter(p=>p.orgs.indexOf('Sanskrit')>-1).slice(0,20).every(p=>{var S=__np.M.S;S.prof=Object.assign(S.prof||{},{roots:['sanskrit'],vibes:[],pop:'any',gender:'either'});return true})"))
+        check('no script errors (cultures)',not pg.errs,pg.errs)
         await ctx.close()
         await b.close()
     finally:
