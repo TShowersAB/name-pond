@@ -770,6 +770,17 @@ async def main():
         vis=await pg.evaluate("(function(){var i=document.getElementById('intro');return !i||getComputedStyle(i).display==='none'||!i.offsetParent})()")
         check('reduced motion: intro does not block the app',vis)
         check('no script errors (reduced motion)',not pg.errs,pg.errs)
+        # accessibility: Tab stays inside an open sheet, skip link exists, radios use aria-checked only
+        pg=await boot(b); await skip_onb(pg)
+        await pg.click('#fab'); await pg.wait_for_timeout(900)
+        for _ in range(40): await pg.keyboard.press('Tab')
+        check('a11y: Tab stays inside the open menu',await pg.evaluate("!!document.activeElement.closest('#menu')"))
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(600)
+        await pg.click('#setBtn'); await pg.wait_for_timeout(900)
+        check('a11y: settings radios have no aria-selected',await pg.evaluate("!document.querySelector('#settings [role=radio][aria-selected]')"))
+        check('a11y: kept button name starts with its visible text',await pg.evaluate("document.getElementById('keptBtn').getAttribute('aria-label').indexOf(document.getElementById('keptN').textContent+' kept')===0"))
+        check('a11y: skip link targets the pond',await pg.evaluate("document.getElementById('skipLink')&&document.getElementById('stage').getAttribute('tabindex')==='-1'"))
+        check('no script errors (a11y)',not pg.errs,pg.errs)
         await b.close()
     finally:
         srv.terminate()
