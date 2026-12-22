@@ -35,3 +35,6 @@ select * from reports.signin_failures;      -- failed sign-ins per day, step and
 
 ## Funnel + error catching (2026-12-21)
 Run `funnel-errors.sql` once in the SQL Editor (safe to re-run). It updates `np_track` to accept `funnel` and `error` events and adds the `reports.funnel*`, `reports.errors` and `reports.signin_failures` views. Until you run it the app still works; the new events are simply ignored by the old function. Tag ad links like `https://name-pond.com/?utm_source=tiktok&utm_medium=social&utm_campaign=launch&utm_content=ad1`.
+
+## Campaign step counter (optional)
+`campaign-counts.sql` adds `np_count(src, cnt, stp)` and `reports.campaign_steps`: aggregate counts per utm_source/utm_content for landed, setup_done and first_keep. No IDs, no de-duplication, cells under 3 hidden. Run it by hand in the SQL Editor; until then the app's calls simply return 404 and nothing breaks.

@@ -604,6 +604,24 @@ async def main():
             await skip_onb(pg); await pg.evaluate("__np.AN().setConsent('no')"); await pg.wait_for_timeout(800)
             await pg.evaluate("__np.AN().funnel('setup_done')"); await pg.wait_for_timeout(800)
         sent=await an_run('','?utm_source=tiktok',s2)
+        # 5e anonymous campaign step counter: only with utm_source, only src/cnt/stp, works without consent, none otherwise
+        async def cc_run(url):
+            ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); got=[]; other=[]
+            async def cnt(route):
+                got.append(json.loads(route.request.post_data or '{}')); await route.fulfill(status=204,body='')
+            await ctx.route('**/rpc/np_count',cnt)
+            await ctx.route('**/rpc/np_track',lambda r:(other.append(1),r.fulfill(status=204,body=''))[1])
+            await pg.add_init_script("localStorage.setItem('np.introSeen','1');localStorage.setItem('np.tour','done');localStorage.setItem('np.consent','no');")
+            await pg.goto(f'http://localhost:{PORT}/index.html'+url); await pg.wait_for_timeout(1500)
+            await skip_onb(pg); await pg.wait_for_timeout(500)
+            await pg.evaluate("__np.addNames(['Olivia']);var n=__np.S.names.find(function(x){return x.name==='Olivia'});n.kept=true;__np.M.save()"); await pg.wait_for_timeout(800)
+            await ctx.close(); return got,other
+        got,other=await cc_run('?utm_source=TikTok&utm_content=Together&utm_campaign=x')
+        check('campaign counter: landed counted without consent, only src/cnt/stp',{'src':'tiktok','cnt':'together','stp':'landed'} in got and all(set(g)=={'src','cnt','stp'} for g in got),got)
+        check('campaign counter: first_keep counted once',len([g for g in got if g['stp']=='first_keep'])==1,got)
+        check('campaign counter: no analytics events when they said no',not other,other)
+        got,other=await cc_run('')
+        check('campaign counter: nothing sent without utm_source',not got,got)
         check('analytics: np_track body is {payload:...} (bare body = 404)',not BAD_SHAPE,BAD_SHAPE[:1])
         check('funnel: nothing sent when they say no',not [e for e in evs(sent) if e['t'] in ('funnel','error')],sent[:1])
         async def s3(pg,sent):
