@@ -2028,6 +2028,24 @@ function blocked(c,bs){
   if(c.pron&&bs.pr[lc(c.pron)])return true;
   return !!(c.av&&c.av.some(function(v){return bs.k[lc(v)];}));
 }
+/* Gentle mix: about 1 suggestion in 5 comes from a culture the person hasn't chosen, hasn't been keeping names from and hasn't turned away from.
+   It is the best-scoring name for their taste and style choices outside those cultures, it says why it's there, and Settings > Cultures can turn it off. Nothing about the person is guessed or sent anywhere. */
+function mixIn(out,scored,pr,limit){
+  if(S.ui.mix===false||limit<5)return;
+  var home={},skip={},used={},i;
+  ((S.prof&&S.prof.roots)||[]).forEach(function(r){home[ROOT_ALIAS[r]||r]=1;});
+  Object.keys(pr.P).forEach(function(k){if(k.slice(0,2)==="c:"&&pr.P[k]>=3)home[k.slice(2)]=1;if(k.slice(0,2)==="c:"&&(pr.N[k]||0)>=4)skip[k.slice(2)]=1;});
+  ((S.prof&&S.prof.less)||[]).forEach(function(id){if(id.slice(0,2)==="r:")skip[ROOT_ALIAS[id.slice(2)]||id.slice(2)]=1;});
+  var inOut={};out.forEach(function(o){inOut[o.c.key]=1;});
+  var pool=scored.slice(0,3000).filter(function(o){var cu=o.c.cu;return cu.length&&!inOut[o.c.key]&&cu.every(function(id){return !home[id]&&!skip[id];});});
+  for(i=4;i<out.length&&i<limit;i+=5){
+    var pick=null;
+    for(var j=0;j<pool.length;j++){var o=pool[j];if(o.c.cu.some(function(id){return used[id];}))continue;pick=pool.splice(j,1)[0];break;}
+    if(!pick)break;
+    var id=pick.c.cu[0];pick.c.cu.forEach(function(x){used[x]=1;});
+    pick.mix=id;out[i]=pick;
+  }
+}
 function suggest(limit,grp){
   NEARK=S.names.map(function(n){return lc(n.name);}).concat(S.removed);
   var pr=profile(),cold=pr.pos<1;
@@ -2056,7 +2074,8 @@ function suggest(limit,grp){
     }
     out.push(top.splice(bi,1)[0]);
   }
-  out.forEach(function(o){o.why=cold?[o.c.rank<=300?"a popular pick":"a fresh idea"]:reasons(o.c,pr,liked);if(o.sib){o.why.unshift("goes with "+o.sib);o.why=o.why.slice(0,3);}});
+  mixIn(out,scored,pr,limit);
+  out.forEach(function(o){o.why=o.mix?["something new: "+rootLabel(o.mix)+" roots"]:cold?[o.c.rank<=300?"a popular pick":"a fresh idea"]:reasons(o.c,pr,liked);if(o.sib){o.why.unshift("goes with "+o.sib);o.why=o.why.slice(0,3);}});
   return {items:out,pr:pr,cold:cold};
 }
 function sibLine(){var l=sibs();return l.length?" Picking names that go with <b>"+esc(sibList(l))+"</b>.":"";}
@@ -4269,6 +4288,10 @@ var TREND=(function(){
       if(sd.sfx)h+='<div class="svol"><label for="svolIn">Effects volume</label><input type="range" id="svolIn" min="0" max="100" step="5" value="'+Math.round(sd.svol*100)+'"></div>';
       if(NATIVE||/iPhone|iPad|iPod/.test(navigator.userAgent))h+='<p class="src">On iPhone, the silent switch mutes Name Pond’s sounds too.</p>';
     }
+    var pr0=(S.prof&&S.prof.roots)||[];
+    h+='<h3 aria-level="2">Cultures</h3>';
+    h+='<div class="sblock"><b>Cultures you’re drawn to</b><p class="note" style="margin:4px 0 10px">Optional. Pick any you’d like more names from. Leave them all off to see a bit of everything. This stays on your device (and in your account, if you sign in).</p><div class="chips" role="group" aria-label="Cultures you are drawn to">'+ROOTS.map(function(r){var on=pr0.map(function(x){return ROOT_ALIAS[x]||x;}).indexOf(r[0])>-1;return '<button type="button" class="chip" data-s="root" data-v="'+r[0]+'" aria-pressed="'+on+'">'+esc(r[1])+'</button>';}).join("")+'</div></div>';
+    h+=row("Mix in other cultures","About one suggestion in five comes from a culture you haven’t tried, and says so",tog("mix",S.ui.mix!==false,"Mix in other cultures"));
     if(window.STPOP)h+=STPOP.settingsHtml(row);
     h+='<h3 aria-level="2">Privacy</h3>';
     if(AN.enabled()){
@@ -4320,6 +4343,8 @@ var TREND=(function(){
     if(a==="oneCard"){close();openOneCard();return;}
     if(a==="unone"){unchoose();render();return;}
     if(a==="calm"){S.ui.calm=!S.ui.calm;save();applyCalm();if(S.ui.calm)try{window.__np.evOff();}catch(x){}else try{startEvents();}catch(x){}render();return;}
+    if(a==="root"){if(!S.prof){var d0=profDefaults();S.prof={gender:d0.gender,neutral:1,vibes:[],pop:"any",roots:[],pals:[],stk:[],loved:[],avoid:[]};}var p0=S.prof;p0.roots=(p0.roots||[]).map(function(x){return ROOT_ALIAS[x]||x;});p0.less=p0.less||[];var ix=p0.roots.indexOf(v);if(ix>-1)p0.roots.splice(ix,1);else{p0.roots.push(v);p0.less=p0.less.filter(function(x){return x!=="r:"+v;});}save();render();var f0=sh.querySelector('[data-s="root"][data-v="'+v+'"]');if(f0)f0.focus({preventScroll:true});return;}
+    if(a==="mix"){S.ui.mix=S.ui.mix===false;save();render();var f1=sh.querySelector('[data-s="mix"]');if(f1)f1.focus({preventScroll:true});return;}
     if(a==="nudge"){NUDGE.setOff(!NUDGE.off());render();return;}
     if(a==="music"){SND.toggleMusic();render();return;}
     if(a==="sfx"){var on=!SND.get().sfx;SND.set({sfx:on});if(on)setTimeout(function(){SND.fx("test");},60);render();return;}
