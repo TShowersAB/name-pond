@@ -741,6 +741,25 @@ async def main():
         await pg.evaluate("document.querySelector('#detail [data-act=keep]').click()"); await pg.wait_for_timeout(900)
         check('flow test: first_keep fires in the classic flow',{'src':'tiktok','cnt':'together.classic','stp':'first_keep'} in got,got)
         await ctx.close()
+        # 5m setup does not hang when the 4 MB name list is slow or fails: after 4 s the first picks come from the built-in list and setup can finish
+        for mode in ('fail','slow'):
+            ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); got=[]
+            await ctx.route('**/rpc/np_count',lambda r:(got.append(json.loads(r.request.post_data or '{}')),r.fulfill(status=204,body=''))[1])
+            async def nj(route,mode=mode):
+                if mode=='fail': await route.abort()
+                else:
+                    await asyncio.sleep(20); await route.continue_()
+            await ctx.route('**/names.json*',nj)
+            await pg.add_init_script("window.NP_COUNT_BOTS=true;window.NP_AB_OFF=true;localStorage.setItem('np.introSeen','1');localStorage.setItem('np.tour','done');")
+            await pg.goto(f'http://localhost:{PORT}/index.html?utm_source=tiktok&utm_content=together'); await pg.wait_for_timeout(2000)
+            for i in range(5):
+                await pg.evaluate("var nx=document.querySelector('#onb .next');nx&&!nx.disabled&&nx.click()"); await pg.wait_for_timeout(400)
+            await pg.wait_for_timeout(5200)
+            ok=await pg.evaluate("(function(){var nx=document.querySelector('#onb .next');return !!nx&&!nx.disabled&&document.querySelectorAll('#onb .pick').length>=6})()")
+            check(f'setup with the name list {mode}: first picks appear after 4 s and the button works',ok)
+            await pg.evaluate("document.querySelector('#onb .next').click()"); await pg.wait_for_timeout(1200)
+            check(f'setup with the name list {mode}: setup finishes and is counted',await pg.evaluate("!document.getElementById('onb').classList.contains('open')&&__np.S.names.length>0") and any(g['stp']=='setup_done' for g in got),got)
+            await ctx.close()
         # 5f first-visit flow: short intro for tagged visits, idle nudge, ?flow=pond (float first, set up later; off by default)
         async def fv(url,seed="localStorage.setItem('np.tour','done');"):
             ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]

@@ -2670,7 +2670,7 @@ function shareImage(fname,ttl){
 }
 
 /* ---------- onboarding ---------- */
-var ONB=null,onbStep=0,onbPicks=[],onbSeen={};
+var ONB=null,onbStep=0,onbPicks=[],onbSeen={},onbWait=0,waitList=false;
 var VIBES=[["classic","Classic"],["vintage","Vintage revival"],["modern","Modern"],["nature","Nature-inspired"],["strong","Strong"],["gentle","Gentle"],["bright","Bright and joyful"],["noble","Noble"],["short","Short and sweet"],["long","Long and elegant"],["literary","Literary"],["unique","One of a kind"]];
 var VIBE_LBL={};VIBES.forEach(function(v){VIBE_LBL[v[0]]=v[1];});
 var ROOTS=CULTS.map(function(c){return [c[0],c[1]];});
@@ -2690,7 +2690,7 @@ function updSub(){var w=weeksTo(S.fam.due),el=$("sub");if(el)el.textContent=((S.
 function openOnb(){
   ONB=JSON.parse(JSON.stringify(S.prof||profDefaults()));ONB.roots=(ONB.roots||[]).map(function(r){return ROOT_ALIAS[r]||r;});
   ONB.last=S.fam.last||"";ONB.me=S.fam.a&&S.fam.a!=="Me"?S.fam.a:"";ONB.partner=S.fam.b&&S.fam.b!=="Partner"?S.fam.b:"";ONB.due=S.fam.due||"";ONB.where=S.where||"";
-  STEPS=CORE;onbStep=0;onbPicks=[];onbSeen={};
+  STEPS=CORE;onbStep=0;onbPicks=[];onbSeen={};onbWait=0;
   $("onb").classList.add("open");renderOnb();
 }
 function closeOnb(){$("onb").classList.remove("open");}
@@ -2748,7 +2748,10 @@ function renderOnb(){
     h+='<label class="ol" for="oAvoid">Names to avoid</label><textarea id="oAvoid" data-i="avoid" placeholder="Names we should never suggest" autocapitalize="words">'+esc((ONB.avoid||[]).join(", "))+'</textarea>';
   }
   if(st==="picks"){
-    if(dsState!=="ready"){h+='<div class="building"><div class="dot"></div><p>Loading the name list…</p></div>';setTimeout(function(){if($("onb").classList.contains("open")&&STEPS[onbStep]==="picks")renderOnb();},700);}
+    /* the full name list is 4 MB (about 1 MB sent): on a slow connection or if it fails, don't leave a new visitor waiting. After 4 s (or at once on an error) build the first picks from the small built-in list. */
+    if(!onbWait)onbWait=Date.now();
+    waitList=dsState==="loading"&&Date.now()-onbWait<4000;
+    if(waitList){h+='<div class="building"><div class="dot"></div><p>Loading the name list…</p></div>';setTimeout(function(){if($("onb").classList.contains("open")&&STEPS[onbStep]==="picks")renderOnb();},700);}
     else{
       if(!onbPicks.length)onbPicks=buildPicks(12);
       h+='<h2>Your first picks</h2><p class="lead">Tap any you don’t like to drop them. The rest go into your pond with stickers and colors ready.</p><div class="pickgrid">'+onbPicks.map(function(o,i){
@@ -2760,7 +2763,7 @@ function renderOnb(){
   h+='</div>';
   var last=st==="picks",can=true;
   if(st==="baby"&&!ONB.gender)can=false;
-  h+='<div class="oact">'+(onbStep>0?'<button type="button" class="obtn back" data-o="back">Back</button>':"")+'<button type="button" class="obtn next" data-o="next"'+(last&&(dsState!=="ready"||!onbPicks.some(function(o){return o.on;}))?" disabled":"")+'>'+(last?"Add to my pond":(onbStep===0?"Let’s go":"Next"))+'</button></div>';
+  h+='<div class="oact">'+(onbStep>0?'<button type="button" class="obtn back" data-o="back">Back</button>':"")+'<button type="button" class="obtn next" data-o="next"'+(last&&(waitList||!onbPicks.some(function(o){return o.on;}))?" disabled":"")+'>'+(last?"Add to my pond":(onbStep===0?"Let’s go":"Next"))+'</button></div>';
   $("onb").innerHTML=h;
   var nb0=$("obody");
   if(nb0&&keepSc)nb0.scrollTop=keepSc;
@@ -2904,7 +2907,7 @@ $("onb").addEventListener("click",function(e){
   if(a==="back"){onbStep=Math.max(0,onbStep-1);renderOnb();return;}
   if(a==="next"){
     if(STEPS[onbStep]==="picks"){finishOnb(false);return;}
-    onbStep++;if(STEPS[onbStep]==="picks")onbPicks=[];renderOnb();$("obody").scrollTop=0;return;
+    onbStep++;if(STEPS[onbStep]==="picks"){onbPicks=[];onbWait=0;}renderOnb();$("obody").scrollTop=0;return;
   }
   if(a==="gender"){ONB.gender=v;renderOnb();return;}
   if(a==="neutral")return;
