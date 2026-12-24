@@ -760,6 +760,22 @@ async def main():
             await pg.evaluate("document.querySelector('#onb .next').click()"); await pg.wait_for_timeout(1200)
             check(f'setup with the name list {mode}: setup finishes and is counted',await pg.evaluate("!document.getElementById('onb').classList.contains('open')&&__np.S.names.length>0") and any(g['stp']=='setup_done' for g in got),got)
             await ctx.close()
+        # 5n ?fresh=1: runs as a brand-new visitor on temporary storage, never touches the saved pond, counts under source trae-test
+        ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); got=[]
+        await ctx.route('**/rpc/np_count',lambda r:(got.append(json.loads(r.request.post_data or '{}')),r.fulfill(status=204,body=''))[1])
+        await pg.add_init_script("window.NP_COUNT_BOTS=true;")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click();var S=__np.S;S.onb=1;S.fam.last='RealPond';document.getElementById('onb').classList.remove('open');__np.M.save()"); await pg.wait_for_timeout(900)
+        snap=lambda: pg.evaluate("JSON.stringify([Object.keys(localStorage).sort(),JSON.parse(localStorage.getItem('babynamepond.v1')).names.length,JSON.parse(localStorage.getItem('babynamepond.v1')).fam.last,JSON.parse(localStorage.getItem('babynamepond.v1')).onb])")
+        before=await snap()
+        await pg.goto(f'http://localhost:{PORT}/index.html?fresh=1&utm_source=tiktok&utm_content=together&flow=classic'); await pg.wait_for_timeout(2500)
+        check('fresh mode: behaves as a new visitor (setup screen, no saved last name)',await pg.evaluate("document.getElementById('onb').classList.contains('open')&&!__np.S.fam.last&&__np.S.ui.abv==='classic'"))
+        for i in range(8):
+            await pg.evaluate("var nx=document.querySelector('#onb .next');nx&&!nx.disabled&&nx.click()"); await pg.wait_for_timeout(450)
+        check('fresh mode: counter calls use source trae-test with the variant label',{'src':'trae-test','cnt':'together.classic','stp':'landed'} in got and {'src':'trae-test','cnt':'together.classic','stp':'setup_done'} in got and not [g for g in got if g['src']!='trae-test'],got)
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1200)
+        check('fresh mode: the saved pond is untouched afterwards',await snap()==before and await pg.evaluate("__np.S.fam.last==='RealPond'"))
+        await ctx.close()
         # 5f first-visit flow: short intro for tagged visits, idle nudge, ?flow=pond (float first, set up later; off by default)
         async def fv(url,seed="localStorage.setItem('np.tour','done');"):
             ctx=await b.new_context(viewport={'width':390,'height':780}); pg=await ctx.new_page(); pg.errs=[]
