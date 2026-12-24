@@ -1129,6 +1129,15 @@ h1,h2,h3{letter-spacing:-.012em}
 <meta property="og:image" content="https://name-pond.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Baby names floating on a pond beside a cabin">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Name Pond: A free, cozy baby name picker for new parents"><meta name="twitter:description" content="Float names on a pond, hear them spoken, vote with your partner and rank a shortlist. No account needed, works offline."><meta name="twitter:image" content="https://name-pond.com/og-image.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Name Pond","url":"https://name-pond.com/","description":"A free, private baby name picker for couples. Float names on a pond, hear them spoken, vote with a partner and rank a shortlist. No account needed, works offline.","applicationCategory":"LifestyleApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Meanings, origins and nicknames","Hear how a name is pronounced","Partner voting and matches","Ranked shortlist with full-name checks","Suggestions that learn why you like a name","Works offline, no account"]}</script>
+<script>/* ?fresh=1 (test only): run as a brand-new visitor on temporary in-memory storage. Nothing is read from or written to the saved pond, and the person stays signed in. Its counter calls are labelled source "trae-test". If the browser won't let us swap the storage, stop before anything else runs. */
+(function(){if(!/[?&]fresh=1(&|$)/.test(location.search))return;
+var mem={},sh={getItem:function(k){return Object.prototype.hasOwnProperty.call(mem,k)?mem[k]:null;},setItem:function(k,v){mem[k]=String(v);},removeItem:function(k){delete mem[k];},clear:function(){mem={};},key:function(i){return Object.keys(mem)[i]||null;}};
+Object.defineProperty(sh,"length",{get:function(){return Object.keys(mem).length;}});
+var ok=false;try{Object.defineProperty(window,"localStorage",{value:sh,configurable:true});ok=(window.localStorage===sh);}catch(e){}
+if(!ok){window.stop();document.documentElement.innerHTML='<body style="font:16px system-ui;padding:28px">Fresh test mode is not supported in this browser. Nothing was changed.</body>';throw new Error("fresh unsupported");}
+window.__NP_FRESH=true;
+document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.textContent="Fresh test mode: nothing is saved";d.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:4px;z-index:99999;background:#25302c;color:#fff;font:600 11px system-ui;padding:3px 10px;border-radius:10px;opacity:.85;pointer-events:none";document.body.appendChild(d);});
+})();</script>
 <script>/* collects script errors that happen before analytics starts; nothing leaves the device unless the person opted in (see AN) */window.__npE=[];(function(){function add(o){if(window.__npE.length<10)window.__npE.push(o);}window.addEventListener("error",function(e){add({r:0,n:e&&e.error&&e.error.name,f:e&&e.filename,l:e&&e.lineno,c:e&&e.colno});});window.addEventListener("unhandledrejection",function(e){var x=e&&e.reason;add({r:1,n:x&&x.name,s:x&&x.stack});});})();</script>
 </head>
 <body>
@@ -3238,6 +3247,7 @@ var AN=(function(){
     return o;
   }
   var UTM=utmNow();
+  if(window.__NP_FRESH&&UTM.us)UTM.us="trae-test";
   /* anonymous campaign step counter: only when the link carried utm_source. Sends source, content and a step name, nothing else:
      no device id, no storage, nothing about the person. Counts only, not de-duplicated per person (once per page load per step). */
   var cdone={};
