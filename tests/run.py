@@ -161,6 +161,7 @@ async def main():
         await ctx.close()
         # ads: never first session, never first 2.5 minutes, only at pauses, thank-you after
         ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); aerr=[]
+        await pg.add_init_script("window.NP_ADS_ON=true;")
         pg.on('pageerror',lambda e:aerr.append(str(e))); g1=[]; pg.on('request',lambda r:g1.append(r.url) if 'googlesyndication' in r.url else None)
         await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
         await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1300)
@@ -184,6 +185,17 @@ async def main():
         check('ads: spaced out after one plays',await pg.evaluate("__np.ADS.why()")=='too soon')
         check('no script errors (ads)',not aerr,aerr)
         await ctx.close()
+        # ads are switched off (2026-12-29): even a returning visitor in a later session loads no Google script and sees no ad
+        ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); goff=[]
+        pg.on('request',lambda r:goff.append(r.url) if ('googlesyndication' in r.url or 'doubleclick' in r.url or 'adsbygoogle' in r.url) else None)
+        await pg.add_init_script("localStorage.setItem('np.ads',JSON.stringify({s:5,seen:Date.now()-864e5}))")
+        await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
+        await pg.evaluate("document.getElementById('intro')&&document.getElementById('intro').click()"); await pg.wait_for_timeout(1500)
+        await pg.evaluate("__np.ADS._t({active:10*60000,session:6})")
+        await pg.evaluate("__np.ADS.pause('t')"); await pg.wait_for_timeout(1500)
+        check('ads off: no Google ad script or request in a later session',not goff,goff)
+        check('ads off: no ad bar and no ad slot on the page',await pg.evaluate("!document.getElementById('adBar')&&!document.querySelector('ins.adsbygoogle')&&!document.getElementById('adMock')"))
+        await ctx.close()
         # ads (web, standard AdSense unit): script only once on, ad bar at a pause, never before rules allow
         ctx=await b.new_context(viewport={'width':390,'height':844}); pg=await ctx.new_page(); werr=[]; gs=[]
         pg.on('pageerror',lambda e:werr.append(str(e)))
@@ -191,7 +203,7 @@ async def main():
             gs.append(route.request.url)
             await route.fulfill(status=200,content_type='application/javascript',body="window.adsbygoogle=window.adsbygoogle||[];window.adsbygoogle.push=function(){var l=document.querySelectorAll('ins.adsbygoogle');var i=l[l.length-1];if(i)setTimeout(function(){i.setAttribute('data-ad-status','filled')},300)};")
         await ctx.route(re.compile(r'googlesyndication\.com'),gstub)
-        await pg.add_init_script("localStorage.setItem('np.ads',JSON.stringify({s:3,seen:Date.now()-864e5}))")
+        await pg.add_init_script("window.NP_ADS_ON=true;localStorage.setItem('np.ads',JSON.stringify({s:3,seen:Date.now()-864e5}))")
         await pg.goto(f'http://localhost:{PORT}/index.html'); await pg.wait_for_timeout(1500); await skip_onb(pg)
         await pg.wait_for_timeout(4500)
         check('ads web: Google script loads on its own from the second session',len(gs)==1 and 'client=ca-pub-' in gs[0],gs)
